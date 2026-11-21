@@ -25,6 +25,7 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 | `workspaces/iletimerkezi` | `@leyyo/sms-iletimerkezi` | `SmsIletimerkezi` | `HttpClient`                               | built |
 | `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`      | `HttpClient`                               | built |
 | `workspaces/mutlucell`    | `@leyyo/sms-mutlucell`    | `SmsMutlucell`    | `HttpClient` (XML built without a library) | built |
+| `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`     | `HttpClient` (XML built without a library) | built |
 
 ## The base
 
@@ -91,13 +92,13 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 9. **No retries** (2026-11-21): a send that failed may have been delivered and costs money twice;
    no driver retries, and the SDKs run one attempt. ACS gets repeatability ids per recipient,
    which only guard a resend lower in the stack.
-10. **`HttpClient` first, the vendor's layer only for a signature in `Authorization`**
-    (2026-11-21), as decision 15 of leyyo/email-mono: `HttpClient` writes `Authorization` only as
-    `Bearer` (`tokenProvider`) or `Basic` (`basicAuth`). Twilio, Vonage, Plivo, ClickSend and
-    Infobip use Basic; Telnyx and Sinch a bearer token; Netgsm a bearer token from its own login;
-    İletimerkezi, Verimor and Mutlucell carry the credentials in the body; Alibaba's RPC signature
-    is a parameter. AWS (SigV4) takes its SDK, Tencent (TC3) its SDK, ACS (HMAC of the access key)
-    the pipeline of the Azure SDK, without `@azure/communication-sms` (its default pipeline retries
+10. **`HttpClient` first, the vendor's layer only for a signature in `Authorization`** (2026-11-21),
+    as decision 15 of leyyo/email-mono: `HttpClient` writes `Authorization` only as `Bearer`
+    (`tokenProvider`) or `Basic` (`basicAuth`). Twilio, Vonage, Plivo, ClickSend and Infobip use
+    Basic; Telnyx and Sinch a bearer token; Netgsm a bearer token from its own login; İletimerkezi,
+    Verimor, Mutlucell and Mobildev carry the credentials in the body; Alibaba's RPC signature is a
+    parameter. AWS (SigV4) takes its SDK, Tencent (TC3) its SDK, ACS (HMAC of the access key) the
+    pipeline of the Azure SDK, without `@azure/communication-sms` (its default pipeline retries
     three times).
 11. **The Authorization finding for SMS** (2026-11-21): Infobip's API key goes only as
     `Authorization: App <key>`, so the driver uses Basic (username and password; OAuth needs
@@ -109,10 +110,10 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     headers and the body and returns headers, `Authorization` included) would serve all of them;
     that is a change of leyyo/http-mono (`docs/todo.md`).
 12. **No call at connect without a free one** (2026-11-21, decision 11 of email-mono): only
-    İletimerkezi (`get-balance`) and Mutlucell (the credit query) have a free call every sending
-    account may make, so only they ping the provider; ACS with Entra ID takes its token at connect
-    and at `ping`, as email-acs; Netgsm logs in when the first send needs a token; the others make
-    no call, and a wrong key shows at the first send.
+    İletimerkezi (`get-balance`), Mutlucell and Mobildev (their credit queries) have a free call
+    every sending account may make, so only they ping the provider; ACS with Entra ID takes its
+    token at connect and at `ping`, as email-acs; Netgsm logs in when the first send needs a token;
+    the others make no call, and a wrong key shows at the first send.
 13. **Delivery reports and OTP are not in the base** (2026-11-21): every provider posts its own
     report shape and signs it its own way, and the verification APIs (Twilio Verify, Vonage
     Verify) keep the code at the provider; both are `docs/todo.md` items, not half-built here.
@@ -150,5 +151,9 @@ documents it relied on and its live test. In short:
 - **Verimor**: `POST /v2/send.json`, the credentials in the body, the campaign id as plain text.
 - **Mutlucell**: the XML gateway (`smsgw-ws/sndblkex`), escaped by hand (its only REST API is for
   İYS consents); the answer is plain text (`$id#credits` or an error number), so no XML parser.
+- **Mobildev**: the XML API (`xmlapi.mobildev.com`, `MainmsgBody` with `Action` 0), the user name
+  and password as elements, one number per call (the separator of a list in `Numbers` is not
+  documented), the answer plain text (`ID: <id>` or a two-digit code); its newer JSON API signs
+  every request (`X-Signature`, HMAC-SHA256) but is documented inconsistently, so it is not used.
 - The Turkish drivers choose the operators' Turkish character set when the text fits it, and say
   that the base counts Turkish letters as UCS-2.

@@ -1,4 +1,4 @@
-// samet-define:literal
+// leyyo-define:literal
 const ITEMS = ['alphanumeric', 'phone', 'short-code'] as const;
 /**
  * What the sender of an SMS is: an `alphanumeric` sender id (`Velo`), a `phone` number in E.164,

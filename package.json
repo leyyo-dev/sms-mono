@@ -37,7 +37,8 @@
     "workspaces/netgsm",
     "workspaces/iletimerkezi",
     "workspaces/verimor",
-    "workspaces/mutlucell"
+    "workspaces/mutlucell",
+    "workspaces/mobildev"
   ],
   "engines": {
     "node": ">=26"

@@ -1,0 +1,167 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████
+░██       ░██   ░██   ░██░██
+ ░███████ ░██   ░██   ░██ ░███████
+       ░██░██   ░██   ░██       ░██
+ ░███████ ░██   ░██   ░██ ░███████
+
+                         ░██       ░██░██       ░██
+                         ░██          ░██       ░██
+░█████████████  ░███████ ░████████ ░██░██ ░████████ ░███████ ░██    ░██
+░██   ░██   ░██░██    ░██░██    ░██░██░██░██    ░██░██    ░██░██    ░██
+░██   ░██   ░██░██    ░██░██    ░██░██░██░██    ░██░█████████ ░██  ░██
+░██   ░██   ░██░██    ░██░███   ░██░██░██░██   ░███░██         ░██░██
+░██   ░██   ░██ ░███████ ░██░█████ ░██░██ ░█████░██ ░███████    ░███
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 sms
+🟩 mobildev
+🟩 turkey
+🟩 http
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+# @leyyo/sms-mobildev
+
+The [Mobildev](https://www.mobildev.com) driver of the Leyyo SMS senders: `POST /` of its XML API
+(`https://xmlapi.mobildev.com`) through `HttpClient` of `@leyyo/http`, the user name and password
+as elements of the XML. It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup,
+health check, metrics and errors as every SMS driver. The application attaches an http-client
+provider (`@leyyo/http-fetch`, `@leyyo/http-axios`).
+
+The driver builds the XML itself, every value escaped, without an XML library, and reads the
+plain-text answer without a parser.
+
+```ts
+import { FetchProvider } from '@leyyo/http-fetch';
+import { SMS_MOBILDEV_CONFIG, SmsMobildev } from '@leyyo/sms-mobildev';
+
+FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
+SmsMobildev.configure(SMS_MOBILDEV_CONFIG); // `main`, SMS_MOBILDEV_*
+```
+
+| Option             | `SMS_MOBILDEV_*`     | Default                       | What it is                                                          |
+| ------------------ | -------------------- | ----------------------------- | ------------------------------------------------------------------- |
+| `username`         | `USERNAME`           | required                      | `UserName`: the user name of the account (its API key in the panel) |
+| `password`         | `PASSWORD`           | required                      | `PassWord`: its password (the API secret)                           |
+| `encoding`         | `ENCODING`           | from the text                 | `Encoding` of every text: `0` GSM-7, `1` Turkish letters or Unicode |
+| `isCommercial`     | `IS_COMMERCIAL`      | `false`                       | `MessageType` `C`: commercial messages, checked against İYS         |
+| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                          | `BIREYSEL` (`B`) or `TACIR` (`T`); required with `isCommercial`     |
+| `baseUrl`          | `BASE_URL`           | `https://xmlapi.mobildev.com` | the address of the API (the test API, a proxy, a test)              |
+| `from`             | `FROM`               | none                          | `Originator`: the header of the messages that give none             |
+| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                      | one send or ping; also the client's limit; `0` for none             |
+
+`username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
+(`leyyo.sms.mobildev.missing-credentials`), as does a control character in them
+(`leyyo.sms.mobildev.wrong-option`): XML cannot carry it; so does `isCommercial` without
+`iysRecipientType` (`leyyo.sms.mobildev.missing-iys-recipient-type`). Mobildev takes requests only
+from the IP addresses registered for the account. Its test API, `SMS_MOBILDEV_TEST_URL`
+(`https://test-xmlapi.mobildev.com`), simulates the sending. The client sends no correlation id, no
+baggage and no `Authorization` header. `connectTimeoutMs` is not used: opening makes no call.
+
+## How it sends
+
+- **Connect** makes no call. `ping` reads the credits left (`<MainReportRoot>` with `Action` 4,
+  answered with the credits on the first line and the account's originators on the next ones),
+  which proves the credentials.
+- **One request per recipient** (`deliverEach` of the base, four at a time): Mobildev documents
+  `Numbers` as one number or a list, but not the separator of a list, and answers one id for one
+  number, so every recipient gets its own request and its own id. `Content-Type:
+application/xml; charset=utf-8`.
+- **Elements of `MainmsgBody`**: `UserName`, `PassWord`, `Action` (`0`), `Mesgbody` (the text),
+  `Numbers`, `AccountId` (empty), `Originator` (the sender; empty without one), `Blacklist` (`1`),
+  `SDate` (`sendAt`) and `EDate` (`sendAt` or now, plus `validityMs`), both as `ddMMyyyyHHmm` on
+  the wall clock of Istanbul, rounded up to the minute, empty without them; `Encoding`,
+  `MessageType` (`N`, or `C` for commercial messages) and `RecipientType` (`B` or `T` for
+  commercial messages, else empty).
+- **Escaping**: `& < > " '` become `&amp; &lt; &gt; &quot; &apos;` in the text and in every element;
+  a text with a control character (but tab, line feed and carriage return) is refused, as XML 1.0
+  cannot carry it.
+- **Numbers**: Turkish numbers only, as `90` and ten digits; the documents show no number abroad.
+- **Character set**: `encoding` of the options, else from the text: `0` when it is GSM-7, else `1`
+  (Turkish letters and every other character).
+- **Refused before the call** (`SmsInvalidError` with the `field`):
+
+  | What                                                               | `field`    |
+  | ------------------------------------------------------------------ | ---------- |
+  | a phone number or a short code as sender (an originator is a name) | `from`     |
+  | a `template`: the XML API has none                                 | `template` |
+  | a number that is not Turkish                                       | `to`       |
+  | a control character in the text                                    | `text`     |
+
+- **Dropped**: `reference` and `tags` (the format of `Tags` is not documented).
+- **Answer**: `ID: <id>` (with or without the space); the id is the recipient's `messageId`, and
+  the first accepted one is the message's. Any other answer is an error code (below).
+- **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
+  with Turkish letters as UCS-2 (70 characters a part); Mobildev may bill it with the Turkish
+  shift table (155 characters a part, the Turkish letters taking two).
+- **Sender ids**: the base takes an alphanumeric sender of letters, digits and spaces only; a header
+  registered with a dot or another sign (`VELO A.S`) cannot be sent from yet.
+- **Delivery reports** (`MainReportRoot` with `Action` 3 and `MsgID`) are not read: delivery
+  reports are not in the base (`docs/design.md`, decision 13).
+- No retries (`docs/design.md`).
+
+## Errors
+
+The two-digit code of the answer (in a 200 or in an error status) first, then the status
+(`classOfStatus` of the base):
+
+| Mobildev answer                                                                       | Error                    |
+| ------------------------------------------------------------------------------------- | ------------------------ |
+| `01` (wrong user name or password), `06` (not an originator of the account); 401, 403 | `SmsAuthenticationError` |
+| `02` (not enough credits); 429                                                        | `SmsQuotaError`          |
+| `10` (the message could not be sent now); 502, 503; not reached                       | `SmsUnavailableError`    |
+| 400, another 4xx                                                                      | `SmsRejectedError`       |
+| 408, 504; the client's or the call's time limit                                       | `SmsTimeoutError`        |
+| `11` (an unknown error of Mobildev), another code or answer; another 5xx              | `SmsProviderError`       |
+
+No known code names an invalid number, so no answer maps to `SmsInvalidNumberError`; a recipient
+refused with a 4xx is a refused result (`SmsRejectedError`), the others are still sent.
+
+Relied on: Mobildev's [integrator documentation](https://docs.mobildev.com/process/mobildev-api/entegrator)
+(version 1.0, last changed 2025-03-26; read 2026-11-21) for the address `https://xmlapi.mobildev.com`
+and the test address, UTF-8, the time zone UTC+3, the IP allow list, the `MainmsgBody` elements
+(`Action` 0, `Mesgbody`, `Numbers` with at most 1,000 numbers, `AccountId`, `Originator`, `SDate`
+as `ddMMyyyyHHmm`, `EDate`, `Encoding`, `MessageType`, `RecipientType`, `Tags`), the `ID:<id>`
+answer, `MainReportRoot`, the HTTP statuses (400, 401, 403, 429, 500) and the rate limit (5,000
+transactional sends a minute). The document gives no meaning for most elements and no list of the
+answer codes. These were confirmed only from a working integration, not from public documents:
+the root posted to `/`, `UserName` and `PassWord` in the XML, `Blacklist` `1`, the meanings of
+`Encoding` (`0` GSM-7, `1` otherwise), `MessageType` (`N`, `C`) and `RecipientType` (`B`, `T`),
+Turkish numbers as `90` and ten digits, the answer codes `01`, `02`, `06`, `10` and `11`, and the
+credits query (`Action` 4). `EDate` as the end of the validity is inferred from its name and the
+other Turkish gateways (Mutlucell's `bitis`); it is neither documented nor used by that
+integration, so check it with the live test before relying on `validityMs`.
+
+The same document describes a newer JSON API (`/v1/transactional/send` with an API key and an
+HMAC-SHA256 signature in `X-Signature`, and OAuth2 for campaigns), but its request and answer are
+shown inconsistently (both XML and JSON examples, placeholder answers); the driver stays on the XML
+API until that is settled.
+
+## Tests
+
+`smsSuite` and the driver's own checks run against a fake of the API on a local HTTP server
+(`vitestKit.useHttpServer` of `@leyyo/test`) through `@leyyo/http-fetch`; no test reaches the
+network.
+
+`test/live.test.ts` reads the credits and sends one real SMS when these are set, and is skipped
+otherwise; it prints no value:
+
+```sh
+SMS_MOBILDEV_USERNAME=<the user name> \
+SMS_MOBILDEV_PASSWORD=<the password> \
+SMS_MOBILDEV_TEST_TO=<the recipient, a Turkish number in E.164> \
+SMS_MOBILDEV_FROM=<a header of the account> \
+npx vitest run test/live.test.ts
+```
+
+`SMS_MOBILDEV_BASE_URL=https://test-xmlapi.mobildev.com` runs it against the test API, which
+simulates the sending. The machine's IP must be allowed for the account.

@@ -1,4 +1,4 @@
-// samet-define:literal
+// leyyo-define:literal
 const ITEMS = ['gsm-7', 'ucs-2'] as const;
 /**
  * How the text of an SMS is encoded: `gsm-7`, the GSM 7-bit default alphabet with its extension
