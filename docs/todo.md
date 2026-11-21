@@ -53,10 +53,26 @@ Bearer bk_...` through `tokenProvider`; `id` and `segments.count` in the answer)
 
 ## Accounts (2026-11-21)
 
-- [18][low] Run the live tests on real accounts (`SMS_{DRIVER}_*` and `SMS_{DRIVER}_TEST_TO`, each
+- [18][acc] Run the live tests on real accounts (`SMS_{DRIVER}_*` and `SMS_{DRIVER}_TEST_TO`, each
   README), and check what the fakes could only guess: which reason AWS answers for a bad number
   (`ValidationException` / `ConflictException`), ACS's codes besides 400 and 401, Plivo's error
   texts, Vonage's answer to wrong Basic credentials, the per-message statuses of ClickSend, the
   answers of Mutlucell and Verimor, and whether Huawei takes the base64 of the raw digest as
   `PasswordDigest` (`E000105` means it wants the hex form; then `huaweiWsseSigner` of
   leyyo/http-mono needs that form as an option; `docs/design.md` decision 15).
+
+## Drivers (2026-11-22)
+
+- [19][low] Move `@leyyo/sms-mobildev` to Mobildev's JSON API (`/v1/transactional/send`, an API
+  key and an HMAC-SHA256 signature in `X-Signature`, a `signer` of `HttpClient`) once Mobildev
+  settles its request and answer (its document shows both XML and JSON examples and placeholder
+  answers).
+- [20][low] Check Mobildev's `EDate` on a real account: the driver sends it as the end of the
+  validity (`sendAt` or now, plus `validityMs`), inferred from its name and Mutlucell's `bitis`;
+  Mobildev documents it nowhere.
+- [21][low] Send Infobip's API key (`Authorization: App <key>`) in `@leyyo/sms-infobip` through a
+  `signer` of `HttpClient`, beside Basic (`docs/design.md` decision 11).
+- [22][low] Check BTK's board decision 398/2025 (alphanumeric sender ids of 3 to 11 characters, no
+  leading, trailing or double spaces, no letters that imitate digits) from its PDF, and apply what
+  it says to the Turkish drivers only (Netgsm, İleti Merkezi, Verimor, Mutlucell, Mobildev), not to
+  the base. Found only in search excerpts on 2026-11-22; the PDF on btk.gov.tr did not open.
