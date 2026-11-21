@@ -1,0 +1,7 @@
+dist/
+coverage/
+**/src/assets/
+package-lock.json
+.idea/
+# The developer's own notes, kept as they were written
+workspaces.md

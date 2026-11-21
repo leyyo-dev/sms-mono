@@ -1,0 +1,288 @@
+import { afterEach, describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import { provider } from '@leyyo/core';
+import { testMatch, testTool } from '@leyyo/core/testing';
+import {
+  SmsAuthenticationError,
+  SmsInvalidError,
+  SmsInvalidNumberError,
+  SmsProviderError,
+  SmsQuotaError,
+  SmsRejectedError,
+  SmsUnavailableError,
+  smses,
+  type SmsErrorClass,
+} from '@leyyo/sms';
+import {
+  SMS_NETGSM_BASE_URL,
+  SMS_NETGSM_CONFIG,
+  SMS_NETGSM_MAX_RECIPIENTS,
+  SMS_NETGSM_SANDBOX_URL,
+  SmsNetgsm,
+  SmsNetgsmConfig,
+  type SmsNetgsmOptions,
+} from '@leyyo/sms-netgsm';
+import type { TestHttpReply } from '@leyyo/test';
+import { attachFetch, useFakeApi } from './fake-api.ts';
+import {
+  answerOf,
+  bodyOf,
+  errorOf,
+  KEYS,
+  loginErrorOf,
+  sentOf,
+  TOKEN,
+  tokenOf,
+} from './netgsm-api.ts';
+
+const api = useFakeApi((request) => answerOf(request, api.delivered));
+
+afterEach(() => {
+  smses.$testReset();
+  provider.$testClear('http-client');
+  api.next.length = 0;
+});
+
+/** A Netgsm connection to the fake, open. */
+async function connected(extra: Partial<SmsNetgsmOptions> = {}, name = 'main'): Promise<SmsNetgsm> {
+  attachFetch();
+  const sms = SmsNetgsm.named(name)
+    .configure({ ...KEYS, baseUrl: api.url(), from: 'Velo', ...extra })
+    .attach();
+  await sms.connect();
+  return sms;
+}
+
+/** The requests after `before`. */
+function since(before: number): ReturnType<typeof api.requests> {
+  return api.requests().slice(before);
+}
+
+describe('[3.1] the request', () => {
+  test('[3.1.1] logs in once, then one job of a record per recipient with the Bearer token', async () => {
+    const before = api.requests().length;
+    const sms = await connected({ iysFilter: 'BRAND', partnerCode: 'P1', appName: 'velo' });
+    // No call at connect.
+    assert.equal(api.requests().length, before);
+    // A day ahead, on a whole second; Istanbul is UTC+3 all year.
+    const sendAt = new Date(Math.floor(Date.now() / 1000) * 1000 + 24 * 3_600_000);
+    const istanbul = (t: number): string =>
+      `${new Date(t + 3 * 3_600_000).toISOString().slice(0, 19)}+03:00`;
+    const sent = await sms.send({
+      to: ['+12025550142', '+447700900123'],
+      text: 'Your bike waits at the branch.',
+      reference: 'R-1001',
+      tags: ['rental'],
+      sendAt,
+      validityMs: 2 * 60 * 60 * 1000,
+    });
+    const [login, send] = since(before);
+    assert.equal(login?.method, 'POST');
+    assert.equal(login.path, '/auth/v3/token');
+    assert.equal(login.headers.authorization, undefined);
+    assert.equal(login.headers['correlation-id'], undefined);
+    testMatch.same(bodyOf(login), { ...KEYS, scope: 'sms:send' });
+    assert.equal(send?.method, 'POST');
+    assert.equal(send.path, '/sms/v3/send');
+    assert.equal(send.headers.authorization, `Bearer ${TOKEN}`);
+    testMatch.same(bodyOf(send), {
+      sender: 'Velo',
+      messages: [
+        { text: 'Your bike waits at the branch.', recipient: '+12025550142' },
+        { text: 'Your bike waits at the branch.', recipient: '+447700900123' },
+      ],
+      encoding: 'DEFAULT',
+      iysFilter: 'BRAND',
+      // The wall clock of Istanbul, UTC+3.
+      startAt: istanbul(sendAt.getTime()),
+      stopAt: istanbul(sendAt.getTime() + 2 * 3_600_000),
+      partnerCode: 'P1',
+      referenceId: 'R-1001',
+      appName: 'velo',
+    });
+    assert.ok(sent.messageId.startsWith('1793099129746'));
+    testMatch.same(sent.accepted, ['+12025550142', '+447700900123']);
+    // The token is kept: the next send makes no login.
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    testMatch.same(
+      since(before).map((r) => r.path),
+      ['/auth/v3/token', '/sms/v3/send', '/sms/v3/send'],
+    );
+  });
+
+  test('[3.1.2] the character set from the text, or the options', async () => {
+    const sms = await connected();
+    const cases: [string, string][] = [
+      ['Bisikletiniz şubede sizi bekliyor.', 'TURKISH'],
+      ['Ödeme alindi, Ümit.', 'DEFAULT'],
+      ['Ваш велосипед ждёт.', 'UNICODE'],
+      ['Bisiklet şubede 🚲', 'UNICODE'],
+    ];
+    for (const [text, encoding] of cases) {
+      const before = api.requests().length;
+      await sms.send({ to: '+12025550142', text });
+      const send = since(before).find((r) => r.path === '/sms/v3/send');
+      assert.equal(bodyOf(send)['encoding'], encoding, text);
+    }
+    const forced = await connected({ encoding: 'UNICODE' }, 'forced');
+    const before = api.requests().length;
+    await forced.send({ to: '+12025550142', text: 'Hi' });
+    const send = since(before).find((r) => r.path === '/sms/v3/send');
+    assert.equal(bodyOf(send)['encoding'], 'UNICODE');
+  });
+
+  test('[3.1.3] the refused records are refused results with their reason', async () => {
+    const sms = await connected();
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    api.next.push(
+      sentOf(7, [{ index: 1, recipient: '+447700900123', reason: 'NO_INTERNATIONAL_PERMISSION' }]),
+    );
+    const sent = await sms.send({ to: ['+12025550142', '+447700900123'], text: 'Hi' });
+    testMatch.same(sent.accepted, ['+12025550142']);
+    testMatch.same(sent.refused, ['+447700900123']);
+    assert.equal(sent.results.length, 2);
+    testMatch.like(sent.results[1], {
+      isAccepted: false,
+      reason: 'NO_INTERNATIONAL_PERMISSION',
+    });
+  });
+
+  test('[3.1.4] the subscriber number without +90; a long reference is dropped', async () => {
+    const sms = await connected({ from: '+900000000000' });
+    const before = api.requests().length;
+    await sms.send({ to: '+12025550142', text: 'Hi', reference: 'R'.repeat(51) });
+    const body = bodyOf(since(before).find((r) => r.path === '/sms/v3/send'));
+    assert.equal(body['sender'], '0000000000');
+    assert.equal(body['referenceId'], undefined);
+    assert.equal(body['startAt'], undefined);
+  });
+
+  test('[3.1.5] refused before the call: the sender, a template, too many numbers, the times', async () => {
+    const sms = await connected({ from: undefined });
+    const before = api.requests().length;
+    const many = Array.from(
+      { length: SMS_NETGSM_MAX_RECIPIENTS + 1 },
+      (_, i) => `+1202555${String(i).padStart(4, '0')}`,
+    );
+    const later = new Date();
+    later.setMonth(later.getMonth() + 19);
+    const cases: [string, Parameters<SmsNetgsm['send']>[0]][] = [
+      ['from', { to: '+12025550142', text: 'Hi' }],
+      ['from', { from: '12345', to: '+12025550142', text: 'Hi' }],
+      ['from', { from: '+12025550100', to: '+12025550142', text: 'Hi' }],
+      ['template', { from: 'Velo', to: '+12025550142', template: { id: 'T1' } }],
+      ['to', { from: 'Velo', to: many, text: 'Hi' }],
+      [
+        'validity',
+        { from: 'Velo', to: '+12025550142', text: 'Hi', validityMs: 21 * 3_600_000 + 1 },
+      ],
+      ['send-at', { from: 'Velo', to: '+12025550142', text: 'Hi', sendAt: later }],
+    ];
+    for (const [field, message] of cases) {
+      const e = await testTool.rejectionOf(sms.send(message));
+      assert.ok(e instanceof SmsInvalidError, `${field}: ${String(e)}`);
+      assert.equal(e.params['field'], field);
+    }
+    assert.equal(api.requests().length, before);
+  });
+});
+
+describe('[3.2] errors', () => {
+  test('[3.2.1] the codes of Netgsm first, then the status', async () => {
+    const sms = await connected();
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    const cases: [TestHttpReply, SmsErrorClass][] = [
+      [errorOf(403, 'FORBIDDEN', 'sub user may not use the sms api'), SmsAuthenticationError],
+      [errorOf(422, 'REJECTED_HEADER', 'NOT_REGISTERED'), SmsAuthenticationError],
+      [errorOf(422, 'REJECTED_IYS', 'sender header has no iys brand code'), SmsAuthenticationError],
+      [errorOf(429, 'RATE_LIMITED', 'send rate limit exceeded'), SmsQuotaError],
+      [
+        errorOf(429, 'RATE_LIMITED', 'sending is suspended for this account'),
+        SmsAuthenticationError,
+      ],
+      [errorOf(400, 'INVALID_REQUEST', '1 field(s) rejected'), SmsRejectedError],
+      [errorOf(400, 'INVALID_SEND_WINDOW'), SmsRejectedError],
+      [errorOf(413, 'INVALID_REQUEST'), SmsRejectedError],
+      [
+        errorOf(422, 'NO_DELIVERABLE_MESSAGES', 'all 1 messages rejected', [
+          { index: 0, recipient: '+12025550142', reason: 'INVALID_RECIPIENT' },
+        ]),
+        SmsInvalidNumberError,
+      ],
+      [
+        errorOf(422, 'NO_DELIVERABLE_MESSAGES', 'all 1 messages rejected', [
+          { index: 0, recipient: '+12025550142', reason: 'MESSAGE_TOO_LONG' },
+        ]),
+        SmsRejectedError,
+      ],
+      [errorOf(500, 'INTERNAL_ERROR', 'internal error'), SmsProviderError],
+      [errorOf(503, 'SERVICE_UNAVAILABLE'), SmsUnavailableError],
+      [
+        { status: 502, body: 'Bad Gateway', headers: { 'content-type': 'text/plain' } },
+        SmsUnavailableError,
+      ],
+    ];
+    for (const [reply, cls] of cases) {
+      api.next.push(reply);
+      const e = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(e instanceof cls, `${JSON.stringify(reply.body)}: ${String(e)}`);
+    }
+    api.next.push({ status: 202, body: { status: 'QUEUED' } });
+    await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
+  });
+
+  test('[3.2.2] a 401 of a send forgets the token: the next send logs in again', async () => {
+    const sms = await connected();
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    api.next.push(errorOf(401, 'UNAUTHENTICATED', 'invalid or expired token'));
+    await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsAuthenticationError);
+    const before = api.requests().length;
+    api.next.push(tokenOf('velo-token-2'));
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    const [login, send] = since(before);
+    assert.equal(login?.path, '/auth/v3/token');
+    assert.equal(send?.headers.authorization, 'Bearer velo-token-2');
+  });
+
+  test('[3.2.3] the errors of the login', async () => {
+    const cases: [TestHttpReply, SmsErrorClass][] = [
+      [loginErrorOf(401, 'invalid_credentials'), SmsAuthenticationError],
+      [loginErrorOf(403, 'ip_not_allowed'), SmsAuthenticationError],
+      [loginErrorOf(403, 'service_not_activated'), SmsAuthenticationError],
+      [loginErrorOf(429, 'too_many_failed_attempts'), SmsQuotaError],
+      [loginErrorOf(429, 'rate_limited'), SmsQuotaError],
+      [loginErrorOf(502, 'service_misconfigured'), SmsUnavailableError],
+      [{ status: 200, body: { token_type: 'Bearer' } }, SmsProviderError],
+    ];
+    const sms = await connected();
+    for (const [reply, cls] of cases) {
+      api.next.push(reply);
+      const e = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(e instanceof cls, `${JSON.stringify(reply.body)}: ${String(e)}`);
+    }
+  });
+
+  test('[3.2.4] a server nothing listens on fails the send as unavailable', async () => {
+    const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
+    await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
+  });
+
+  test('[3.2.5] no user name or password stops the connect', async () => {
+    attachFetch();
+    const none = SmsNetgsm.named('none').configure({ username: ' ', password: '' }).attach();
+    assert.equal(
+      await testTool.rejectionCodeOf(none.connect()),
+      'leyyo.sms.netgsm.missing-credentials',
+    );
+  });
+});
+
+describe('[3.3] package', () => {
+  test('[3.3.1] the config, the addresses and the recipient limit', () => {
+    assert.equal(SMS_NETGSM_CONFIG, 'leyyo.sms.netgsm.SmsNetgsmConfig');
+    assert.equal(SMS_NETGSM_BASE_URL, 'https://ext-api.netgsm.com.tr');
+    assert.equal(SMS_NETGSM_SANDBOX_URL, 'https://ext-sandbox.netgsm.com.tr');
+    assert.equal(SMS_NETGSM_MAX_RECIPIENTS, 100);
+    assert.equal(typeof SmsNetgsmConfig, 'function');
+  });
+});

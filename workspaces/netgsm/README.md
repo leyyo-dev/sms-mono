@@ -1,0 +1,150 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████
+░██       ░██   ░██   ░██░██
+ ░███████ ░██   ░██   ░██ ░███████
+       ░██░██   ░██   ░██       ░██
+ ░███████ ░██   ░██   ░██ ░███████
+
+                      ░██
+                      ░██
+░████████  ░███████░████████░████████ ░███████ ░█████████████
+░██    ░██░██    ░██  ░██  ░██    ░██░██       ░██   ░██   ░██
+░██    ░██░█████████  ░██  ░██    ░██ ░███████ ░██   ░██   ░██
+░██    ░██░██         ░██  ░██   ░███       ░██░██   ░██   ░██
+░██    ░██ ░███████    ░████░█████░██ ░███████ ░██   ░██   ░██
+                                  ░██
+                            ░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 sms
+🟩 netgsm
+🟩 turkey
+🟩 http
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+# @leyyo/sms-netgsm
+
+The [Netgsm](https://www.netgsm.com.tr) driver of the Leyyo SMS senders: `POST /sms/v3/send` of
+its SMS API v3 through `HttpClient` of `@leyyo/http`, with a Bearer token of its authorization API
+(`POST /auth/v3/token`). It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup,
+health check, metrics and errors as every SMS driver. The application attaches an http-client
+provider (`@leyyo/http-fetch`, `@leyyo/http-axios`).
+
+The driver uses the v3 API, Netgsm's current one; the older XML, GET and REST v2 APIs are not used.
+
+```ts
+import { FetchProvider } from '@leyyo/http-fetch';
+import { SMS_NETGSM_CONFIG, SmsNetgsm } from '@leyyo/sms-netgsm';
+
+FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
+SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
+```
+
+| Option          | `SMS_NETGSM_*`    | Default                         | What it is                                                                       |
+| --------------- | ----------------- | ------------------------------- | -------------------------------------------------------------------------------- |
+| `username`      | `USERNAME`        | required                        | the subscriber number (`312XXXXXXX`) or an API sub-user                          |
+| `password`      | `PASSWORD`        | required                        | its password                                                                     |
+| `iysFilter`     | `IYS_FILTER`      | Netgsm's (`NONE`)               | the İYS filter of commercial messages: `BRAND`, `RETAILER`, `BRAND_AND_RETAILER` |
+| `encoding`      | `ENCODING`        | from the text                   | `DEFAULT`, `TURKISH` or `UNICODE` for every text                                 |
+| `partnerCode`   | `PARTNER_CODE`    | none                            | the partner (dealer) code Netgsm records                                         |
+| `appName`       | `APP_NAME`        | none                            | the name of the sending application Netgsm records                               |
+| `baseUrl`       | `BASE_URL`        | `https://ext-api.netgsm.com.tr` | the address of the API; `SMS_NETGSM_SANDBOX_URL` for the sandbox                 |
+| `from`          | `FROM`            | none                            | the sender of the messages that give none                                        |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                        | one send, the login included; also the client's limit; `0` for none              |
+
+`username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
+(`leyyo.sms.netgsm.missing-credentials`). The client sends no correlation id and no baggage.
+`connectTimeoutMs` is not used: opening makes no call.
+
+## How it sends
+
+- **Connect** makes no call. The first send logs in (`POST /auth/v3/token` with `username`,
+  `password` and the scope `sms:send`); the token is kept and renewed 5 minutes before it ends
+  (`expires_in`, a day), one login for concurrent sends. A send answered 401 forgets the token, so
+  the next send logs in again; the send itself is not repeated. The refresh token is not used: a
+  new login costs one call a day (Netgsm allows 30 logins a minute per IP). `ping` only checks
+  that the connection is open.
+- **One job per message**: one record (`{ text, recipient }`) per recipient, at most 100
+  (`SMS_NETGSM_MAX_RECIPIENTS`): Netgsm lists at most 100 refused records in its answer, so a
+  larger message could not tell which recipients were refused.
+- **Body**: `sender`, `messages`, `encoding`, `iysFilter`, `startAt` (`sendAt`), `stopAt`
+  (`sendAt` or now, plus `validityMs`), `partnerCode`, `referenceId` (`reference`), `appName`.
+  Times are written on the wall clock of Istanbul with its offset (`2026-09-10T09:00:00+03:00`).
+- **Numbers**: E.164 as it is (`+905XXXXXXXXX`, `+4915...`), the API's standard form. A number
+  abroad needs the account's permission for abroad; without it the record is refused
+  (`NO_INTERNATIONAL_PERMISSION`).
+- **Sender**: an alphanumeric header as it is (it must match a header of the account exactly, case
+  included), or the account's subscriber number given in E.164 (`+90...`), sent without `+90`.
+- **Character set**: `encoding` of the options, else from the text: `DEFAULT` when it is GSM-7,
+  `TURKISH` when only the Turkish letters `çğışĞİŞ` are outside GSM-7, else `UNICODE`. `DEFAULT`
+  would turn Turkish letters into Latin ones (`ş` to `s`).
+- **Refused before the call** (`SmsInvalidError` with the `field`):
+
+  | What                                                                                              | `field`    |
+  | ------------------------------------------------------------------------------------------------- | ---------- |
+  | no sender, a short code, or a phone number that is not Turkish                                    | `from`     |
+  | a `template`: Netgsm's templates are not mapped                                                   | `template` |
+  | more than 100 recipients                                                                          | `to`       |
+  | a `validityMs` above 21 hours (Netgsm cuts the window between `startAt` and `stopAt` to 21 hours) | `validity` |
+  | a `sendAt` more than 18 months ahead                                                              | `send-at`  |
+
+- **Dropped**: `tags` (the API keeps none) and a `reference` longer than 50 characters (the limit
+  of `referenceId`). Netgsm stretches a window shorter than 5 minutes (10 minutes from 1,000
+  records) without an error.
+- **Answer**: the `jobId` is the message's `messageId`; the records of `rejectedItems` (by their
+  `index`) are refused results with Netgsm's `reason` (`INVALID_RECIPIENT`, `MESSAGE_TOO_LONG`,
+  `NO_INTERNATIONAL_PERMISSION`, ...), the others accepted.
+- **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
+  with Turkish letters as UCS-2 (70 characters a part), while `TURKISH` uses the Turkish shift
+  table of GSM-7, where `çğışĞİŞ` take two characters: Netgsm may bill fewer parts than counted.
+- No retries (`docs/design.md`).
+
+## Errors
+
+The `code` of Netgsm's answer first, then the status (`classOfStatus` of the base):
+
+| Netgsm `code`                                                                                                                                                                                                                                                                                                                                                                     | Error                    |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `UNAUTHENTICATED`, `FORBIDDEN`, `REJECTED_HEADER` (sender not registered), `REJECTED_IYS`; `RATE_LIMITED` with `sending is suspended for this account`; at login `invalid_credentials`, `login_not_permitted`, `api_access_denied`, `ip_not_allowed`, `country_not_allowed`, `account_inactive`, `service_not_activated`, `sub_user_not_permitted`, `validation_failed`; 401, 403 | `SmsAuthenticationError` |
+| `NO_DELIVERABLE_MESSAGES` when every reason is `INVALID_RECIPIENT` or `NO_INTERNATIONAL_PERMISSION`                                                                                                                                                                                                                                                                               | `SmsInvalidNumberError`  |
+| `NO_DELIVERABLE_MESSAGES` for other reasons, `INVALID_REQUEST`, `INVALID_SEND_WINDOW`; another 4xx                                                                                                                                                                                                                                                                                | `SmsRejectedError`       |
+| `RATE_LIMITED`; at login `rate_limited`, `too_many_failed_attempts`; 429                                                                                                                                                                                                                                                                                                          | `SmsQuotaError`          |
+| `SERVICE_UNAVAILABLE`; at login `service_misconfigured`, `service_unavailable`; 502, 503; not reached                                                                                                                                                                                                                                                                             | `SmsUnavailableError`    |
+| 408, 504; the client's or the call's time limit                                                                                                                                                                                                                                                                                                                                   | `SmsTimeoutError`        |
+| `INTERNAL_ERROR`; another 5xx; an answer without a `jobId` or a token                                                                                                                                                                                                                                                                                                             | `SmsProviderError`       |
+
+Relied on: [Send SMS](https://api-docs.netgsm.com.tr/sms/sending/send-sms/) (`sender` up to 35
+characters, `messages[].recipient` forms, `encoding` values and limits, `iysFilter`, `startAt` /
+`stopAt` with an offset, 18 months, the 21-hour window, `referenceId` up to 50, `partnerCode`,
+`appName`, the 202 answer with `jobId` and up to 100 `rejectedItems`, every error code and
+message), [Create token](https://api-docs.netgsm.com.tr/auth/token/create-token/) (`username`,
+`password`, `scope`, `access_token`, `expires_in`, the login error codes and limits) and
+[the OpenAPI definition](https://api-docs.netgsm.com.tr/openapi/sms-v3.yaml), read 2026-11-21.
+
+## Tests
+
+`smsSuite` and the driver's own checks run against a fake of the SMS and authorization APIs on a
+local HTTP server (`vitestKit.useHttpServer` of `@leyyo/test`) through `@leyyo/http-fetch`; no
+test reaches the network.
+
+`test/live.test.ts` sends one real SMS when these are set, and is skipped otherwise; it prints no
+value:
+
+```sh
+SMS_NETGSM_USERNAME=<the subscriber number or an API sub-user> \
+SMS_NETGSM_PASSWORD=<its password> \
+SMS_NETGSM_FROM=<a header of the account> \
+SMS_NETGSM_TEST_TO=<the recipient, E.164> \
+npx vitest run test/live.test.ts
+```
+
+`SMS_NETGSM_BASE_URL=https://ext-sandbox.netgsm.com.tr` runs it against Netgsm's sandbox.

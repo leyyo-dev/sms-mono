@@ -1,0 +1,21 @@
+{
+  "leyyo.sms.SmsEncoding": {
+    "gsm-7": "GSM 7-bit",
+    "ucs-2": "UCS-2"
+  },
+  "leyyo.sms.SmsSenderKind": {
+    "alphanumeric": "Alphanumeric sender id",
+    "phone": "Phone number",
+    "short-code": "Short code"
+  },
+  "leyyo.sms.error": {
+    "SmsUnavailableError": "SMS connection {{connection}} is unavailable ({{op}})",
+    "SmsAuthenticationError": "SMS connection {{connection}} was refused its credentials or its sender ({{op}})",
+    "SmsQuotaError": "SMS connection {{connection}} reached a limit of the provider ({{op}})",
+    "SmsTimeoutError": "SMS connection {{connection}} did not answer in time ({{op}})",
+    "SmsRejectedError": "SMS connection {{connection}} was refused the message by the provider ({{op}})",
+    "SmsInvalidNumberError": "SMS connection {{connection}} was told a number cannot get an SMS ({{op}})",
+    "SmsInvalidError": "SMS message for {{connection}} is invalid ({{field}})",
+    "SmsProviderError": "SMS connection {{connection}} failed ({{op}})"
+  }
+}

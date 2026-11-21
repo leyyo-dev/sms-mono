@@ -1,0 +1,120 @@
+import { afterEach, describe, test } from 'vitest';
+import { strict as assert } from 'node:assert';
+import { testMatch, testTool } from '@leyyo/core/testing';
+import { SmsEncodingItems, SmsInvalidError, smses, smsSegmentTool } from '@leyyo/sms';
+import { SmsMemory } from '@leyyo/sms/testing';
+
+afterEach(() => {
+  smses.$testReset();
+});
+
+/** An open memory connection whose default sender is `Velo`. */
+async function opened(from?: string): Promise<SmsMemory> {
+  const sms = SmsMemory.create()
+    .configure(from === undefined ? {} : { from })
+    .attach();
+  await sms.connect();
+  return sms;
+}
+
+describe('[4.1] the message drivers get', () => {
+  test('[4.1.1] numbers in E.164 once each, the sender with its kind, the text counted', async () => {
+    const sms = await opened('Velo');
+    const sendAt = new Date(Date.now() + 60_000);
+    await sms.send({
+      to: ['+1 (202) 555-0142', '+12025550142', '+44 7700.900.123'],
+      text: 'Your bike waits at the branch.',
+      reference: 'R-1001',
+      sendAt,
+      validityMs: 3_600_000,
+      tags: ['rental'],
+    });
+    assert.equal(sms.sent.length, 1);
+    testMatch.same(sms.last, {
+      from: { value: 'Velo', kind: 'alphanumeric' },
+      to: ['+12025550142', '+447700900123'],
+      text: 'Your bike waits at the branch.',
+      counted: { encoding: 'gsm-7', units: 30, segments: 1 },
+      reference: 'R-1001',
+      sendAt,
+      validityMs: 3_600_000,
+      tags: ['rental'],
+      messageId: 'memory-1',
+      accepted: ['+12025550142', '+447700900123'],
+    });
+  });
+
+  test('[4.1.2] the sender of the message wins; a phone number and a short code', async () => {
+    const sms = await opened('Velo');
+    await sms.send({ from: '+1 202 555 0100', to: '+12025550142', text: 'Hi' });
+    testMatch.same(sms.last?.from, { value: '+12025550100', kind: 'phone' });
+    await sms.send({ from: '12345', to: '+12025550142', text: 'Hi' });
+    testMatch.same(sms.last?.from, { value: '12345', kind: 'short-code' });
+    smses.$testReset();
+    const none = await opened();
+    await none.send({ to: '+12025550142', text: 'Hi' });
+    assert.equal(none.last?.from, undefined);
+  });
+
+  test('[4.1.3] a template instead of a text, never both', async () => {
+    const sms = await opened();
+    await sms.send({ to: '+12025550142', template: { id: ' SMS_1 ', data: { code: '4821' } } });
+    testMatch.same(sms.last?.template, { id: 'SMS_1', data: { code: '4821' } });
+    assert.equal(sms.last?.counted, undefined);
+    const e = await testTool.rejectionOf(
+      sms.send({ to: '+12025550142', text: 'Hi', template: { id: 'SMS_1' } }),
+    );
+    assert.ok(e instanceof SmsInvalidError);
+    assert.equal(e.params['field'], 'template');
+  });
+
+  test('[4.1.4] a wrong from of the options stops the connect', async () => {
+    const sms = SmsMemory.create().configure({ from: 'Velo Rentals Istanbul' }).attach();
+    assert.equal(await testTool.rejectionCodeOf(sms.connect()), 'leyyo.sms.wrong-from');
+  });
+});
+
+describe('[4.2] segments', () => {
+  test('[4.2.1] GSM-7 takes 160 in one part, 153 in each of more', () => {
+    assert.equal(smsSegmentTool.of('').segments, 1);
+    testMatch.same(smsSegmentTool.of('a'.repeat(160)), {
+      encoding: 'gsm-7',
+      units: 160,
+      segments: 1,
+    });
+    testMatch.like(smsSegmentTool.of('a'.repeat(161)), { segments: 2 });
+    testMatch.like(smsSegmentTool.of('a'.repeat(306)), { segments: 2 });
+    testMatch.like(smsSegmentTool.of('a'.repeat(307)), { segments: 3 });
+  });
+
+  test('[4.2.2] an extension character takes two septets and is never split', () => {
+    assert.equal(smsSegmentTool.of('{}').units, 4);
+    testMatch.like(smsSegmentTool.of('€'.repeat(80)), {
+      encoding: 'gsm-7',
+      units: 160,
+      segments: 1,
+    });
+    testMatch.like(smsSegmentTool.of(`${'a'.repeat(152)}€${'a'.repeat(10)}`), {
+      units: 164,
+      segments: 2,
+    });
+    // 152 + the escape would split at 153: the euro goes whole into the second part.
+    testMatch.like(smsSegmentTool.of(`${'a'.repeat(152)}€${'a'.repeat(152)}`), { segments: 3 });
+  });
+
+  test('[4.2.3] UCS-2 takes 70 in one part, 67 in each of more; a surrogate pair is never split', () => {
+    assert.equal(smsSegmentTool.of('🚲').units, 2);
+    testMatch.same(smsSegmentTool.of('ş'.repeat(70)), {
+      encoding: 'ucs-2',
+      units: 70,
+      segments: 1,
+    });
+    testMatch.like(smsSegmentTool.of('ş'.repeat(71)), { segments: 2 });
+    testMatch.like(smsSegmentTool.of('ş'.repeat(134)), { segments: 2 });
+    testMatch.like(smsSegmentTool.of(`${'ş'.repeat(66)}🚲${'ş'.repeat(10)}`), {
+      units: 78,
+      segments: 2,
+    });
+    testMatch.same([...SmsEncodingItems], ['gsm-7', 'ucs-2']);
+  });
+});

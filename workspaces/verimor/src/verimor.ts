@@ -1,0 +1,309 @@
+import { BaseError, DeveloperError, type HookSet } from '@leyyo/core';
+import {
+  SMS_CALL_TIMEOUT_MS,
+  SmsAuthenticationError,
+  SmsBase,
+  SmsInvalidError,
+  SmsInvalidNumberError,
+  SmsProviderError,
+  SmsQuotaError,
+  SmsRejectedError,
+  SmsSetup,
+  SmsTimeoutError,
+  SmsUnavailableError,
+  smsSegmentTool,
+  type SmsDelivery,
+  type SmsErrorClass,
+  type SmsHook,
+  type SmsSettings,
+  type WireSms,
+} from '@leyyo/sms';
+import {
+  HttpClient,
+  HttpClientCanceledError,
+  HttpClientNetworkError,
+  HttpClientTimeoutError,
+} from '@leyyo/http';
+import {
+  SMS_VERIMOR_BASE_URL,
+  SmsVerimorConfig,
+  type SmsVerimorDatacoding,
+  type SmsVerimorOptions,
+} from './config/verimor.config.ts';
+
+/** The setup of `SmsVerimor`: `.configure(...)`, `.attach()`. */
+export class SmsVerimorSetup extends SmsSetup<SmsVerimor, SmsVerimorOptions> {}
+
+/** The most messages of one campaign. */
+export const SMS_VERIMOR_MAX_RECIPIENTS = 50_000;
+
+/** A minute, the unit of `valid_for`. */
+const MINUTE_MS = 60_000;
+
+/** The longest `valid_for`: 48 hours. */
+const MAX_VALIDITY_MS = 48 * 60 * MINUTE_MS;
+
+/** A Turkish number in E.164. */
+const TURKISH = /^\+90\d{10}$/;
+
+/** The Turkish letters of `datacoding` `1` that GSM-7 lacks (Verimor's list). */
+const TURKISH_LETTERS = /[ŞşĞğçıİ]/gu;
+
+/** A campaign id: the plain-text answer of a send. */
+const CAMPAIGN_ID = /^\d+$/;
+
+/** Verimor's error texts (the plain-text body of a failed send). */
+const CODES: Readonly<Partial<Record<string, SmsErrorClass>>> = {
+  INVALID_SOURCE_ADDRESS: SmsAuthenticationError, // the sender was not accepted
+  NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED: SmsAuthenticationError, // only alphanumeric senders by API
+  MISSING_IYS_BRAND_CODE: SmsAuthenticationError, // commercial messages need the sender's brand code
+  AHS_AUTHORIZATION_ERROR: SmsAuthenticationError, // Verimor has no İYS authorization
+  NO_AHS_BRAND_ERROR: SmsAuthenticationError, // no brand of the tax number in İYS
+  COMMERCIAL_SENDING_ERROR_UNDER_150K: SmsAuthenticationError,
+  INSUFFICIENT_CREDITS: SmsQuotaError,
+  MISSING_DESTINATION_ADDRESS: SmsInvalidNumberError,
+  INVALID_DESTINATION_ADDRESS: SmsInvalidNumberError,
+  FORBIDDEN_MESSAGE: SmsRejectedError, // forbidden words
+  MUKERRER_RAPORLAMA: SmsRejectedError, // the same SMS within 24 hours
+  MESSAGE_TOO_LONG: SmsRejectedError,
+  MISSING_MESSAGE: SmsRejectedError,
+  INVALID_PERIOD: SmsRejectedError,
+  INVALID_DELIVERY_TIME: SmsRejectedError,
+  INVALID_DATACODING: SmsRejectedError,
+  INVALID_IYS_RECIPIENT_TYPE: SmsRejectedError,
+  INVALID_UTF8: SmsRejectedError,
+  INVALID_JSON: SmsRejectedError,
+  MESSAGE_COUNT_LIMIT_EXCEEDED: SmsRejectedError,
+};
+
+/** The first word of an error text (`INSUFFICIENT_CREDITS`). */
+const FIRST_WORD = /^[A-Z0-9_]+/;
+
+/** The wall clock of Istanbul with its offset, for `send_at` (ISO 8601). */
+const ISTANBUL = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'Europe/Istanbul',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  timeZoneName: 'longOffset',
+});
+
+/** Decodes an answer that came as bytes (a content type that is no text). */
+const DECODER = new TextDecoder();
+
+/**
+ * Verimor over its SMS API (`POST /v2/send.json`), through `HttpClient` of `@leyyo/http`: the
+ * user name and API password in the JSON body. `SmsVerimor.configure(SMS_VERIMOR_CONFIG)` reads
+ * `SMS_VERIMOR_*`, `.configure({ username, password })` takes the options. The application
+ * attaches an http-client provider (`@leyyo/http-fetch`).
+ *
+ * A message goes as one campaign to every recipient; Verimor answers its id as plain text and no
+ * result per recipient. Templates are refused, tags dropped. Opening makes no call, nor does
+ * `ping` (the read calls take the password in the query).
+ */
+export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
+  /** The setup of a Verimor connection; `main` without a name. */
+  static create(name?: string): SmsVerimorSetup {
+    return new SmsVerimorSetup(
+      name,
+      (settings, n, _library, hooks) => new SmsVerimor(n, settings, hooks),
+      SmsVerimorConfig,
+    );
+  }
+
+  protected constructor(
+    name: string,
+    settings: SmsSettings<SmsVerimorOptions, SmsVerimorOptions>,
+    hooks: HookSet<SmsHook> | undefined,
+  ) {
+    super('verimor', name, settings, undefined, hooks);
+  }
+
+  /**
+   * Creates the client; makes no call.
+   * @throws {DeveloperError} `leyyo.sms.verimor.missing-credentials`,
+   * `leyyo.sms.verimor.missing-iys-recipient-type`.
+   */
+  protected open(): Promise<HttpClient> {
+    const { username, password, isCommercial, iysRecipientType, baseUrl, callTimeoutMs } =
+      this.resolved();
+    if (username.trim() === '' || password === '') {
+      throw new DeveloperError(
+        'leyyo.sms.verimor.missing-credentials',
+        'A Verimor connection needs the user name and the API password',
+        {
+          connection: this.name,
+          hint: "Verimor takes the account's user name (its 12-digit number) and the API password of its online management in the body of every send.",
+          fix: 'Give SMS_VERIMOR_USERNAME and SMS_VERIMOR_PASSWORD.',
+        },
+      );
+    }
+    if (isCommercial === true && iysRecipientType === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.verimor.missing-iys-recipient-type',
+        'Commercial messages of Verimor need the İYS recipient type',
+        {
+          connection: this.name,
+          hint: 'A commercial message is checked against the İYS consents of one recipient type: BIREYSEL (individuals) or TACIR (merchants).',
+          fix: 'Give SMS_VERIMOR_IYS_RECIPIENT_TYPE=BIREYSEL or TACIR, or leave SMS_VERIMOR_IS_COMMERCIAL off.',
+        },
+      );
+    }
+    const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    return Promise.resolve(
+      new HttpClient({
+        name: 'verimor',
+        baseUrl: baseUrl ?? SMS_VERIMOR_BASE_URL,
+        // A third party: no correlation id, no baggage; the credentials go in the body.
+        shouldSendCorrelationId: false,
+        shouldPropagate: false,
+        shouldSendToken: false,
+        ...(timeoutMs === 0 ? {} : { timeoutMs }),
+      }),
+    );
+  }
+
+  protected disconnect(): Promise<void> {
+    // The client holds no connection of its own.
+    return Promise.resolve();
+  }
+
+  protected async deliver(
+    native: HttpClient,
+    wire: WireSms,
+    signal: AbortSignal,
+  ): Promise<SmsDelivery> {
+    this._check(wire);
+    const { body } = await native.post('v2/send.json', this._bodyOf(wire), {
+      headers: { Accept: '*/*' },
+      signal,
+      retry: false,
+    });
+    const batchId = this._textOf(body);
+    if (batchId === undefined || !CAMPAIGN_ID.test(batchId)) {
+      throw new SmsProviderError({ connection: this.name, op: 'send' });
+    }
+    return { batchId, results: wire.to.map((to) => ({ to, isAccepted: true })) };
+  }
+
+  protected errorClassOf(e: unknown): SmsErrorClass | undefined {
+    // The signal of the send ran out, or the client's own limit.
+    if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
+      return SmsTimeoutError;
+    }
+    if (e instanceof HttpClientNetworkError) {
+      return SmsUnavailableError;
+    }
+    if (!(e instanceof BaseError)) {
+      return undefined;
+    }
+    const word = FIRST_WORD.exec(this._textOf(e.sensitive['body']) ?? '')?.[0];
+    const byText = word === undefined ? undefined : CODES[word];
+    if (byText !== undefined) {
+      return byText;
+    }
+    const status = e.params['status'];
+    return typeof status === 'number' ? this.classOfStatus(status) : undefined;
+  }
+
+  /** A plain-text answer, trimmed, whatever its content type made of it; `undefined` for none. */
+  private _textOf(body: unknown): string | undefined {
+    if (typeof body === 'string') {
+      return body.trim();
+    }
+    if (typeof body === 'number') {
+      return String(body);
+    }
+    return body instanceof Uint8Array ? DECODER.decode(body).trim() : undefined;
+  }
+
+  /**
+   * What the API cannot take, refused before the call.
+   * @throws {SmsInvalidError} with the `field`.
+   */
+  private _check(wire: WireSms): void {
+    const refuse = (field: string): never => {
+      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+    };
+    if (wire.template !== undefined) {
+      refuse('template');
+    }
+    if (wire.from !== undefined && wire.from.kind !== 'alphanumeric') {
+      // Numeric senders are not allowed through the API (NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED).
+      refuse('from');
+    }
+    if (wire.to.length > SMS_VERIMOR_MAX_RECIPIENTS) {
+      refuse('to');
+    }
+    if (wire.validityMs !== undefined && wire.validityMs > MAX_VALIDITY_MS) {
+      refuse('validity');
+    }
+  }
+
+  /** The body of `POST /v2/send.json`: one message to every recipient. */
+  private _bodyOf(wire: WireSms): Record<string, unknown> {
+    const { username, password, isCommercial, iysRecipientType } = this.resolved();
+    const isAbroad = wire.to.some((to) => !TURKISH.test(to));
+    const text = wire.text ?? '';
+    const datacoding = this._datacodingOf(text, isAbroad);
+    const { from, validityMs, sendAt, reference } = wire;
+    return {
+      username,
+      password,
+      ...(from === undefined ? {} : { source_addr: from.value }),
+      ...(validityMs === undefined ? {} : { valid_for: this._validFor(validityMs) }),
+      ...(sendAt === undefined ? {} : { send_at: this._istanbul(sendAt) }),
+      ...(reference === undefined ? {} : { custom_id: reference }),
+      ...(datacoding === undefined ? {} : { datacoding }),
+      ...(isCommercial === true
+        ? { is_commercial: true, iys_recipient_type: iysRecipientType }
+        : {}),
+      messages: [{ msg: text, dest: wire.to.map((to) => this._numberOf(to)).join(',') }],
+    };
+  }
+
+  /**
+   * The `datacoding` of a text: the options', else none for a message with a recipient abroad
+   * (Verimor's rule), else `0` for GSM-7, `1` when only the Turkish letters are outside GSM-7, `2`
+   * otherwise.
+   */
+  private _datacodingOf(text: string, isAbroad: boolean): SmsVerimorDatacoding | undefined {
+    const forced = this.resolved().datacoding;
+    if (forced !== undefined || isAbroad) {
+      return forced;
+    }
+    if (smsSegmentTool.of(text).encoding === 'gsm-7') {
+      return '0';
+    }
+    const rest = text.replace(TURKISH_LETTERS, 'a');
+    return smsSegmentTool.of(rest).encoding === 'gsm-7' ? '1' : '2';
+  }
+
+  /** A number as Verimor takes it: `90` and ten digits in Turkey, `00` and the number abroad. */
+  private _numberOf(to: string): string {
+    return TURKISH.test(to) ? to.slice(1) : `00${to.slice(1)}`;
+  }
+
+  /** `valid_for`: hours and minutes (`H:MM`), rounded up to the minute, at least one. */
+  private _validFor(validityMs: number): string {
+    const minutes = Math.max(Math.ceil(validityMs / MINUTE_MS), 1);
+    return `${String(Math.floor(minutes / 60))}:${String(minutes % 60).padStart(2, '0')}`;
+  }
+
+  /** A time in ISO 8601 on the wall clock of Istanbul with its offset (`+03:00`). */
+  private _istanbul(date: Date): string {
+    const parts: Record<string, string> = {};
+    for (const part of ISTANBUL.formatToParts(date)) {
+      parts[part.type] = part.value;
+    }
+    const zone = parts['timeZoneName'] ?? 'GMT';
+    const offset = zone === 'GMT' ? '+00:00' : zone.slice(3);
+    const day = `${parts['year'] ?? ''}-${parts['month'] ?? ''}-${parts['day'] ?? ''}`;
+    const time = `${parts['hour'] ?? ''}:${parts['minute'] ?? ''}:${parts['second'] ?? ''}`;
+    return `${day}T${time}${offset}`;
+  }
+}

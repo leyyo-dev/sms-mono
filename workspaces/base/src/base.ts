@@ -1,0 +1,625 @@
+import {
+  BaseError,
+  connections,
+  DeveloperError,
+  logger,
+  networkErrors,
+  sourceHookTool,
+  sourceSettings,
+  type HookSet,
+  type SourceSettings,
+} from '@leyyo/core';
+import { SmsAuthenticationError } from './sms-authentication.error.ts';
+import { SmsInvalidError } from './sms-invalid.error.ts';
+import { SmsInvalidNumberError } from './sms-invalid-number.error.ts';
+import { SmsProviderError } from './sms-provider.error.ts';
+import { SmsQuotaError } from './sms-quota.error.ts';
+import { SmsRejectedError } from './sms-rejected.error.ts';
+import { SmsTimeoutError } from './sms-timeout.error.ts';
+import { SmsUnavailableError } from './sms-unavailable.error.ts';
+import { smsHooks, type SmsHook } from './hooks.ts';
+import type {
+  SmsDelivery,
+  SmsMessage,
+  SmsRecipientResult,
+  SmsSent,
+  WireSender,
+  WireSms,
+} from './message.ts';
+import { smsMetrics, type SmsOutcome } from './metrics.ts';
+import { wireBuilder } from './wire-builder.ts';
+
+/** One of the error classes a driver maps the errors of its library to. */
+export type SmsErrorClass =
+  | typeof SmsUnavailableError
+  | typeof SmsAuthenticationError
+  | typeof SmsQuotaError
+  | typeof SmsTimeoutError
+  | typeof SmsRejectedError
+  | typeof SmsInvalidNumberError
+  | typeof SmsInvalidError
+  | typeof SmsProviderError;
+
+const log = logger.named('leyyo.sms.SmsBase');
+
+/** The error classes of the package, with the outcome of a send that failed with each. */
+const OUTCOMES: readonly (readonly [SmsErrorClass, SmsOutcome])[] = [
+  [SmsInvalidError, 'invalid'],
+  [SmsInvalidNumberError, 'invalid-number'],
+  [SmsRejectedError, 'rejected'],
+  [SmsQuotaError, 'quota'],
+  [SmsTimeoutError, 'timeout'],
+  [SmsUnavailableError, 'unavailable'],
+  [SmsAuthenticationError, 'authentication'],
+  [SmsProviderError, 'error'],
+];
+
+/** The error classes of HTTP statuses an SMS API answers, for `classOfStatus`. */
+const STATUSES: Readonly<Record<number, SmsErrorClass>> = {
+  400: SmsRejectedError,
+  401: SmsAuthenticationError,
+  403: SmsAuthenticationError,
+  404: SmsRejectedError,
+  408: SmsTimeoutError,
+  413: SmsRejectedError,
+  422: SmsRejectedError,
+  429: SmsQuotaError,
+  502: SmsUnavailableError,
+  503: SmsUnavailableError,
+  504: SmsTimeoutError,
+};
+
+/**
+ * How many recipients a driver that sends one recipient per call (`deliverEach`) sends at the
+ * same time.
+ */
+export const SMS_RECIPIENT_CONCURRENCY = 4;
+
+/** The name of an SMS connection created without one. */
+export const SMS_DEFAULT_NAME = 'main';
+
+/** How long a send or a ping may take when the options give no `callTimeoutMs`: 1 minute. */
+export const SMS_CALL_TIMEOUT_MS = 60_000;
+
+/**
+ * The options every driver shares; a driver's options extend them. `0` turns a limit off.
+ */
+export interface SmsOptions {
+  /**
+   * The sender of the messages that give none: an alphanumeric sender id (`Velo`), a phone number
+   * in E.164 or a short code. Without it a message without `from` goes from the provider's
+   * default sender, where the provider has one.
+   */
+  readonly from?: string | undefined;
+  /** How long connecting may take; the driver's default when missing (its README lists it). */
+  readonly connectTimeoutMs?: number | undefined;
+  /**
+   * How long one send or ping may take, the provider's answer included: `SMS_CALL_TIMEOUT_MS`
+   * when missing, `0` for no limit. A send that runs out of it fails with `SmsTimeoutError`; the
+   * provider may still deliver the message.
+   */
+  readonly callTimeoutMs?: number | undefined;
+}
+
+/**
+ * Where a connection takes its settings from, given by its setup: the options themselves, or the
+ * config section to read them from at bootstrap (`SourceSettings` of `@leyyo/core`).
+ */
+export type SmsSettings<O extends object, C extends object> = SourceSettings<O, C>;
+
+/**
+ * What only the packages of leyyo use of a connection (`nam.1.6`).
+ * @internal
+ */
+export interface SmsBaseLeyyo<O> {
+  /** The options of the connection, read from its config on the first call (after the load). */
+  options(): O;
+  /** What `.native(...)` gave the driver; `undefined` without it. */
+  readonly library: unknown;
+}
+
+const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+
+/**
+ * A named connection to an SMS provider: the HTTP API of a provider (Twilio, Vonage, Netgsm) or
+ * the messaging service of a cloud (AWS End User Messaging, Azure Communication Services). `send` checks the message and turns it into a `WireSms` before
+ * the driver gets it, so every driver gets the same input and no invalid message reaches a
+ * provider; the base gives every driver the same setup, lifecycle, health check, call limit,
+ * metrics and error mapping. The lifecycle opens it at bootstrap and closes it at shutdown.
+ */
+export abstract class SmsBase<
+  N = unknown,
+  O extends SmsOptions = SmsOptions,
+  C extends object = O,
+> {
+  /**
+   * The setup of the connection `main`, configured: `{Driver}.configure({ ... })`. The steps after
+   * it (`.native(...)`, `.hook(...)`) chain; `.attach()` is optional: it builds the connection there
+   * and returns it, else the connection is built when the application starts.
+   */
+  static configure<S extends { configure(value: never): S }>(
+    this: { create(name?: string): S },
+    value: Parameters<S['configure']>[0],
+  ): S {
+    return this.create().configure(value);
+  }
+
+  /** The setup of a connection with a name, configured next: `{Driver}.named('alerts').configure({ ... })`. */
+  static named<S extends { configure(value: never): S }>(
+    this: { create(name?: string): S },
+    name: string,
+  ): Pick<S, 'configure'> {
+    const setup = this.create(name);
+    return { configure: (value) => setup.configure(value) };
+  }
+
+  /** The name of the connection, unique among the SMS connections of the process. */
+  readonly name: string;
+  /** The driver, e.g. `twilio`. */
+  readonly tech: string;
+  private readonly _smsSettings: SmsSettings<O, C>;
+  private readonly _smsLibrary: unknown;
+  /** The connection's own hooks, from `.hook(...)` of its setup. */
+  private readonly _smsHooks: HookSet<SmsHook> | undefined;
+  private _smsResolved: O | undefined;
+  /** The sender of the options, checked when the connection opens. */
+  private _smsFrom: WireSender | undefined;
+  private _smsLeyyo: SmsBaseLeyyo<O> | undefined;
+  private _native: N | undefined;
+  /** The connect on its way: a second `connect` joins it, `close` waits for it. */
+  private _smsConnecting: Promise<void> | undefined;
+  /** When the connection opened, epoch milliseconds, for the `closed` hook. */
+  private _smsOpenedAt = 0;
+
+  /**
+   * Takes the driver, the name, where the settings come from and what `.native(...)` gave,
+   * and the hooks `.hook(...)` gave.
+   * @throws {DeveloperError} `leyyo.sms.invalid-name`.
+   */
+  protected constructor(
+    tech: string,
+    name: string | undefined,
+    settings: SmsSettings<O, C>,
+    library?: unknown,
+    hooks?: HookSet<SmsHook>,
+  ) {
+    const given = name ?? SMS_DEFAULT_NAME;
+    if (!NAME.test(given)) {
+      throw new DeveloperError('leyyo.sms.invalid-name', 'An SMS connection name is kebab-case', {
+        name: given,
+        hint: 'The name keys the connection in the pool, its config prefix and its metrics; it is lowercase kebab-case.',
+        fix: "Give a kebab-case name: SmsTwilio.named('alerts').configure({ ... }), or leave it out for 'main'.",
+      });
+    }
+    this.tech = tech;
+    this.name = given;
+    this._smsSettings = settings;
+    this._smsLibrary = library;
+    this._smsHooks = hooks;
+  }
+
+  /**
+   * The view of the connection for the packages of leyyo.
+   * @internal
+   */
+  get $leyyo(): SmsBaseLeyyo<O> {
+    this._smsLeyyo ??= { options: () => this.resolved(), library: this._smsLibrary };
+    return this._smsLeyyo;
+  }
+
+  /**
+   * The client of the driver's library (a transport, an `HttpClient`), for what Leyyo does not
+   * offer.
+   * @throws {DeveloperError} `leyyo.sms.not-open` before `connect`.
+   */
+  get native(): N {
+    if (this._native === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.not-open',
+        'The native client exists once the connection is open',
+        {
+          connection: this.name,
+          hint: 'The client of the library is made when the connection opens: at bootstrap, or by connect().',
+          fix: 'Read native after the application started (in a handler or an @OnReady hook), or await connection.connect() first.',
+        },
+      );
+    }
+    return this._native;
+  }
+
+  /** Whether the connection is open. */
+  get isConnected(): boolean {
+    return this._native !== undefined;
+  }
+
+  /**
+   * Sends a message: checks it, turns it into a `WireSms` (the sender resolved, the numbers in
+   * E.164 and once each, the text counted), and gives it to the driver within `callTimeoutMs`.
+   * Answers the result of every recipient: a provider may take some and refuse others. Counted in
+   * `smsMetrics` by its outcome, the parts of the accepted recipients in `sms_segments_total`.
+   * @throws {SmsInvalidError} for a wrong message, before anything is sent;
+   * {SmsUnavailableError} when the connection is not open or down; {SmsRejectedError} when the
+   * provider refused every recipient; the other error classes, mapped from the library's error.
+   */
+  send(message: SmsMessage): Promise<SmsSent> {
+    return this._measure(async () => {
+      const wire = wireBuilder.build(message, this._smsFrom, this.name);
+      const native = this.getOpenNative('send');
+      const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
+      return this._sentOf(wire, delivery);
+    });
+  }
+
+  /**
+   * Opens the connection; the lifecycle calls it at bootstrap, after the config is loaded. Does
+   * nothing when it is open; a call while one opens waits for that one.
+   * @throws {DeveloperError} `leyyo.sms.wrong-from` for a `from` of the options that is no
+   * sender id, phone number or short code; {SmsUnavailableError} and the other error classes, mapped from the library's error.
+   */
+  async connect(): Promise<void> {
+    if (this._native !== undefined) {
+      return;
+    }
+    // A missing or wrong config is the config's error, never one of the provider.
+    this._smsFrom = this._fromOf(this.resolved().from);
+    // One open at a time: concurrent calls share it, so the driver never opens two clients.
+    const connecting = (this._smsConnecting ??= this._smsConnect());
+    try {
+      await connecting;
+    } finally {
+      if (this._smsConnecting === connecting) {
+        this._smsConnecting = undefined;
+      }
+    }
+  }
+
+  /**
+   * Closes the connection; the lifecycle calls it at shutdown. Does nothing when it is closed. A
+   * connect on its way is waited for, and the client it opened is closed.
+   * @throws {SmsProviderError} and the other error classes, mapped from the library's error.
+   */
+  async close(): Promise<void> {
+    // A connect on its way ends first, so the client it opens is closed here, never left open.
+    await this._smsConnecting?.catch(() => undefined);
+    const native = this._native;
+    if (native === undefined) {
+      return;
+    }
+    this._native = undefined;
+    try {
+      await this.disconnect(native);
+    } catch (e) {
+      throw this.mapError(e, 'close');
+    } finally {
+      sourceHookTool.closed(smsHooks, {
+        area: 'sms',
+        tech: this.tech,
+        name: this.name,
+        openedAt: this._smsOpenedAt,
+        own: this._smsHooks,
+      });
+    }
+  }
+
+  /**
+   * The health check: the driver's cheapest call that proves the provider answers, within
+   * `callTimeoutMs`; a driver without one only checks that the connection is open.
+   * @throws {SmsUnavailableError} when the connection is not open, and the other error classes,
+   * mapped from the library's error.
+   */
+  async ping(): Promise<void> {
+    const connection = connections.find('sms', this.name);
+    try {
+      const native = this.getOpenNative('ping');
+      await this._within('ping', (signal) => this.pingServer(native, signal));
+      connection?.report();
+    } catch (e) {
+      throw this._reported(e, 'ping', connection);
+    }
+  }
+
+  /**
+   * Turns an error of the library into an error class of the package, the original as its cause;
+   * for errors of the native client. An error of the package's classes and a `DeveloperError` come
+   * back as they are; another error of the platform (an error of `HttpClient` of `@leyyo/http`)
+   * goes through the driver's `errorClassOf` first, and comes back as it is when the driver does
+   * not map it.
+   */
+  mapError(e: unknown, op = 'native'): BaseError {
+    if (e instanceof DeveloperError || OUTCOMES.some(([cls]) => e instanceof cls)) {
+      return e as BaseError;
+    }
+    const cls = this.errorClassOf(e);
+    if (cls !== undefined) {
+      return cls.from(e, { connection: this.name, op });
+    }
+    return e instanceof BaseError ? e : SmsProviderError.from(e, { connection: this.name, op });
+  }
+
+  /**
+   * The options, resolved once: those given in code, or the values of the config, read after the
+   * config is loaded. Drivers read them when they open, never in their constructor.
+   * @throws {ConfigLoadError}, {DeveloperError} `leyyo.sms.wrong-config`.
+   */
+  protected resolved(): O {
+    if (this._smsResolved === undefined) {
+      const read = sourceSettings.read(this._smsSettings, { area: 'sms', name: this.name });
+      this._smsResolved = 'options' in read ? read.options : this.toOptions(read.config);
+    }
+    return this._smsResolved;
+  }
+
+  /**
+   * The options of a config: the config itself by default, since the config class implements the
+   * options interface (`C` = `O`). A driver whose config differs (`dsr.3.5`) turns it here.
+   */
+  protected toOptions(values: C): O {
+    return values as unknown as O;
+  }
+
+  /** Whether `code` is one of Node's codes for a server that cannot be reached (`networkErrors`). */
+  protected isNetworkCode(code: unknown): boolean {
+    return typeof code === 'string' && networkErrors.codes.has(code);
+  }
+
+  /**
+   * The error class of an HTTP status of an SMS API, for the `errorClassOf` of an HTTP driver:
+   * 401 and 403 `SmsAuthenticationError`, 429 `SmsQuotaError`, 408 and 504
+   * `SmsTimeoutError`, 502 and 503 `SmsUnavailableError`, the other 4xx `SmsRejectedError`
+   * (the base checked the message, so the provider refused it), anything else
+   * `SmsProviderError`. A driver checks the provider's own error names first.
+   */
+  protected classOfStatus(status: number): SmsErrorClass {
+    const known = STATUSES[status];
+    if (known !== undefined) {
+      return known;
+    }
+    return status >= 400 && status < 500 ? SmsRejectedError : SmsProviderError;
+  }
+
+  /**
+   * Warns once per key that the driver sets these settings itself, over what `.native(...)` gave.
+   * @param native the settings given to `.native(...)`.
+   * @param owned the keys the driver sets.
+   */
+  protected warnOwned(native: object, owned: readonly string[]): void {
+    const given = native as Readonly<Record<string, unknown>>;
+    for (const key of owned) {
+      if (given[key] !== undefined) {
+        log.warn('an option of .native(...) is overridden by the options', {
+          option: key,
+          connection: this.name,
+          driver: this.tech,
+        });
+      }
+    }
+  }
+
+  /** What `.native(...)` gave the driver; `undefined` without it. */
+  protected get library(): unknown {
+    return this._smsLibrary;
+  }
+
+  /**
+   * The native client of an open connection.
+   * @throws {SmsUnavailableError} when the connection is not open.
+   */
+  protected getOpenNative(op: string): N {
+    if (this._native === undefined) {
+      throw new SmsUnavailableError({ connection: this.name, op });
+    }
+    return this._native;
+  }
+
+  /**
+   * The cheapest call that proves the provider answers, for `ping`; nothing by default, for an
+   * API without a free call. `signal` aborts when `callTimeoutMs` ran out.
+   */
+  protected pingServer(native: N, signal: AbortSignal): Promise<void> {
+    signal.throwIfAborted();
+    return Promise.resolve(native).then(() => undefined);
+  }
+
+  /** Creates the client of the library and connects; reads the options. */
+  protected abstract open(): Promise<N>;
+  /** Closes the client of the library. */
+  protected abstract disconnect(native: N): Promise<void>;
+  /**
+   * Sends a checked message through the client and answers the result of every recipient and the
+   * id of the sending, when the provider gives one. `signal` aborts when `callTimeoutMs` ran out;
+   * a driver passes it on to its client.
+   */
+  protected abstract deliver(native: N, wire: WireSms, signal: AbortSignal): Promise<SmsDelivery>;
+
+  /**
+   * For a provider that takes one recipient per call: runs `one` for every recipient,
+   * `SMS_RECIPIENT_CONCURRENCY` at a time. A recipient whose call fails with
+   * `SmsInvalidNumberError` or `SmsRejectedError` (mapped by `errorClassOf`) is refused with the
+   * class name as its `reason`; any other error stops the sending and is thrown (the recipients
+   * sent before it were sent). When every recipient fails, the first error is thrown.
+   */
+  protected async deliverEach(
+    wire: WireSms,
+    signal: AbortSignal,
+    one: (to: string, signal: AbortSignal) => Promise<SmsRecipientResult>,
+  ): Promise<SmsDelivery> {
+    const results: SmsRecipientResult[] = [];
+    const errors: BaseError[] = [];
+    const queue = [...wire.to.entries()];
+    const worker = async (): Promise<void> => {
+      for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+        signal.throwIfAborted();
+        const [index, to] = next;
+        try {
+          results[index] = await one(to, signal);
+        } catch (e) {
+          const mapped = this.mapError(e, 'send');
+          if (!(mapped instanceof SmsInvalidNumberError || mapped instanceof SmsRejectedError)) {
+            queue.length = 0;
+            throw mapped;
+          }
+          errors.push(mapped);
+          results[index] = { to, isAccepted: false, reason: mapped.constructor.name };
+        }
+      }
+    };
+    const workers = Math.min(SMS_RECIPIENT_CONCURRENCY, wire.to.length);
+    await Promise.all(Array.from({ length: workers }, async () => worker()));
+    const [first] = errors;
+    if (first !== undefined && errors.length === wire.to.length) {
+      throw first;
+    }
+    return { results };
+  }
+  /** The error class of a library error; `undefined` for `SmsProviderError`. */
+  protected abstract errorClassOf(e: unknown): SmsErrorClass | undefined;
+
+  /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
+  private async _smsConnect(): Promise<void> {
+    try {
+      this._native = await this.open();
+    } catch (e) {
+      throw this.mapError(e, 'connect');
+    }
+    this._smsOpenedAt = Date.now();
+    sourceHookTool.opened(smsHooks, {
+      area: 'sms',
+      tech: this.tech,
+      name: this.name,
+      driver: this,
+      settings: this._smsSettings,
+      options: this.resolved(),
+      library: this._smsLibrary,
+      own: this._smsHooks,
+    });
+  }
+
+  /**
+   * The sender of the options, checked.
+   * @throws {DeveloperError} `leyyo.sms.wrong-from`.
+   */
+  private _fromOf(from: string | undefined): WireSender | undefined {
+    if (from === undefined) {
+      return undefined;
+    }
+    const sender = wireBuilder.sender(from);
+    if (sender === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.wrong-from',
+        'The from of an SMS connection is no sender id, phone number or short code',
+        {
+          connection: this.name,
+          hint: 'The from of the options is the sender of every message that gives none: an alphanumeric sender id (at most 11 letters, digits and spaces), a phone number in E.164 or a short code.',
+          fix: "Give a sender: from: 'Velo', '+15550100' or '12345'.",
+        },
+      );
+    }
+    return sender;
+  }
+
+  /**
+   * The answer of a send from what the driver delivered: the lists, the parts of every recipient.
+   * @throws {SmsRejectedError} when no recipient was accepted; {SmsProviderError} when the
+   * provider gave no id.
+   */
+  private _sentOf(wire: WireSms, delivery: SmsDelivery): SmsSent {
+    const counted = wire.counted?.segments;
+    const results = delivery.results.map((r) =>
+      r.segments === undefined && counted !== undefined && r.isAccepted
+        ? { ...r, segments: counted }
+        : r,
+    );
+    const accepted = results.filter((r) => r.isAccepted).map((r) => r.to);
+    const refused = results.filter((r) => !r.isAccepted).map((r) => r.to);
+    if (accepted.length === 0) {
+      throw new SmsRejectedError({
+        connection: this.name,
+        op: 'send',
+        reason: results.find((r) => r.reason !== undefined)?.reason,
+      });
+    }
+    const messageId = delivery.batchId ?? results.find((r) => r.isAccepted)?.messageId;
+    if (messageId === undefined || messageId === '') {
+      throw new SmsProviderError({ connection: this.name, op: 'send' });
+    }
+    const segments = results.reduce((sum, r) => sum + (r.isAccepted ? (r.segments ?? 0) : 0), 0);
+    smsMetrics.counted(this.name, segments);
+    return { messageId, results, accepted, refused };
+  }
+
+  /**
+   * Runs a send: fails at once while an optional connection is known to be down (uncounted), maps the
+   * library's errors, tells the connection the result and counts it in `smsMetrics`.
+   */
+  private async _measure(work: () => Promise<SmsSent>): Promise<SmsSent> {
+    const connection = connections.find('sms', this.name);
+    // Down: fails at once, before the message is even checked.
+    connection?.assertUp();
+    const startedAt = performance.now();
+    try {
+      const sent = await work();
+      const outcome = sent.refused.length === 0 ? 'ok' : 'partial';
+      smsMetrics.measured(this.name, outcome, (performance.now() - startedAt) / 1000);
+      connection?.report();
+      return sent;
+    } catch (e) {
+      const mapped = this._reported(e, 'send', connection);
+      smsMetrics.measured(
+        this.name,
+        this._outcomeOf(mapped),
+        (performance.now() - startedAt) / 1000,
+      );
+      throw mapped;
+    }
+  }
+
+  /**
+   * The error of an operation, mapped, after telling the connection: only an error of the
+   * package's own classes that reached the provider, never a wrong message, nor an error that
+   * reached the send from elsewhere.
+   */
+  private _reported(
+    e: unknown,
+    op: string,
+    connection: { report(error?: unknown): void } | undefined,
+  ): BaseError {
+    const mapped = this.mapError(e, op);
+    if (!(mapped instanceof SmsInvalidError) && OUTCOMES.some(([cls]) => mapped instanceof cls)) {
+      connection?.report(mapped);
+    }
+    return mapped;
+  }
+
+  /**
+   * Runs `work` within `callTimeoutMs`: at the end of it the signal aborts and the call fails with
+   * `SmsTimeoutError`, whatever the driver does after.
+   */
+  private async _within<T>(op: string, work: (signal: AbortSignal) => Promise<T>): Promise<T> {
+    const limitMs = this.resolved().callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    const controller = new AbortController();
+    // A driver that throws before its promise fails the same way.
+    const running = (async () => work(controller.signal))();
+    if (limitMs === 0) {
+      return running;
+    }
+    // A late failure of the driver, after the limit, is not left unhandled.
+    running.catch(() => undefined);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => {
+        controller.abort();
+        reject(new SmsTimeoutError({ connection: this.name, op }));
+      }, limitMs);
+    });
+    try {
+      return await Promise.race([running, expired]);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** The outcome label of a failed send. */
+  private _outcomeOf(e: BaseError): SmsOutcome {
+    return OUTCOMES.find(([cls]) => e instanceof cls)?.[1] ?? 'error';
+  }
+}

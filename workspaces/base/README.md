@@ -1,0 +1,199 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████
+░██       ░██   ░██   ░██░██
+ ░███████ ░██   ░██   ░██ ░███████
+       ░██░██   ░██   ░██       ░██
+ ░███████ ░██   ░██   ░██ ░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 sms
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+# @leyyo/sms
+
+The base of the Leyyo platform's SMS senders: the HTTP APIs of SMS providers and the messaging
+services of the clouds (`@leyyo/sms-{driver}`). Every driver gets the same setup, lifecycle, pool,
+message checks, segment count, call limit, health check, metrics and errors from here; it only
+delivers the message.
+
+```ts
+import { Injectable } from '@leyyo/core';
+import { InjectSms, type SmsBase } from '@leyyo/sms';
+import { SMS_TWILIO_CONFIG, SmsTwilio } from '@leyyo/sms-twilio';
+
+SmsTwilio.configure(SMS_TWILIO_CONFIG); // `main`, SMS_TWILIO_*, opens at bootstrap
+
+@Injectable()
+class RentalNotifier {
+  @InjectSms() accessor sms!: SmsBase;
+
+  async ready(rental: { id: string; phone: string }): Promise<void> {
+    await this.sms.send({
+      to: rental.phone,
+      text: `Rental ${rental.id} waits at the branch.`,
+      reference: rental.id,
+      tags: ['rental'],
+    });
+  }
+}
+```
+
+| Member                                        | What it does                                                  |
+| --------------------------------------------- | ------------------------------------------------------------- |
+| `send(message)`                               | checks the message, sends it, answers `SmsSent` per recipient |
+| `connect()`, `close()`                        | the lifecycle calls them (`SmsHost`)                          |
+| `ping()`                                      | the health check, the driver's cheapest call                  |
+| `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes      |
+| `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                  |
+| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)         |
+
+## Messages
+
+`SmsMessage` has `to` (one number or a list), `text` or `template` (exactly one), `from`,
+`reference`, `sendAt`, `validityMs` and `tags`.
+
+- **Numbers** are in E.164 (`+905321234567`): a `+`, a country code that does not start with 0,
+  at most 15 digits. Spaces, `-`, `.` and parentheses are removed first (`+1 (202) 555-0142`); a
+  national number (`05321234567`) is refused. A number given twice is sent once.
+- **The sender** (`from`) is an alphanumeric sender id (`Velo`: 1 to 11 letters, digits and
+  spaces, with a letter), a phone number in E.164 or a short code (3 to 8 digits); drivers get it
+  with its kind (`alphanumeric`, `phone`, `short-code`). It falls back to the connection's own
+  `from` (its options, `SMS_{DRIVER}_FROM`), and without either to the provider's default sender
+  (a messaging service, a pool, the account's sender id) where the provider has one. A `from` of
+  the options that is none of the kinds stops the connect (`leyyo.sms.wrong-from`). Which kinds
+  work in which country is the provider's and the country's business (sender ids are registered
+  in many countries, the US needs a number); the provider refuses what it does not take.
+- **A template** (`{ id, data }`) is a text the provider keeps and fills in (Alibaba Cloud and
+  Tencent Cloud send only templates); never together with `text`.
+- `reference` is the caller's own id of the message, kept by the provider and sent back in its
+  delivery reports; `sendAt` schedules it (in the future); `validityMs` is how long the networks
+  try to deliver it. Drivers without a reference or tags drop them; a driver whose provider cannot
+  schedule or limit the validity refuses `sendAt` or `validityMs` with `SmsInvalidError` (its
+  README says which).
+
+`send` checks the message before anything is sent and fails with `SmsInvalidError` (400), `field`
+naming the part: `from`, `to`, `text`, `template`, `reference`, `send-at`, `validity`, `tags`.
+
+The driver gets a `WireSms`: the sender with its kind, the numbers in E.164 once each, the text
+with its count (`counted`: the encoding, the units and the parts), the template, and the optional
+fields as given.
+
+## Results per recipient
+
+A provider may take a message for some recipients and refuse others (a number it cannot reach, a
+recipient who opted out). `send` answers `SmsSent`:
+
+- `results`: one per recipient, in the order of `to`: `to`, `isAccepted`, the provider's
+  `messageId` of that recipient, `segments` (the provider's count of the parts it bills, else the
+  base's) and the provider's `reason` of a refusal;
+- `accepted` and `refused`: the numbers of each kind;
+- `messageId`: the id of the whole sending when the provider gives one (a batch), else that of the
+  first accepted recipient.
+
+When the provider refuses every recipient, `send` fails with `SmsRejectedError` (`reason` in its
+params); a provider error of the whole call fails with its class. A driver whose provider takes one
+recipient per call sends them through `deliverEach`, four at a time: a number the provider refuses
+(`SmsInvalidNumberError`, `SmsRejectedError`) is a refused result, any other error stops the send
+and is thrown, and when every number fails the first error is thrown.
+
+## Segments
+
+`smsSegmentTool.of(text)` counts the parts a text takes: GSM-7 when every character is in the
+default alphabet or its extension table (`€`, `[`, `{`, ... take two septets), 160 septets in one
+part and 153 in each of more; else UCS-2, 70 UTF-16 code units in one part and 67 in each of
+more. A part never splits an extension character or a surrogate pair (3GPP TS 23.038, TS 23.040).
+National language shift tables (the Turkish one for `ş`, `ğ`, `ı`) are not used, so a Turkish
+text counts as UCS-2 here; a provider that uses them (Netgsm, Verimor) answers its own count, which
+wins in `results`.
+
+## Options and limits
+
+The options every driver shares: `from`, `connectTimeoutMs` (the driver's default) and
+`callTimeoutMs`, how long one send or ping may take, `SMS_CALL_TIMEOUT_MS` (1 minute) by default,
+`0` for no limit. At the end of it the driver's `AbortSignal` aborts and the send fails with
+`SmsTimeoutError`; the provider may still deliver the message.
+
+## Errors
+
+`SmsInvalidError` (400: the message is wrong, found before sending), `SmsRejectedError` (422: the
+provider refused this message), `SmsInvalidNumberError` (422: the provider says a number cannot
+get an SMS: it does not exist, is a landline or is not served), `SmsAuthenticationError` (500:
+refused credentials or sender, a setup problem), `SmsQuotaError` (429: a rate, a quota or the
+balance of the account), `SmsTimeoutError` (504), `SmsUnavailableError` (503: the provider cannot
+be reached) and `SmsProviderError` (502: anything else); the library's error is the cause.
+
+## Writing a driver
+
+A driver extends `SmsBase<N, O, C>` and implements `open()` (makes the client: an `HttpClient` of
+`@leyyo/http`, a vendor SDK's client), `disconnect(native)`, `deliver(native, wire, signal)` and
+`errorClassOf(e)`; `pingServer(native, signal)` is optional (nothing by default, for an API without
+a free call). `deliver` answers `SmsDelivery`: the `results` per recipient and the `batchId` when
+the provider gives one; `deliverEach(wire, signal, one)` runs a provider that takes one recipient
+per call. For `errorClassOf` the base has `isNetworkCode(code)` and `classOfStatus(status)` (401
+and 403 authentication, 429 quota, 408 and 504 timeout, 502 and 503 unavailable, another 4xx
+rejected, anything else provider), so an HTTP driver maps its provider's own codes first and the
+status after.
+
+## Hooks
+
+`smses.hook(...)` attaches a hook (`docs/hooks.md` of leyyo/common-mono): an `SmsHook` (`opened`,
+`closed`) or a `HookTransport` of `@leyyo/core`, whose `send` gets the channels `sms.opened` and
+`sms.closed`. `.hook(...)` of a setup attaches one for that connection only. A hook never fails
+`connect` or `close`.
+
+## Optional connections
+
+Every connection is required: one that cannot open at bootstrap stops the start. A connection
+the application can run without says so where it is defined:
+
+```ts
+SmsTwilio.named('alerts').configure(SMS_TWILIO_CONFIG).optional();
+```
+
+When it cannot open, it is logged once as down and tried again in the background; its sends fail
+at once with `SmsUnavailableError` until it is back. A send that fails with `SmsUnavailableError`
+marks it down the same way; the other classes fail that send only.
+
+## Health and metrics
+
+`SmsHost` gives every connection a non-critical health check, `sms-<name>` (`ping()`), in
+`healthChecks` of `@leyyo/core`, and `smsMetrics` measures every send through `metricFactory`:
+`sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}` and
+`sms_segments_total{connection}` (the parts of the accepted recipients). `outcome` is `ok`,
+`partial` (some recipients refused), `invalid`, `rejected`, `invalid-number`, `quota`, `timeout`,
+`unavailable`, `authentication` or `error`. Never a number, a text or a tag.
+
+## Testing without a provider
+
+`@leyyo/sms/testing` has `SmsMemory`, a connection that sends nothing and keeps what it was asked
+to send, and `smsSuite`, the behaviour every driver must have:
+
+```ts
+import { SmsMemory } from '@leyyo/sms/testing';
+
+const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
+await sms.connect();
+await new RentalNotifier().ready({ id: 'R-1001', phone: '+12025550142' });
+sms.last?.text; // 'Rental R-1001 waits at the branch.'
+sms.sent; // every message, as drivers get it (WireSms), with its messageId (memory-1, ...)
+sms.refuseNumbers(['+15145550142']); // these numbers come back refused
+sms.failNext(new SmsQuotaError({ connection: 'main', op: 'send' })); // the next send fails
+sms.clear();
+```
+
+It has no config: `.configure(...)` takes options only. `failOpen(error)` makes it fail to open
+until it is given `undefined`. A driver runs `smsSuite(file, async () => ({ sms, ... }))` with its
+own connection; `recipients`, `failNext`, `deliveries`, `template` and `refuses` are optional.
+
+Relied on: ITU-T E.164 (the number plan), 3GPP TS 23.038 (the GSM 7-bit default alphabet and its
+extension table, UCS-2) and 3GPP TS 23.040 (the user data header of concatenated messages, 6
+octets: 153 septets or 67 UCS-2 characters a part).

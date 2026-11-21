@@ -1,0 +1,154 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████  ░██████  ░███████  ░███████
+░██       ░██   ░██   ░██░██░██████      ░██░██    ░██░██
+ ░███████ ░██   ░██   ░██ ░███████  ░███████░██        ░███████
+       ░██░██   ░██   ░██       ░██░██   ░██░██    ░██       ░██
+ ░███████ ░██   ░██   ░██ ░███████  ░█████░██░███████  ░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 sms
+🟩 azure
+🟩 acs
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+# @leyyo/sms-acs
+
+The [Azure Communication Services](https://learn.microsoft.com/azure/communication-services/concepts/sms/concepts)
+SMS driver of the Leyyo SMS senders: `POST {endpoint}/sms` of its REST API, sent through the HTTP
+pipeline of the Azure SDK (`@azure/core-rest-pipeline`) without `@azure/communication-sms`. The
+access key signs every request with HMAC-SHA256 in the `Authorization` header (the policy of
+`@azure/communication-common`), which `HttpClient` of `@leyyo/http` does not let a caller write
+(`docs/design.md`). It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health
+check, metrics and errors as every SMS driver.
+
+```ts
+import { SMS_ACS_CONFIG, SmsAcs } from '@leyyo/sms-acs';
+
+SmsAcs.configure(SMS_ACS_CONFIG); // `main`, SMS_ACS_*
+```
+
+With Entra ID instead of the access key, the application also attaches an http-client provider
+(`@leyyo/http-fetch`) for the token requests.
+
+| Option                    | `SMS_ACS_*`                  | Default                              | What it is                                                             |
+| ------------------------- | ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
+| `connectionString`        | `CONNECTION_STRING`          | none                                 | `endpoint=https://<resource>.communication.azure.com/;accesskey=<key>` |
+| `endpoint`                | `ENDPOINT`                   | none                                 | the endpoint of the resource, with Entra ID                            |
+| `tenantId`                | `TENANT_ID`                  | none                                 | the tenant of the Entra ID application                                 |
+| `clientId`                | `CLIENT_ID`                  | none                                 | the application (client) id                                            |
+| `clientSecret`            | `CLIENT_SECRET`              | none                                 | a client secret of the application                                     |
+| `loginUrl`                | `LOGIN_URL`                  | `https://login.microsoftonline.com/` | the sign-in address of Entra ID (another cloud)                        |
+| `apiVersion`              | `API_VERSION`                | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                             |
+| `isDeliveryReportEnabled` | `IS_DELIVERY_REPORT_ENABLED` | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                 |
+| `deliveryReportTimeoutS`  | `DELIVERY_REPORT_TIMEOUT_S`  | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                         |
+| `from`                    | `FROM`                       | none                                 | the sender of the messages that give none                              |
+| `connectTimeoutMs`        | `CONNECT_TIMEOUT_MS`         | 10 seconds                           | the first Entra ID token at connect                                    |
+| `callTimeoutMs`           | `CALL_TIMEOUT_MS`            | 1 minute                             | one send or ping; also the request's limit; `0` for none               |
+
+The credentials, `endpoint`, `loginUrl` and `apiVersion` are sealed. Either `connectionString` or
+`endpoint` with `tenantId`, `clientId` and `clientSecret` is required
+(`leyyo.sms.acs.missing-credentials`); a tenant that is no id or domain stops the connect
+(`leyyo.sms.acs.invalid-tenant`).
+
+## How it sends
+
+- **Authentication**: with the connection string, the policy of `@azure/communication-common`
+  signs every request (`x-ms-date`, `x-ms-content-sha256`,
+  `Authorization: HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=...`).
+  With Entra ID, `oidcClientCredentials` of `@leyyo/http` takes the token (scope
+  `https://communication.azure.com/.default`, kept until a minute before it expires) and a policy
+  writes it as a bearer token.
+- **The pipeline** has only that policy: no retries (`docs/design.md`), no logging, no telemetry.
+  The send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` is allowed only to
+  this machine (`localhost`, `127.0.0.1`: a test server).
+- **Why not `@azure/communication-sms`**: its `SmsClient` runs on the default pipeline of the Azure
+  SDK's `core-client`, which retries failed requests (three times by default) and adds logging and
+  telemetry; a retried send may reach the recipient twice. It makes no poller: `send` answers the
+  results at once, as this driver does. The request is small, so the driver writes it itself, like
+  `@leyyo/email-acs`.
+- **Connect**: with the key, no call; with Entra ID, the first token within `connectTimeoutMs` (a
+  wrong tenant, client or secret stops the start). `ping` asks the token provider again with Entra
+  ID, else only checks that the connection is open.
+- **One request for every recipient** (a batch API, up to 100): `from` (the message's, else the
+  connection's: a number in E.164, a short code or an alphanumeric sender id of the resource),
+  `smsRecipients` (`to` in E.164, each with its `repeatabilityRequestId`, a new UUID, and
+  `repeatabilityFirstSent`, the time of the send, as the Azure SDK sends them), `message`, and
+  `smsSendOptions` (`enableDeliveryReport`, `deliveryReportTimeoutInSeconds`, `tag`).
+- **Repeatability**: ACS sends a recipient only once for the same id; since the driver never
+  resends, it guards only against a resend below it (a proxy). A new `send` gets new ids, so a
+  caller that sends again sends again.
+- **`tag`** (sent back in the delivery report): the `reference`, else the first tag; the other
+  tags are dropped (ACS keeps one).
+- **Refused before the call** (`SmsInvalidError` with the `field`):
+
+  | What                                                                | `field`    |
+  | ------------------------------------------------------------------- | ---------- |
+  | no sender: neither the message's `from` nor the connection's        | `from`     |
+  | more than 100 recipients (`SMS_ACS_MAX_RECIPIENTS`)                 | `to`       |
+  | a text longer than 2,048 characters (`message`, `SMS_ACS_MAX_TEXT`) | `text`     |
+  | a `template`: the SMS API has none                                  | `template` |
+  | a `sendAt`: the SMS API does not schedule                           | `send-at`  |
+  | a `validityMs`: the SMS API takes none                              | `validity` |
+
+- **Answer**: `202` with `value`, a result per recipient: `successful` with its `messageId`, or
+  refused with `errorMessage` (else its `httpStatusCode`) as `reason`. When ACS refused every
+  recipient, the send fails with the class of the first one's status: 400 (a refusal of the
+  number) `SmsInvalidNumberError`, the others as `classOfStatus` of the base. The first accepted
+  `messageId` is the message's; ACS answers no batch id and no segment count, so `segments` is the
+  base's count.
+
+## Errors
+
+A whole request ACS refuses: its `error.code` (or `x-ms-error-code`) first, a validation answer
+(`errors` by field) that names the recipients next, then the status (`classOfStatus` of the base):
+
+| ACS / Entra ID                                                                       | Error                    |
+| ------------------------------------------------------------------------------------ | ------------------------ |
+| a refused token request of Entra ID; `Unauthorized`, `Denied`, `Forbidden`; 401, 403 | `SmsAuthenticationError` |
+| a validation answer of `SmsRecipients` or `...To`; a recipient refused with 400      | `SmsInvalidNumberError`  |
+| `TooManyRequests`; 429                                                               | `SmsQuotaError`          |
+| another 4xx (`BadRequest`, another validation answer)                                | `SmsRejectedError`       |
+| `ServiceUnavailable`; 502, 503; ACS or Entra ID not reached                          | `SmsUnavailableError`    |
+| `InternalServerError`; another 5xx; a `202` without a result or an id                | `SmsProviderError`       |
+| 408, 504; the request's, the call's or the connect's time limit                      | `SmsTimeoutError`        |
+
+Microsoft documents only `400` (a validation answer or `error`) and `401` (`Unauthorized`) for
+this call; the other codes are those of the e-mail API of ACS, and the reading of a per-recipient
+400 as a refused number follows Microsoft's sample (`Invalid To phone number format.`).
+
+Relied on: [Sms - Send](https://learn.microsoft.com/rest/api/communication/sms/sms/send)
+(`2026-01-23`, the latest GA: the body, up to 100 recipients, `message` up to 2,048 characters,
+`deliveryReportTimeoutInSeconds` 60 to 43,200, the repeatability fields, the `202` answer per
+recipient, the error answers), [the SMS overview](https://learn.microsoft.com/azure/communication-services/concepts/sms/concepts)
+(the sender types: numbers, short codes, alphanumeric sender ids), the code of
+`@azure/communication-common` (the HMAC policy) and of `@azure/communication-sms`
+(`generateSendMessageRequest`: a UUID and the time per recipient, `enableDeliveryReport` false by
+default), read 2026-11-21.
+
+## Tests
+
+`smsSuite` and the driver's own checks run against fakes of the SMS API and of Entra ID's token
+endpoint on local HTTP servers (`vitestKit.useHttpServer` of `@leyyo/test`); the fake checks the
+HMAC-SHA256 signature again apart from the driver's code. No test reaches the network.
+
+`test/live.test.ts` sends one real SMS through ACS when these are set, and is skipped otherwise;
+it prints no value:
+
+```sh
+SMS_ACS_CONNECTION_STRING="endpoint=https://<resource>.communication.azure.com/;accesskey=<key>" \
+SMS_ACS_FROM=<a number or sender id of the resource> \
+SMS_ACS_TEST_TO=<the recipient, E.164> \
+npx vitest run test/live.test.ts
+```
+
+With Entra ID, `SMS_ACS_ENDPOINT`, `SMS_ACS_TENANT_ID`, `SMS_ACS_CLIENT_ID` and
+`SMS_ACS_CLIENT_SECRET` instead of the connection string. Run it in `workspaces/acs`.

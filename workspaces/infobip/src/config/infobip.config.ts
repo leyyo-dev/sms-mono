@@ -1,0 +1,48 @@
+import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import type { SmsOptions } from '@leyyo/sms';
+
+/** The FQN of `SmsInfobipConfig`, its token in `.configure(...)`. */
+export const SMS_INFOBIP_CONFIG = 'leyyo.sms.infobip.SmsInfobipConfig';
+
+/**
+ * The options of an Infobip connection: the account's own base URL and the username and password
+ * of a user for Basic authentication.
+ */
+export interface SmsInfobipOptions extends SmsOptions {
+  /** The base URL of the account (`https://xxxxx.api.infobip.com`), shown in the web interface. */
+  readonly baseUrl: string;
+  /** The username of an Infobip user, the user of Basic authentication. */
+  readonly username: string;
+  /** The password of the user. */
+  readonly password: string;
+  /** `webhooks.delivery.url`: where Infobip posts the delivery reports; the subscription's when missing. */
+  readonly notifyUrl?: string | undefined;
+  /** `options.platform.entityId`: the entity of the messages (CPaaS X). */
+  readonly entityId?: string | undefined;
+  /** `options.platform.applicationId`: the application of the messages (CPaaS X). */
+  readonly applicationId?: string | undefined;
+}
+
+/**
+ * The config of an Infobip connection, `SMS_INFOBIP_*`, read only when a connection uses it
+ * (`.configure(SMS_INFOBIP_CONFIG)`). The driver uses no SDK, so there are no aliases.
+ */
+@Config(SMS_INFOBIP_CONFIG, { prefix: 'SMS_INFOBIP', onDemand: true })
+export class SmsInfobipConfig implements SmsInfobipOptions {
+  /** `SMS_INFOBIP_BASE_URL`: the base URL of the account. */
+  @Field('leyyo.core.PlainText') @Sealed() baseUrl!: string;
+  /** `SMS_INFOBIP_USERNAME`: the username of the Infobip user. */
+  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  /** `SMS_INFOBIP_PASSWORD`: the password of the user. */
+  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  /** `SMS_INFOBIP_NOTIFY_URL`: where Infobip posts the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined') notifyUrl: string | undefined;
+  /** `SMS_INFOBIP_ENTITY_ID`: the entity of the messages. */
+  @Field('leyyo.core.PlainText | undefined') entityId: string | undefined;
+  /** `SMS_INFOBIP_APPLICATION_ID`: the application of the messages. */
+  @Field('leyyo.core.PlainText | undefined') applicationId: string | undefined;
+  /** `SMS_INFOBIP_FROM`: the sender of the messages that give none (a sender id, a number). */
+  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  /** `SMS_INFOBIP_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
+  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+}

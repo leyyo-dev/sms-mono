@@ -1,0 +1,286 @@
+import { afterEach, describe, test, vi } from 'vitest';
+import { strict as assert } from 'node:assert';
+import { config, envSource, registry, Sealed } from '@leyyo/core';
+import { testMatch, testTool } from '@leyyo/core/testing';
+import {
+  SmsAuthenticationError,
+  SmsInvalidError,
+  SmsInvalidNumberError,
+  SmsProviderError,
+  SmsQuotaError,
+  SmsRejectedError,
+  SmsTimeoutError,
+  SmsUnavailableError,
+  smses,
+  type SmsErrorClass,
+  type SmsMessage,
+} from '@leyyo/sms';
+import { SMS_AWS_CONFIG, SmsAws, SmsAwsConfig, type SmsAwsOptions } from '@leyyo/sms-aws';
+import { useFakeApi } from './fake-api.ts';
+import { errorOf, KEYS, sentOf } from './aws-api.ts';
+
+const api = useFakeApi(() => sentOf(api.delivered));
+
+afterEach(() => {
+  smses.$testReset();
+  config.$testReset();
+  vi.unstubAllEnvs();
+  api.next.length = 0;
+});
+
+/** A connection to the fake API, open. */
+async function connected(extra: Partial<SmsAwsOptions> = {}): Promise<SmsAws> {
+  const sms = SmsAws.configure({
+    region: 'eu-west-1',
+    ...KEYS,
+    endpoint: api.url(),
+    from: '+12025550100',
+    ...extra,
+  }).attach();
+  await sms.connect();
+  return sms;
+}
+
+/** The JSON bodies of the requests after `before`, sorted by their recipient. */
+function bodiesAfter(before: number): Record<string, unknown>[] {
+  return api
+    .requests()
+    .slice(before)
+    .map((r) => r.body as Record<string, unknown>)
+    .sort((a, b) =>
+      String(a['DestinationPhoneNumber']).localeCompare(String(b['DestinationPhoneNumber'])),
+    );
+}
+
+describe('[3.1] the request', () => {
+  test('[3.1.1] one signed SendTextMessage per recipient, JSON 1.0; the MessageId per result', async () => {
+    const before = api.requests().length;
+    const sms = await connected({
+      messageType: 'TRANSACTIONAL',
+      configurationSetName: 'rentals',
+      maxPrice: '0.05',
+      keyword: 'VELO',
+      protectConfigurationId: 'protect-1',
+      isDryRun: true,
+    });
+    // No call at connect.
+    assert.equal(api.requests().length, before);
+    const sent = await sms.send({
+      to: ['+12025550142', '+15145550142'],
+      text: 'Your bike waits at the branch.',
+      validityMs: 90_500,
+      reference: 'R-1001',
+      tags: ['rental', 'kind=receipt'],
+    });
+    const requests = api.requests().slice(before);
+    assert.equal(requests.length, 2);
+    const [first] = requests;
+    assert.equal(first?.method, 'POST');
+    assert.equal(first.path, '/');
+    assert.equal(first.headers['x-amz-target'], 'PinpointSMSVoiceV2.SendTextMessage');
+    assert.equal(first.headers['content-type'], 'application/x-amz-json-1.0');
+    assert.match(
+      String(first.headers.authorization),
+      /^AWS4-HMAC-SHA256 Credential=AKIDVELOEXAMPLE\/\d{8}\/eu-west-1\/sms-voice\/aws4_request, /,
+    );
+    testMatch.same(bodiesAfter(before)[0], {
+      DestinationPhoneNumber: '+12025550142',
+      OriginationIdentity: '+12025550100',
+      MessageBody: 'Your bike waits at the branch.',
+      MessageType: 'TRANSACTIONAL',
+      ConfigurationSetName: 'rentals',
+      MaxPrice: '0.05',
+      Keyword: 'VELO',
+      ProtectConfigurationId: 'protect-1',
+      DryRun: true,
+      // Seconds, rounded up.
+      TimeToLive: 91,
+      Context: { reference: 'R-1001', rental: 'true', kind: 'receipt' },
+    });
+    testMatch.same([...sent.accepted].sort(), ['+12025550142', '+15145550142']);
+    assert.ok(sent.results.every((r) => r.messageId?.startsWith('velo-aws-') === true));
+    assert.ok(sent.results.every((r) => r.segments === 1));
+    assert.equal(sent.messageId, sent.results[0]?.messageId);
+  });
+
+  test('[3.1.2] the origination identity of the options without a from; none without either', async () => {
+    const pool = 'arn:aws:sms-voice:eu-west-1:123456789012:pool/pool-velo';
+    const sms = await connected({ from: undefined, originationIdentity: pool });
+    let before = api.requests().length;
+    await sms.send({ to: '+12025550142', text: 'Hi' });
+    testMatch.same(bodiesAfter(before)[0], {
+      DestinationPhoneNumber: '+12025550142',
+      OriginationIdentity: pool,
+      MessageBody: 'Hi',
+    });
+    // The message's sender wins.
+    before = api.requests().length;
+    await sms.send({ from: 'Velo', to: '+12025550142', text: 'Hi' });
+    testMatch.like(bodiesAfter(before)[0], { OriginationIdentity: 'Velo' });
+    const bare = SmsAws.named('bare')
+      .configure({ region: 'eu-west-1', ...KEYS, endpoint: api.url() })
+      .attach();
+    await bare.connect();
+    before = api.requests().length;
+    const sent = await bare.send({ to: '+12025550142', text: 'Hi' });
+    assert.equal(sent.accepted.length, 1);
+    testMatch.same(bodiesAfter(before)[0], {
+      DestinationPhoneNumber: '+12025550142',
+      MessageBody: 'Hi',
+    });
+  });
+
+  test('[3.1.3] the context keeps five entries; tags that do not fit are dropped', async () => {
+    const sms = await connected();
+    const before = api.requests().length;
+    await sms.send({
+      to: '+12025550142',
+      text: 'Hi',
+      reference: 'R-1001',
+      tags: ['a', 'reference=x', 'two words=x', `${'k'.repeat(101)}=x`, 'b', 'c', 'd', 'e'],
+    });
+    assert.equal(api.requests().length, before + 1);
+    testMatch.same(bodiesAfter(before)[0]?.['Context'], {
+      reference: 'R-1001',
+      a: 'true',
+      b: 'true',
+      c: 'true',
+      d: 'true',
+    });
+  });
+
+  test('[3.1.4] refused before the call: a template, a schedule, a long text, a sender id with a space, a validity out of range', async () => {
+    const sms = await connected();
+    const before = api.requests().length;
+    const cases: [string, SmsMessage][] = [
+      ['template', { to: '+12025550142', template: { id: 'rental-ready' } }],
+      ['send-at', { to: '+12025550142', text: 'Hi', sendAt: new Date(Date.now() + 3_600_000) }],
+      ['text', { to: '+12025550142', text: 'x'.repeat(1601) }],
+      ['from', { from: 'Velo Rent', to: '+12025550142', text: 'Hi' }],
+      ['validity', { to: '+12025550142', text: 'Hi', validityMs: 4000 }],
+      ['validity', { to: '+12025550142', text: 'Hi', validityMs: 259_201_000 }],
+    ];
+    for (const [field, message] of cases) {
+      const e = await testTool.rejectionOf(sms.send(message));
+      assert.ok(e instanceof SmsInvalidError, `${field}: ${String(e)}`);
+      assert.equal(e.params['field'], field);
+    }
+    assert.equal(api.requests().length, before);
+  });
+
+  test('[3.1.5] a refused number is a refused result; the others are sent', async () => {
+    const sms = await connected();
+    api.next.push(
+      errorOf(400, 'ConflictException', { Reason: 'DESTINATION_PHONE_NUMBER_OPTED_OUT' }),
+    );
+    const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
+    assert.equal(sent.accepted.length, 1);
+    assert.equal(sent.refused.length, 1);
+    testMatch.like(
+      sent.results.find((r) => !r.isAccepted),
+      { reason: 'SmsRejectedError' },
+    );
+  });
+});
+
+describe('[3.2] errors', () => {
+  test('[3.2.1] the name and the reason of the API first, then the name, then the status', async () => {
+    const sms = await connected();
+    const number = [{ Name: 'DestinationPhoneNumber', Message: 'Invalid phone number' }];
+    const cases: [number, string, string | undefined, SmsErrorClass][] = [
+      [400, 'ConflictException', 'DESTINATION_PHONE_NUMBER_OPTED_OUT', SmsRejectedError],
+      [400, 'ConflictException', 'DESTINATION_PHONE_NUMBER_NOT_VERIFIED', SmsAuthenticationError],
+      [400, 'ConflictException', 'NO_ORIGINATION_IDENTITIES_FOUND', SmsAuthenticationError],
+      [
+        400,
+        'ConflictException',
+        'DESTINATION_COUNTRY_BLOCKED_BY_PROTECT_CONFIGURATION',
+        SmsInvalidNumberError,
+      ],
+      [400, 'ConflictException', 'SOMETHING_NEW', SmsRejectedError],
+      [400, 'ValidationException', 'DESTINATION_COUNTRY_BLOCKED', SmsInvalidNumberError],
+      [400, 'ValidationException', 'COUNTRY_NOT_ENABLED', SmsInvalidNumberError],
+      [400, 'ValidationException', 'SENDER_ID_NOT_REGISTERED', SmsAuthenticationError],
+      [
+        400,
+        'ValidationException',
+        'INVALID_IDENTITY_FOR_DESTINATION_COUNTRY',
+        SmsAuthenticationError,
+      ],
+      [400, 'ValidationException', 'PRICE_OVER_THRESHOLD', SmsQuotaError],
+      [400, 'ValidationException', 'INVALID_PARAMETER', SmsRejectedError],
+      [400, 'AccessDeniedException', 'ACCOUNT_DISABLED', SmsAuthenticationError],
+      [400, 'ResourceNotFoundException', undefined, SmsAuthenticationError],
+      [400, 'ServiceQuotaExceededException', 'MONTHLY_SPEND_LIMIT_REACHED_FOR_TEXT', SmsQuotaError],
+      [400, 'ThrottlingException', undefined, SmsQuotaError],
+      [400, 'UnrecognizedClientException', undefined, SmsAuthenticationError],
+      [403, 'InvalidSignatureException', undefined, SmsAuthenticationError],
+      [500, 'InternalServerException', undefined, SmsProviderError],
+      [503, 'ServiceUnavailable', undefined, SmsUnavailableError],
+      [422, 'SomethingNewException', undefined, SmsRejectedError],
+      [504, 'SomethingNewException', undefined, SmsTimeoutError],
+    ];
+    for (const [status, name, reason, cls] of cases) {
+      api.next.push(errorOf(status, name, reason === undefined ? {} : { Reason: reason }));
+      const e = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(e instanceof cls, `${String(status)} ${name} ${String(reason)}: ${String(e)}`);
+    }
+    api.next.push(
+      errorOf(400, 'ValidationException', { Reason: 'FIELD_VALIDATION_FAILED', Fields: number }),
+    );
+    await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsInvalidNumberError);
+    api.next.push({ body: {} });
+    await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
+  });
+
+  test('[3.2.2] a server nothing listens on is unavailable; one that does not answer runs out of time', async () => {
+    const down = SmsAws.named('down')
+      .configure({ region: 'eu-west-1', ...KEYS, endpoint: 'http://127.0.0.1:9' })
+      .attach();
+    await down.connect();
+    await assert.rejects(down.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
+    const slow = await connected({ callTimeoutMs: 300 });
+    api.next.push('hang');
+    await assert.rejects(slow.send({ to: '+12025550142', text: 'Hi' }), SmsTimeoutError);
+  });
+});
+
+describe('[3.3] package', () => {
+  test('[3.3.1] the config', () => {
+    assert.equal(SMS_AWS_CONFIG, 'leyyo.sms.aws.SmsAwsConfig');
+    assert.equal(typeof SmsAwsConfig, 'function');
+  });
+
+  test('[3.3.2] the main connection reads SMS_AWS_*', () => {
+    vi.stubEnv('SMS_AWS_REGION', 'eu-west-1');
+    vi.stubEnv('SMS_AWS_ORIGINATION_IDENTITY', 'pool-velo');
+    vi.stubEnv('SMS_AWS_MESSAGE_TYPE', 'PROMOTIONAL');
+    vi.stubEnv('SMS_AWS_IS_DRY_RUN', 'true');
+    vi.stubEnv('SMS_AWS_TEST_TO', '+12025550142');
+    const sms = SmsAws.configure(SMS_AWS_CONFIG).attach();
+    config.load({ sources: [envSource()] });
+    assert.equal(sms.name, 'main');
+    testMatch.like(sms.$leyyo.options(), {
+      region: 'eu-west-1',
+      originationIdentity: 'pool-velo',
+      messageType: 'PROMOTIONAL',
+      isDryRun: true,
+    });
+  });
+
+  test('[3.3.3] the credentials, the addresses and the sender are sealed', () => {
+    const sealed = registry
+      .decoratorsOf(SmsAwsConfig, { def: registry.get(Sealed) })
+      .map((e) => e.member)
+      .sort();
+    assert.equal(sealed.length, 6);
+    testMatch.same(sealed, [
+      'accessKeyId',
+      'endpoint',
+      'originationIdentity',
+      'region',
+      'secretAccessKey',
+      'sessionToken',
+    ]);
+  });
+});

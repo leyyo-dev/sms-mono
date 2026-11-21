@@ -1,0 +1,136 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████
+░██       ░██   ░██   ░██░██
+ ░███████ ░██   ░██   ░██ ░███████
+       ░██░██   ░██   ░██       ░██
+ ░███████ ░██   ░██   ░██ ░███████
+
+                            ░██
+
+░██    ░██ ░███████ ░██░████░██░█████████████  ░███████ ░██░████
+░██    ░██░██    ░██░███    ░██░██   ░██   ░██░██    ░██░███
+ ░██  ░██ ░█████████░██     ░██░██   ░██   ░██░██    ░██░██
+  ░██░██  ░██       ░██     ░██░██   ░██   ░██░██    ░██░██
+   ░███    ░███████ ░██     ░██░██   ░██   ░██ ░███████ ░██
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+🟩 leyyo
+🟩 sms
+🟩 verimor
+🟩 turkey
+🟩 http
+
+🟦 typescript
+
+🟥 x-be-component
+🟥 x-mr-child
+
+# @leyyo/sms-verimor
+
+The [Verimor](https://www.verimor.com.tr) driver of the Leyyo SMS senders: `POST /v2/send.json`
+of its SMS API through `HttpClient` of `@leyyo/http`, the user name and API password in the JSON
+body. It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health check,
+metrics and errors as every SMS driver. The application attaches an http-client provider
+(`@leyyo/http-fetch`, `@leyyo/http-axios`).
+
+```ts
+import { FetchProvider } from '@leyyo/http-fetch';
+import { SMS_VERIMOR_CONFIG, SmsVerimor } from '@leyyo/sms-verimor';
+
+FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
+SmsVerimor.configure(SMS_VERIMOR_CONFIG); // `main`, SMS_VERIMOR_*
+```
+
+| Option             | `SMS_VERIMOR_*`      | Default                      | What it is                                                    |
+| ------------------ | -------------------- | ---------------------------- | ------------------------------------------------------------- |
+| `username`         | `USERNAME`           | required                     | the account's user name, its 12-digit number                  |
+| `password`         | `PASSWORD`           | required                     | the API password set in the account's online management (OİM) |
+| `datacoding`       | `DATACODING`         | from the text                | `0` GSM-7, `1` Turkish, `2` Unicode, for every text           |
+| `isCommercial`     | `IS_COMMERCIAL`      | `false`                      | `is_commercial`: commercial messages, checked against İYS     |
+| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                         | `BIREYSEL` or `TACIR`; required with `isCommercial`           |
+| `baseUrl`          | `BASE_URL`           | `https://sms.verimor.com.tr` | the address of the API (a proxy, a test)                      |
+| `from`             | `FROM`               | the account's first header   | the sender of the messages that give none                     |
+| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                     | one send; also the client's limit; `0` for none               |
+
+`username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
+(`leyyo.sms.verimor.missing-credentials`), as does `isCommercial` without `iysRecipientType`
+(`leyyo.sms.verimor.missing-iys-recipient-type`). Verimor sends only from the IP addresses allowed
+in the account's SMS settings (else 401). The client sends no correlation id, no baggage and no
+`Authorization` header. `connectTimeoutMs` is not used: opening makes no call.
+
+## How it sends
+
+- **Connect** makes no call, nor does `ping` (it only checks that the connection is open): the
+  read calls of the API (`/v2/balance`, `/v2/headers`) take the password in the query string,
+  where logs and proxies keep it.
+- **One campaign per message**: one entry of `messages` with every recipient in `dest`, comma
+  separated, at most 50,000 (`SMS_VERIMOR_MAX_RECIPIENTS`).
+- **Body**: `username`, `password`, `source_addr` (the sender; without one Verimor uses the
+  account's first header), `valid_for` (`validityMs` as `H:MM`, rounded up to the minute, at least
+  `0:01`), `send_at` (`sendAt` in ISO 8601 on the wall clock of Istanbul with its offset),
+  `custom_id` (`reference`), `datacoding`, `is_commercial` with `iys_recipient_type`, `messages`.
+- **Numbers**: a Turkish number as `90` and ten digits; a number abroad as `00` and the number.
+- **Character coding**: `datacoding` of the options, else from the text: `0` when it is GSM-7,
+  `1` when only the Turkish letters `ŞşĞğçıİ` are outside GSM-7, else `2`. For a message with a
+  recipient abroad it is left out, as Verimor asks; Verimor then chooses from the text.
+- **Refused before the call** (`SmsInvalidError` with the `field`):
+
+  | What                                                                            | `field`    |
+  | ------------------------------------------------------------------------------- | ---------- |
+  | a phone number or a short code as sender (`NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED`) | `from`     |
+  | a `template`: Verimor has none                                                  | `template` |
+  | more than 50,000 recipients                                                     | `to`       |
+  | a `validityMs` above 48 hours                                                   | `validity` |
+
+- **Dropped**: `tags` (the API keeps none).
+- **Answer**: the plain-text campaign id is the message's `messageId`; the answer has no result
+  per recipient, so every recipient is accepted. An answer that is no number fails with
+  `SmsProviderError`.
+- **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
+  with Turkish letters as UCS-2 (70 characters a part), while `datacoding` `1` uses the Turkish
+  shift table of GSM-7 (155 characters a part): Verimor may bill fewer parts than counted.
+- No retries (`docs/design.md`).
+
+## Errors
+
+The error text of the answer (its first word) first, then the status (`classOfStatus` of the
+base):
+
+| Verimor text                                                                                                                                                                                                                                                                                      | Error                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
+| `INVALID_SOURCE_ADDRESS`, `NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED`, `MISSING_IYS_BRAND_CODE`, `AHS_AUTHORIZATION_ERROR`, `NO_AHS_BRAND_ERROR`, `COMMERCIAL_SENDING_ERROR_UNDER_150K`; 401 (wrong credentials, no allowed IP), 403                                                                     | `SmsAuthenticationError` |
+| `INVALID_DESTINATION_ADDRESS`, `MISSING_DESTINATION_ADDRESS`                                                                                                                                                                                                                                      | `SmsInvalidNumberError`  |
+| `FORBIDDEN_MESSAGE`, `MUKERRER_RAPORLAMA` (the same SMS within 24 hours), `MESSAGE_TOO_LONG`, `MISSING_MESSAGE`, `INVALID_PERIOD`, `INVALID_DELIVERY_TIME`, `INVALID_DATACODING`, `INVALID_IYS_RECIPIENT_TYPE`, `INVALID_UTF8`, `INVALID_JSON`, `MESSAGE_COUNT_LIMIT_EXCEEDED`; another 4xx (413) | `SmsRejectedError`       |
+| `INSUFFICIENT_CREDITS`; 429                                                                                                                                                                                                                                                                       | `SmsQuotaError`          |
+| 502, 503; not reached                                                                                                                                                                                                                                                                             | `SmsUnavailableError`    |
+| 408, 504; the client's or the call's time limit                                                                                                                                                                                                                                                   | `SmsTimeoutError`        |
+| another 5xx; an answer that is no campaign id                                                                                                                                                                                                                                                     | `SmsProviderError`       |
+
+Relied on: [Verimor SMS API document](https://github.com/verimor/SMS-API/blob/master/user_guide.md)
+(sending by POST JSON, every field of the body, `valid_for` from `00:01` to `48:00`, `send_at` in
+ISO 8601, `datacoding` and its rule for numbers abroad, 50,000 messages a request, the plain-text
+answers, the error texts, the part limits, the request limits), read 2026-11-21 (last changed
+2026-03-18).
+
+## Tests
+
+`smsSuite` and the driver's own checks run against a fake of the SMS API on a local HTTP server
+(`vitestKit.useHttpServer` of `@leyyo/test`) through `@leyyo/http-fetch`; no test reaches the
+network.
+
+`test/live.test.ts` sends one real SMS when these are set, and is skipped otherwise; it prints no
+value:
+
+```sh
+SMS_VERIMOR_USERNAME=<the account's number> \
+SMS_VERIMOR_PASSWORD=<the API password> \
+SMS_VERIMOR_TEST_TO=<the recipient, E.164> \
+npx vitest run test/live.test.ts
+```
+
+`SMS_VERIMOR_FROM` sets the header; the machine's IP must be allowed in the account's SMS
+settings.

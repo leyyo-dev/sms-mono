@@ -1,0 +1,46 @@
+<!-- prettier-ignore-start -->
+<!-- banner:start -->
+```text
+ ░███████ ░█████████████  ░███████ ░█████████████  ░███████ ░████████  ░███████
+░██       ░██   ░██   ░██░██░██████░██   ░██   ░██░██    ░██░██    ░██░██    ░██
+ ░███████ ░██   ░██   ░██ ░███████ ░██   ░██   ░██░██    ░██░██    ░██░██    ░██
+       ░██░██   ░██   ░██       ░██░██   ░██   ░██░██    ░██░██    ░██░██    ░██
+ ░███████ ░██   ░██   ░██ ░███████ ░██   ░██   ░██ ░███████ ░██    ░██ ░███████
+```
+<!-- banner:end -->
+<!-- prettier-ignore-end -->
+
+# @leyyo/sms-mono
+
+SMS senders of the Leyyo platform for Node.js: the HTTP APIs of SMS providers and the clouds' messaging services, as named connections in the DI layer
+
+Workspaces (each versions on its own):
+
+| Folder                    | Package                   | What it has                                                                                                                                          |
+| ------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaces/base`         | `@leyyo/sms`              | `SmsBase`, the setup, pool, host, message checks (E.164, sender ids), `smsSegmentTool`, errors, metrics; `SmsMemory` and `smsSuite` under `/testing` |
+| `workspaces/twilio`       | `@leyyo/sms-twilio`       | `SmsTwilio`: Twilio's Messages API through `HttpClient` of `@leyyo/http`, no SDK; one number per call                                                |
+| `workspaces/vonage`       | `@leyyo/sms-vonage`       | `SmsVonage`: Vonage's SMS API through `HttpClient`, no SDK                                                                                           |
+| `workspaces/plivo`        | `@leyyo/sms-plivo`        | `SmsPlivo`: Plivo's Message API through `HttpClient`, no SDK                                                                                         |
+| `workspaces/telnyx`       | `@leyyo/sms-telnyx`       | `SmsTelnyx`: Telnyx's Messaging API v2 with a bearer key, through `HttpClient`, no SDK                                                               |
+| `workspaces/sinch`        | `@leyyo/sms-sinch`        | `SmsSinch`: Sinch's SMS REST API (batches), an API token or OAuth, through `HttpClient`, no SDK                                                      |
+| `workspaces/clicksend`    | `@leyyo/sms-clicksend`    | `SmsClicksend`: ClickSend's REST API v3 through `HttpClient`, no SDK                                                                                 |
+| `workspaces/infobip`      | `@leyyo/sms-infobip`      | `SmsInfobip`: Infobip's `sms/3/messages` with Basic authentication, through `HttpClient`, no SDK                                                     |
+| `workspaces/aws`          | `@leyyo/sms-aws`          | `SmsAws`: AWS End User Messaging SMS `SendTextMessage` through `@aws-sdk/client-pinpoint-sms-voice-v2` (SigV4)                                       |
+| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`: Azure Communication Services SMS, the access key or an Entra ID token, over the Azure SDK's HTTP pipeline                                  |
+| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`: Alibaba Cloud SMS, `SendSms` (templates) and `SendMessageToGlobe` (texts), the RPC signature, through `HttpClient`                     |
+| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`: Tencent Cloud SMS `SendSms` (templates) through `tencentcloud-sdk-nodejs-sms` (TC3 signing)                                            |
+| `workspaces/netgsm`       | `@leyyo/sms-netgsm`       | `SmsNetgsm`: Netgsm's SMS API v3 with its token login, through `HttpClient`                                                                          |
+| `workspaces/iletimerkezi` | `@leyyo/sms-iletimerkezi` | `SmsIletimerkezi`: İletimerkezi's `send-sms` through `HttpClient`                                                                                    |
+| `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`: Verimor's `v2/send.json` through `HttpClient`                                                                                          |
+| `workspaces/mutlucell`    | `@leyyo/sms-mutlucell`    | `SmsMutlucell`: Mutlucell's XML gateway through `HttpClient`                                                                                         |
+
+The decisions of the base and of each driver are in `docs/design.md`; the providers without a driver
+(Huawei Cloud, Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md`.
+
+## Commands
+
+- `npm run check`: types, lint, format, unused code (knip) and tests; it must pass before a commit.
+- `npm run fix`: formats and fixes what lint can.
+- `leyyo commit "<message>"`, `leyyo publish`: the global leyyo CLI (`npm i -g @leyyo/cli-runner`).
+- `leyyo generate <kind> <Name>` (`leyyo g`): new files of the leyyo kinds; `leyyo generate help`.
