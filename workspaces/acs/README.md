@@ -37,37 +37,46 @@ import { SMS_ACS_CONFIG, SmsAcs } from '@leyyo/sms-acs';
 SmsAcs.configure(SMS_ACS_CONFIG); // `main`, SMS_ACS_*
 ```
 
-With Entra ID instead of the access key, the application also attaches an http-client provider
-(`@leyyo/http-fetch`) for the token requests.
+With Entra ID instead of the access key, `@leyyo/cloud-azure` (`@azure/identity`) takes the
+tokens.
 
-| Option                    | `SMS_ACS_*`                  | Default                              | What it is                                                             |
-| ------------------------- | ---------------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
-| `connectionString`        | `CONNECTION_STRING`          | none                                 | `endpoint=https://<resource>.communication.azure.com/;accesskey=<key>` |
-| `endpoint`                | `ENDPOINT`                   | none                                 | the endpoint of the resource, with Entra ID                            |
-| `tenantId`                | `TENANT_ID`                  | none                                 | the tenant of the Entra ID application                                 |
-| `clientId`                | `CLIENT_ID`                  | none                                 | the application (client) id                                            |
-| `clientSecret`            | `CLIENT_SECRET`              | none                                 | a client secret of the application                                     |
-| `loginUrl`                | `LOGIN_URL`                  | `https://login.microsoftonline.com/` | the sign-in address of Entra ID (another cloud)                        |
-| `apiVersion`              | `API_VERSION`                | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                             |
-| `isDeliveryReportEnabled` | `IS_DELIVERY_REPORT_ENABLED` | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                 |
-| `deliveryReportTimeoutS`  | `DELIVERY_REPORT_TIMEOUT_S`  | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                         |
-| `from`                    | `FROM`                       | none                                 | the sender of the messages that give none                              |
-| `connectTimeoutMs`        | `CONNECT_TIMEOUT_MS`         | 10 seconds                           | the first Entra ID token at connect                                    |
-| `callTimeoutMs`           | `CALL_TIMEOUT_MS`            | 1 minute                             | one send or ping; also the request's limit; `0` for none               |
+| Option                      | `SMS_ACS_*`                   | Default                              | What it is                                                             |
+| --------------------------- | ----------------------------- | ------------------------------------ | ---------------------------------------------------------------------- |
+| `connectionString`          | `CONNECTION_STRING`           | none                                 | `endpoint=https://<resource>.communication.azure.com/;accesskey=<key>` |
+| `endpoint`                  | `ENDPOINT`                    | none                                 | the endpoint of the resource, with Entra ID                            |
+| `tenantId`                  | `TENANT_ID`                   | none                                 | the tenant of the Entra ID application                                 |
+| `clientId`                  | `CLIENT_ID`                   | none                                 | the application (client) id                                            |
+| `clientSecret`              | `CLIENT_SECRET`               | none                                 | a client secret of the application (secret)                            |
+| `clientCertificatePath`     | `CLIENT_CERTIFICATE_PATH`     | none                                 | a PEM or PFX client certificate instead of the secret                  |
+| `clientCertificatePassword` | `CLIENT_CERTIFICATE_PASSWORD` | none                                 | the password of the certificate (secret)                               |
+| `federatedTokenFile`        | `FEDERATED_TOKEN_FILE`        | none                                 | the token file of an AKS workload identity                             |
+| `managedIdentityClientId`   | `MANAGED_IDENTITY_CLIENT_ID`  | none                                 | a user-assigned managed identity                                       |
+| `authorityHost`             | `AUTHORITY_HOST`              | the global cloud's                   | the Entra ID of a national cloud                                       |
+| `apiVersion`                | `API_VERSION`                 | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                             |
+| `isDeliveryReportEnabled`   | `IS_DELIVERY_REPORT_ENABLED`  | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                 |
+| `deliveryReportTimeoutS`    | `DELIVERY_REPORT_TIMEOUT_S`   | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                         |
+| `from`                      | `FROM`                        | none                                 | the sender of the messages that give none                              |
+| `connectTimeoutMs`          | `CONNECT_TIMEOUT_MS`          | 10 seconds                           | the first Entra ID token at connect                                    |
+| `callTimeoutMs`             | `CALL_TIMEOUT_MS`             | 1 minute                             | one send or ping; also the request's limit; `0` for none               |
 
-The credentials, `endpoint`, `loginUrl` and `apiVersion` are sealed. Either `connectionString` or
-`endpoint` with `tenantId`, `clientId` and `clientSecret` is required
-(`leyyo.sms.acs.missing-credentials`); a tenant that is no id or domain stops the connect
-(`leyyo.sms.acs.invalid-tenant`).
+The credentials, `endpoint` and `apiVersion` are sealed. Either `connectionString` or `endpoint`
+is required (`leyyo.sms.acs.missing-credentials`). With `endpoint` the Entra ID options are those
+of `@leyyo/cloud-azure`: one source (a client secret or certificate with `tenantId` and
+`clientId`, a federated token file, a managed identity), or `DefaultAzureCredential` without one.
+A connection string together with an Entra ID source is `leyyo.sms.acs.repeated-credential`;
+options that don't fit together are `leyyo.cloud.azure.*`. `loginUrl` (`SMS_ACS_LOGIN_URL`) was
+replaced by `authorityHost` (2026-11-22).
 
 ## How it sends
 
 - **Authentication**: with the connection string, `azureHmacSigner` of `@leyyo/http-signers`
   signs every request (`x-ms-date`, `x-ms-content-sha256`,
   `Authorization: HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=...`).
-  With Entra ID, `oidcClientCredentials` of `@leyyo/http` takes the token (scope
-  `https://communication.azure.com/.default`, kept until a minute before it expires) and the
-  client sends it as a bearer token (`tokenProvider`).
+  With Entra ID, `azureCredentials.bearerOf` of `@leyyo/cloud-azure` takes the token through
+  `@azure/identity` (scope `https://communication.azure.com/.default`, kept until five minutes
+  before it expires) and the client sends it as a bearer token (`tokenProvider`). A refused
+  identity (`AuthenticationError`, `AggregateAuthenticationError`, `CredentialUnavailableError`)
+  is `SmsAuthenticationError`.
 - **The client** sends no correlation id and no baggage and never retries (`docs/design.md`);
   the send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` is refused but to
   this machine (`localhost`, `127.0.0.1`: a test server), as the Azure SDK refuses it:
@@ -154,5 +163,6 @@ SMS_ACS_TEST_TO=<the recipient, E.164> \
 npx vitest run test/live.test.ts
 ```
 
-With Entra ID, `SMS_ACS_ENDPOINT`, `SMS_ACS_TENANT_ID`, `SMS_ACS_CLIENT_ID` and
-`SMS_ACS_CLIENT_SECRET` instead of the connection string. Run it in `workspaces/acs`.
+With Entra ID, `SMS_ACS_ENDPOINT` with `SMS_ACS_TENANT_ID`, `SMS_ACS_CLIENT_ID` and
+`SMS_ACS_CLIENT_SECRET` (or a signed-in Azure CLI, through `DefaultAzureCredential`) instead of the
+connection string. Run it in `workspaces/acs`.

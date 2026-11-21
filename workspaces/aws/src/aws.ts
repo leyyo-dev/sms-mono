@@ -18,6 +18,7 @@ import {
   type SmsSettings,
   type WireSms,
 } from '@leyyo/sms';
+import { awsCredentials } from '@leyyo/cloud-aws';
 import {
   PinpointSMSVoiceV2Client,
   SendTextMessageCommand,
@@ -157,8 +158,9 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
 
   protected open(): Promise<PinpointSMSVoiceV2Client> {
     const options = this.resolved();
-    const { region, endpoint, accessKeyId, secretAccessKey, sessionToken } = options;
-    this.warnOwned(this._options, accessKeyId === undefined ? OWNED : [...OWNED, 'credentials']);
+    const { region, endpoint } = options;
+    const credentials = awsCredentials.sdkProviderOf(options);
+    this.warnOwned(this._options, credentials === undefined ? OWNED : [...OWNED, 'credentials']);
     const connectMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
     const callMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
@@ -166,15 +168,7 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
         ...this._options,
         ...(region === undefined ? {} : { region }),
         ...(endpoint === undefined ? {} : { endpoint }),
-        ...(accessKeyId === undefined
-          ? {}
-          : {
-              credentials: {
-                accessKeyId,
-                secretAccessKey: secretAccessKey ?? '',
-                ...(sessionToken === undefined ? {} : { sessionToken }),
-              },
-            }),
+        ...(credentials === undefined ? {} : { credentials }),
         // A send that failed may have been delivered: sending again is the caller's choice.
         maxAttempts: 1,
         requestHandler: {

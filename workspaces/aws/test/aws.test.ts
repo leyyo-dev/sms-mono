@@ -273,14 +273,42 @@ describe('[3.3] package', () => {
       .decoratorsOf(SmsAwsConfig, { def: registry.get(Sealed) })
       .map((e) => e.member)
       .sort();
-    assert.equal(sealed.length, 6);
+    assert.equal(sealed.length, 11);
     testMatch.same(sealed, [
       'accessKeyId',
       'endpoint',
+      'externalId',
       'originationIdentity',
+      'profile',
       'region',
+      'roleArn',
+      'roleSessionName',
       'secretAccessKey',
       'sessionToken',
+      'webIdentityTokenFile',
     ]);
+  });
+
+  test('[3.3.4] the credential fields of @leyyo/cloud-aws are read under SMS_AWS_*, the region also from AWS_REGION', () => {
+    vi.stubEnv('SMS_AWS_REGION', undefined);
+    vi.stubEnv('AWS_REGION', 'eu-west-1');
+    vi.stubEnv('SMS_AWS_PROFILE', 'sms');
+    vi.stubEnv('SMS_AWS_ROLE_ARN', 'arn:aws:iam::1:role/sms');
+    const sms = SmsAws.configure(SMS_AWS_CONFIG).attach();
+    config.load({ sources: [envSource()] });
+    assert.equal(sms.name, 'main');
+    testMatch.like(sms.$leyyo.options(), {
+      region: 'eu-west-1',
+      profile: 'sms',
+      roleArn: 'arn:aws:iam::1:role/sms',
+    });
+  });
+
+  test('[3.3.5] credential options that do not fit together fail at connect, before AWS', async () => {
+    const sms = SmsAws.named('half')
+      .configure({ region: 'eu-west-1', accessKeyId: 'AKIDTEST' })
+      .attach();
+    const error = await testTool.rejectionOf(sms.connect());
+    assert.equal((error as { code?: string }).code, 'leyyo.cloud.aws.partial-credentials');
   });
 });

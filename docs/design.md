@@ -98,9 +98,11 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     a bearer token from its own login; İletimerkezi, Verimor, Mutlucell and Mobildev carry the
     credentials in the body. The schemes that sign the request go through the `signer` of
     `HttpClient` (`@leyyo/http` 2.0.23) and `@leyyo/http-signers` 0.1.0: Tencent (TC3-HMAC-SHA256),
-    ACS (HMAC-SHA256 of the access key; Entra ID stays a bearer token through `tokenProvider`),
+    ACS (HMAC-SHA256 of the access key; Entra ID stays a bearer token through `tokenProvider`, from
+    `@leyyo/cloud-azure` since 2026-11-22),
     Alibaba (ACS3-HMAC-SHA256) and Huawei (X-WSSE). Only AWS keeps its SDK (SigV4, with the
-    credential chain of the SDK). The drivers that dropped an SDK lost its native client, so their
+    credentials of `@leyyo/cloud-aws`: keys, profile, role, web identity, else the SDK's chain).
+    The drivers that dropped an SDK lost its native client, so their
     native client is `HttpClient` (Alibaba: one per action, as ACS3 signs the action in a header).
 11. **The Authorization finding for SMS** (2026-11-21): Infobip's API key goes only as
     `Authorization: App <key>`, so the driver uses Basic (username and password; OAuth needs

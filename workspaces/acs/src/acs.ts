@@ -23,15 +23,12 @@ import {
   HttpClientCanceledError,
   HttpClientNetworkError,
   HttpClientTimeoutError,
-  OidcAnswerError,
-  oidcClientCredentials,
-  OidcTokenRefusedError,
   type HttpClientConfig,
 } from '@leyyo/http';
 import { azureHmacSigner, parseAzureConnectionString } from '@leyyo/http-signers';
+import { azureCredentials } from '@leyyo/cloud-azure';
 import {
   SMS_ACS_API_VERSION,
-  SMS_ACS_LOGIN_URL,
   SMS_ACS_MAX_RECIPIENTS,
   SMS_ACS_MAX_TEXT,
   SMS_ACS_SCOPE,
@@ -52,10 +49,16 @@ interface AcsItem {
 }
 
 /** How long the first Entra ID token may take at connect when the options give none. */
+/** The errors of `@azure/identity` that mean no token: a refused identity or no source at all. */
+const ENTRA_ERRORS: ReadonlySet<string> = new Set([
+  'AuthenticationError',
+  'AggregateAuthenticationError',
+  'CredentialUnavailableError',
+]);
+
 const CONNECT_TIMEOUT_MS = 10_000;
 
 /** A tenant: its id (a GUID) or one of its domains; nothing that could leave the path. */
-const TENANT = /^[A-Za-z0-9][A-Za-z0-9.-]*$/;
 
 /** A field of a validation error of ACS that names the recipients (`SmsRecipients[0].To`). */
 const RECIPIENT_FIELD = /^smsRecipients|(^|\.)to$/i;
@@ -74,10 +77,11 @@ const CODES: Readonly<Record<string, SmsErrorClass>> = {
  * Azure Communication Services SMS over `POST {endpoint}/sms` of its REST API, through `HttpClient`
  * of `@leyyo/http`, without the Azure SDK: the access key signs every request with HMAC-SHA256 in
  * the `Authorization` header (`azureHmacSigner` of `@leyyo/http-signers`); with Entra ID, the token
- * of `oidcClientCredentials` of `@leyyo/http` goes in the same header as a bearer token. The
+ * of `@leyyo/cloud-azure` (`@azure/identity`) goes in the same header as a bearer token. The
  * application attaches an http-client provider (`@leyyo/http-fetch`).
  * `SmsAcs.configure(SMS_ACS_CONFIG)` reads `SMS_ACS_*`, `.configure({ connectionString, from })`
- * or `.configure({ endpoint, tenantId, clientId, clientSecret, from })` takes the options.
+ * or `.configure({ endpoint, tenantId, clientId, clientSecret, from })` (or any other Entra ID
+ * source of `@leyyo/cloud-azure`, `DefaultAzureCredential` without one) takes the options.
  *
  * One request carries up to 100 recipients; ACS answers `202` with a result per recipient, so a
  * number ACS refuses is a refused result. The reference (else the first tag) goes as `tag`;
@@ -107,16 +111,29 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   }
 
   /**
-   * Creates the client with the access key's signature, or with the Entra ID token, taking the
-   * first token within the connect limit (a wrong tenant, client or secret stops the start).
-   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`, `leyyo.sms.acs.invalid-tenant`,
-   * `leyyo.sms.acs.insecure-endpoint`, `leyyo.http.signers.invalid-connection-string`.
+   * Creates the client with the access key's signature, or with the Entra ID token of
+   * `@leyyo/cloud-azure`, taking the first token within the connect limit (a wrong tenant, client
+   * or secret stops the start).
+   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`,
+   * `leyyo.sms.acs.repeated-credential`, `leyyo.sms.acs.insecure-endpoint`,
+   * `leyyo.http.signers.invalid-connection-string`, `leyyo.cloud.azure.*`.
    */
   protected async open(): Promise<HttpClient> {
     const options = this.resolved();
     this._apiVersion = options.apiVersion ?? SMS_ACS_API_VERSION;
     const timeoutMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     let auth: Pick<HttpClientConfig, 'baseUrl' | 'signer' | 'tokenProvider'>;
+    if (options.connectionString !== undefined && azureCredentials.hasSource(options)) {
+      throw new DeveloperError(
+        'leyyo.sms.acs.repeated-credential',
+        'An ACS SMS connection takes its connection string or Entra ID options, not both',
+        {
+          connection: this.name,
+          hint: 'The client authenticates one way; with both it would be unclear which one the requests use.',
+          fix: 'Keep SMS_ACS_CONNECTION_STRING (the access key), or SMS_ACS_ENDPOINT with the Entra ID options (SMS_ACS_CLIENT_SECRET, _CLIENT_CERTIFICATE_PATH, _FEDERATED_TOKEN_FILE, _MANAGED_IDENTITY_CLIENT_ID).',
+        },
+      );
+    }
     if (options.connectionString !== undefined) {
       const { endpoint, accessKey } = parseAzureConnectionString(options.connectionString);
       this._checkEndpoint(endpoint);
@@ -169,12 +186,9 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   }
 
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
-    // Entra ID refused the client (a wrong secret, an unknown tenant or client: AADSTS...).
-    if (e instanceof OidcTokenRefusedError) {
+    // Entra ID refused the identity, or no source of @azure/identity could give a token.
+    if (e instanceof Error && ENTRA_ERRORS.has(e.name)) {
       return SmsAuthenticationError;
-    }
-    if (e instanceof OidcAnswerError) {
-      return SmsProviderError;
     }
     // The signal of the send ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
@@ -315,57 +329,28 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   }
 
   /**
-   * The endpoint of the Entra ID mode, with its application checked.
-   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`, `leyyo.sms.acs.invalid-tenant`.
+   * The endpoint of the Entra ID mode.
+   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`.
    */
   private _entraEndpointOf(options: SmsAcsOptions): string {
-    const { endpoint, tenantId, clientId, clientSecret } = options;
-    if (
-      endpoint === undefined ||
-      tenantId === undefined ||
-      clientId === undefined ||
-      clientSecret === undefined
-    ) {
+    const { endpoint } = options;
+    if (endpoint === undefined) {
       throw new DeveloperError(
         'leyyo.sms.acs.missing-credentials',
-        'An ACS SMS connection needs a connection string, or an endpoint with an Entra ID application',
+        'An ACS SMS connection needs a connection string, or an endpoint with Entra ID',
         {
           connection: this.name,
-          hint: 'ACS takes the access key of the resource (its connection string) or an Entra ID token of an application with a role on the resource.',
-          fix: 'Give SMS_ACS_CONNECTION_STRING, or SMS_ACS_ENDPOINT with SMS_ACS_TENANT_ID, SMS_ACS_CLIENT_ID and SMS_ACS_CLIENT_SECRET.',
-        },
-      );
-    }
-    if (!TENANT.test(tenantId)) {
-      throw new DeveloperError(
-        'leyyo.sms.acs.invalid-tenant',
-        'The tenant of an ACS SMS connection is its id or one of its domains',
-        {
-          connection: this.name,
-          hint: 'The tenant is a part of the address of the token endpoint ({loginUrl}{tenantId}/oauth2/v2.0/token).',
-          fix: 'Give the directory (tenant) id of the app registration: SMS_ACS_TENANT_ID=00000000-0000-0000-0000-000000000000.',
+          hint: 'ACS takes the access key of the resource (its connection string) or an Entra ID token of an identity with a role on the resource.',
+          fix: 'Give SMS_ACS_CONNECTION_STRING, or SMS_ACS_ENDPOINT (with the Entra ID options of @leyyo/cloud-azure, or DefaultAzureCredential without them).',
         },
       );
     }
     return endpoint;
   }
 
-  /** The token provider of the Entra ID application: the client-credentials grant. */
+  /** The token provider of Entra ID: `@leyyo/cloud-azure`, for the scope of ACS. */
   private _tokenOf(options: SmsAcsOptions): () => Promise<string> {
-    const loginUrl = (options.loginUrl ?? SMS_ACS_LOGIN_URL).replace(/\/+$/, '');
-    const provider = oidcClientCredentials({
-      tokenUrl: `${loginUrl}/${options.tenantId ?? ''}/oauth2/v2.0/token`,
-      clientId: options.clientId ?? '',
-      clientSecret: options.clientSecret ?? '',
-      scope: SMS_ACS_SCOPE,
-    });
-    return async () => {
-      const token = await provider();
-      if (token === undefined || token === '') {
-        throw new SmsProviderError({ connection: this.name, op: 'token' });
-      }
-      return token;
-    };
+    return azureCredentials.bearerOf(azureCredentials.credentialOf(options), SMS_ACS_SCOPE);
   }
 
   /**

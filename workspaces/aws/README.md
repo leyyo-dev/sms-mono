@@ -40,9 +40,14 @@ SmsAws.configure(SMS_AWS_CONFIG); // `main`, SMS_AWS_*
 | Option                   | `SMS_AWS_*`                | Default                    | What it is                                                             |
 | ------------------------ | -------------------------- | -------------------------- | ---------------------------------------------------------------------- |
 | `region`                 | `REGION`                   | the SDK's (`AWS_REGION`)   | the AWS region of the account                                          |
-| `accessKeyId`            | `ACCESS_KEY_ID`            | the SDK's credential chain | the access key                                                         |
+| `accessKeyId`            | `ACCESS_KEY_ID`            | the SDK's credential chain | the access key (secret)                                                |
 | `secretAccessKey`        | `SECRET_ACCESS_KEY`        | none                       | its secret; required with `accessKeyId`                                |
-| `sessionToken`           | `SESSION_TOKEN`            | none                       | the session token of temporary credentials                             |
+| `sessionToken`           | `SESSION_TOKEN`            | none                       | the session token of temporary keys                                    |
+| `profile`                | `PROFILE`                  | none                       | a profile of `~/.aws/config`, SSO included                             |
+| `roleArn`                | `ROLE_ARN`                 | none                       | a role assumed with the base credentials                               |
+| `roleSessionName`        | `ROLE_SESSION_NAME`        | the SDK's                  | the session name of the role                                           |
+| `externalId`             | `EXTERNAL_ID`              | none                       | the external id the role's trust policy asks for                       |
+| `webIdentityTokenFile`   | `WEB_IDENTITY_TOKEN_FILE`  | none                       | a web identity token file, with `roleArn`                              |
 | `endpoint`               | `ENDPOINT`                 | the region's               | the address of the API (a VPC endpoint, a test)                        |
 | `originationIdentity`    | `ORIGINATION_IDENTITY`     | none (AWS picks one)       | the sender without a `from`: a number, sender id or pool, by id or ARN |
 | `messageType`            | `MESSAGE_TYPE`             | the account's              | `TRANSACTIONAL` or `PROMOTIONAL`                                       |
@@ -55,11 +60,13 @@ SmsAws.configure(SMS_AWS_CONFIG); // `main`, SMS_AWS_*
 | `connectTimeoutMs`       | `CONNECT_TIMEOUT_MS`       | 10 seconds                 | the connect of every request                                           |
 | `callTimeoutMs`          | `CALL_TIMEOUT_MS`          | 1 minute                   | one send; also the SDK's request limit; `0` for none                   |
 
-`region`, the credentials, `endpoint` and `originationIdentity` are sealed. `.native(...)` takes
-the SDK's client config (`PinpointSMSVoiceV2ClientConfig`: a credential provider, `logger`,
-`useFipsEndpoint`, ...); `region`, `endpoint`, `maxAttempts`, `requestHandler` and, with
-`accessKeyId`, `credentials` are the driver's: given there, they are overridden and the start
-warns.
+The region and the credentials are those of `@leyyo/cloud-aws` (the region also from
+`AWS_REGION`); half a key pair, two sources or a role option without `roleArn` fail at connect
+(`leyyo.cloud.aws.*`). `region`, the credentials, `endpoint` and `originationIdentity` are sealed.
+`.native(...)` takes the SDK's client config (`PinpointSMSVoiceV2ClientConfig`: a credential
+provider, `logger`, `useFipsEndpoint`, ...); `region`, `endpoint`, `maxAttempts`, `requestHandler`
+and, when the options name a credential source, `credentials` are the driver's: given there, they
+are overridden and the start warns.
 
 ## How it sends
 
@@ -151,7 +158,8 @@ SMS_AWS_TEST_TO=<the recipient, E.164> \
 npx vitest run test/live.test.ts
 ```
 
-The credentials come from `SMS_AWS_ACCESS_KEY_ID` with `SMS_AWS_SECRET_ACCESS_KEY`, else from the
-SDK's chain (`AWS_PROFILE`, `AWS_ACCESS_KEY_ID`, a role); `SMS_AWS_FROM` may stand for the
+The credentials come from `SMS_AWS_ACCESS_KEY_ID` with `SMS_AWS_SECRET_ACCESS_KEY`, a
+`SMS_AWS_PROFILE` or `SMS_AWS_ROLE_ARN`, else from the SDK's chain (`AWS_PROFILE`,
+`AWS_ACCESS_KEY_ID`, a role); `SMS_AWS_FROM` may stand for the
 origination identity. A sandbox account sends only to verified numbers. Run it in
 `workspaces/aws`.

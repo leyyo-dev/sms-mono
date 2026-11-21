@@ -18,7 +18,6 @@ import {
 import {
   SMS_ACS_API_VERSION,
   SMS_ACS_CONFIG,
-  SMS_ACS_LOGIN_URL,
   SMS_ACS_MAX_RECIPIENTS,
   SMS_ACS_MAX_TEXT,
   SMS_ACS_SCOPE,
@@ -26,6 +25,7 @@ import {
   SmsAcsConfig,
   type SmsAcsOptions,
 } from '@leyyo/sms-acs';
+import { azureCredentials } from '@leyyo/cloud-azure';
 import { attachFetch, useFakeApi } from './fake-api.ts';
 import {
   acsErrorOf,
@@ -35,11 +35,9 @@ import {
   itemOf,
   sentOf,
   TENANT_ID,
-  tokenOf,
   validationOf,
 } from './acs-api.ts';
 
-const login = useFakeApi(() => tokenOf(login.delivered));
 const api = useFakeApi((request) => sentOf(request, api.delivered));
 
 afterEach(() => {
@@ -47,9 +45,35 @@ afterEach(() => {
   provider.$testClear('http-client');
   config.$testReset();
   vi.unstubAllEnvs();
-  login.next.length = 0;
   api.next.length = 0;
+  vi.restoreAllMocks();
 });
+
+/**
+ * Stands in for the Entra ID credential of `@leyyo/cloud-azure`: counts its tokens, or fails as
+ * `@azure/identity` does when Entra ID refuses the identity.
+ */
+function fakeEntra(refusal?: string): { readonly asked: SmsAcsOptions[]; tokens: () => number } {
+  const asked: SmsAcsOptions[] = [];
+  let count = 0;
+  vi.spyOn(azureCredentials, 'credentialOf').mockImplementation((options) => {
+    asked.push(options);
+    return {
+      getToken: (scopes) => {
+        assert.deepEqual(scopes, [SMS_ACS_SCOPE]);
+        if (refusal !== undefined) {
+          return Promise.reject(Object.assign(new Error(refusal), { name: 'AuthenticationError' }));
+        }
+        count++;
+        return Promise.resolve({
+          token: `acs-token-${String(count)}`,
+          expiresOnTimestamp: Date.now() + 3_600_000,
+        });
+      },
+    };
+  });
+  return { asked, tokens: () => count };
+}
 
 /** An ACS connection to the fake with the access key, open. */
 async function connected(extra: Partial<SmsAcsOptions> = {}): Promise<SmsAcs> {
@@ -70,7 +94,6 @@ function entraOf(extra: Partial<SmsAcsOptions> = {}): SmsAcsOptions {
     tenantId: TENANT_ID,
     clientId: 'client-1',
     clientSecret: 'secret-1',
-    loginUrl: login.url(),
     from: '+18005550100',
     ...extra,
   };
@@ -152,19 +175,16 @@ describe('[3.1] the request', () => {
 
   test('[3.1.3] with Entra ID: a token at connect, sent as a bearer token', async () => {
     attachFetch();
-    const tokensBefore = login.requests().length;
+    const entra = fakeEntra();
     const sms = SmsAcs.configure(entraOf()).attach();
     await sms.connect();
-    const [token] = login.requests().slice(tokensBefore);
-    assert.equal(token?.path, `/${TENANT_ID}/oauth2/v2.0/token`);
-    assert.equal(new URLSearchParams(token.text).get('scope'), SMS_ACS_SCOPE);
+    assert.equal(entra.tokens(), 1);
+    testMatch.like(entra.asked[0], { tenantId: TENANT_ID, clientId: 'client-1' });
     await sms.send({ to: '+12025550142', text: 'Hi' });
     await sms.ping();
-    assert.equal(login.requests().length, tokensBefore + 1);
-    assert.equal(
-      api.requests().at(-1)?.headers.authorization,
-      `Bearer acs-token-${String(login.delivered)}`,
-    );
+    // The token is kept until it is near its end.
+    assert.equal(entra.tokens(), 1);
+    assert.equal(api.requests().at(-1)?.headers.authorization, 'Bearer acs-token-1');
   });
 
   test('[3.1.4] refused before the call: no sender, a template, a schedule, a validity, too many recipients, a long text', async () => {
@@ -278,30 +298,27 @@ describe('[3.2] errors', () => {
 
   test('[3.2.4] Entra ID refusing the client stops the connect', async () => {
     attachFetch();
-    login.next.push({
-      status: 401,
-      body: { error: 'invalid_client', error_description: 'AADSTS7000215' },
-    });
+    fakeEntra('AADSTS7000215: Invalid client secret provided.');
     const sms = SmsAcs.named('refused').configure(entraOf()).attach();
     const e = await testTool.rejectionOf(sms.connect());
     assert.ok(e instanceof SmsAuthenticationError, String(e));
   });
 
-  test('[3.2.5] no credentials, or a tenant that is no id, is a developer error', async () => {
+  test('[3.2.5] no endpoint, or a connection string with Entra ID options, is a developer error', async () => {
     attachFetch();
-    const none = SmsAcs.named('none').configure({ endpoint: api.url() }).attach();
+    const none = SmsAcs.named('none').configure({ from: 'Velo' }).attach();
     const missing = await testTool.rejectionOf(none.connect());
     assert.equal(
       missing instanceof DeveloperError ? missing.code : undefined,
       'leyyo.sms.acs.missing-credentials',
     );
-    const wrong = SmsAcs.named('wrong')
-      .configure(entraOf({ tenantId: '../common' }))
+    const both = SmsAcs.named('both')
+      .configure(entraOf({ connectionString: connectionStringOf(api.url()) }))
       .attach();
-    const tenant = await testTool.rejectionOf(wrong.connect());
+    const repeated = await testTool.rejectionOf(both.connect());
     assert.equal(
-      tenant instanceof DeveloperError ? tenant.code : undefined,
-      'leyyo.sms.acs.invalid-tenant',
+      repeated instanceof DeveloperError ? repeated.code : undefined,
+      'leyyo.sms.acs.repeated-credential',
     );
   });
 
@@ -322,7 +339,6 @@ describe('[3.3] package', () => {
   test('[3.3.1] the config and the defaults', () => {
     assert.equal(SMS_ACS_CONFIG, 'leyyo.sms.acs.SmsAcsConfig');
     assert.equal(SMS_ACS_API_VERSION, '2026-01-23');
-    assert.equal(SMS_ACS_LOGIN_URL, 'https://login.microsoftonline.com/');
     assert.equal(SMS_ACS_SCOPE, 'https://communication.azure.com/.default');
     assert.equal(SMS_ACS_MAX_RECIPIENTS, 100);
     assert.equal(SMS_ACS_MAX_TEXT, 2048);
@@ -352,15 +368,32 @@ describe('[3.3] package', () => {
       .decoratorsOf(SmsAcsConfig, { def: registry.get(Sealed) })
       .map((e) => e.member)
       .sort();
-    assert.equal(sealed.length, 7);
+    assert.equal(sealed.length, 11);
     testMatch.same(sealed, [
       'apiVersion',
+      'authorityHost',
+      'clientCertificatePassword',
+      'clientCertificatePath',
       'clientId',
       'clientSecret',
       'connectionString',
       'endpoint',
-      'loginUrl',
+      'federatedTokenFile',
+      'managedIdentityClientId',
       'tenantId',
     ]);
+  });
+
+  test('[3.3.4] the Entra ID fields of @leyyo/cloud-azure are read under SMS_ACS_*', () => {
+    vi.stubEnv('SMS_ACS_ENDPOINT', 'https://velo.communication.azure.example');
+    vi.stubEnv('SMS_ACS_MANAGED_IDENTITY_CLIENT_ID', 'sms-identity');
+    vi.stubEnv('SMS_ACS_AUTHORITY_HOST', 'https://login.microsoftonline.us');
+    const sms = SmsAcs.configure(SMS_ACS_CONFIG).attach();
+    config.load({ sources: [envSource()] });
+    assert.equal(sms.name, 'main');
+    testMatch.like(sms.$leyyo.options(), {
+      managedIdentityClientId: 'sms-identity',
+      authorityHost: 'https://login.microsoftonline.us',
+    });
   });
 });

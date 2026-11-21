@@ -1,24 +1,18 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed } from '@leyyo/core';
+import { awsCredentials, type AwsCredentialsOptions } from '@leyyo/cloud-aws';
 import type { SmsOptions } from '@leyyo/sms';
 
 /** The FQN of `SmsAwsConfig`, its token in `.configure(...)`. */
 export const SMS_AWS_CONFIG = 'leyyo.sms.aws.SmsAwsConfig';
 
 /**
- * The options of an AWS End User Messaging SMS connection: the region, the credentials (the SDK's
- * default credential chain without them) and what every message is sent with. Opening makes no
+ * The options of an AWS End User Messaging SMS connection: the region and the credentials of
+ * `@leyyo/cloud-aws` (keys, profile, role, web identity; the SDK's default credential chain
+ * without them) and what every message is sent with. Opening makes no
  * call (a sending-only IAM policy may allow nothing else); `connectTimeoutMs` limits the connect
  * of every request.
  */
-export interface SmsAwsOptions extends SmsOptions {
-  /** The AWS region of the account (`eu-west-1`); the SDK's own lookup (`AWS_REGION`) when missing. */
-  readonly region?: string | undefined;
-  /** The access key; the SDK's default credential chain (environment, profile, role) when missing. */
-  readonly accessKeyId?: string | undefined;
-  /** The secret of the access key; required with `accessKeyId`. */
-  readonly secretAccessKey?: string | undefined;
-  /** The session token of temporary credentials. */
-  readonly sessionToken?: string | undefined;
+export interface SmsAwsOptions extends SmsOptions, AwsCredentialsOptions {
   /** The address of the API instead of the region's (a VPC endpoint, a test server). */
   readonly endpoint?: string | undefined;
   /**
@@ -43,20 +37,13 @@ export interface SmsAwsOptions extends SmsOptions {
 
 /**
  * The config of an AWS End User Messaging SMS connection, `SMS_AWS_*`, read only when a connection
- * uses it (`.configure(SMS_AWS_CONFIG)`). Without keys the SDK's credential chain reads `AWS_*`
- * itself.
+ * uses it (`.configure(SMS_AWS_CONFIG)`). The credential fields come from `@leyyo/cloud-aws`
+ * (`SMS_AWS_REGION` or `AWS_REGION`, `_ACCESS_KEY_ID`, `_SECRET_ACCESS_KEY`, `_SESSION_TOKEN`,
+ * `_PROFILE`, `_ROLE_ARN`, `_ROLE_SESSION_NAME`, `_EXTERNAL_ID`, `_WEB_IDENTITY_TOKEN_FILE`);
+ * without them the SDK's credential chain reads `AWS_*` itself.
  */
 @Config(SMS_AWS_CONFIG, { prefix: 'SMS_AWS', onDemand: true })
-export class SmsAwsConfig implements SmsAwsOptions {
-  /** `SMS_AWS_REGION`: the AWS region; the SDK's own lookup when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() region: string | undefined;
-  /** `SMS_AWS_ACCESS_KEY_ID`: the access key; the default credential chain when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() accessKeyId: string | undefined;
-  /** `SMS_AWS_SECRET_ACCESS_KEY`: the secret of the access key. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() secretAccessKey:
-    string | undefined;
-  /** `SMS_AWS_SESSION_TOKEN`: the session token of temporary credentials. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() sessionToken: string | undefined;
+export class SmsAwsConfig extends awsCredentials.fieldsOf(Object) implements SmsAwsOptions {
   /** `SMS_AWS_ENDPOINT`: the address of the API instead of the region's. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() endpoint: string | undefined;
   /** `SMS_AWS_ORIGINATION_IDENTITY`: the sender (number, sender id, pool; id or ARN) without a `from`. */

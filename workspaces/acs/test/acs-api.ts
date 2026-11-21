@@ -32,13 +32,6 @@ export function isSigned(request: TestHttpRequest): boolean {
   );
 }
 
-/** How Entra ID answers the client-credentials grant: the token `acs-token-<count>`. */
-export function tokenOf(count: number): TestHttpReply {
-  return {
-    body: { token_type: 'Bearer', expires_in: 3599, access_token: `acs-token-${String(count)}` },
-  };
-}
-
 /** The recipients of a `POST /sms` request. */
 function recipientsOf(request: TestHttpRequest): string[] {
   const body = request.body as { smsRecipients?: { to: string }[] } | undefined;
