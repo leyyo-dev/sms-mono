@@ -53,6 +53,7 @@ afterEach(() => {
 
 /** An ACS connection to the fake with the access key, open. */
 async function connected(extra: Partial<SmsAcsOptions> = {}): Promise<SmsAcs> {
+  attachFetch();
   const sms = SmsAcs.configure({
     connectionString: connectionStringOf(api.url()),
     from: '+18005550100',
@@ -264,6 +265,7 @@ describe('[3.2] errors', () => {
   });
 
   test('[3.2.3] a server nothing listens on, a send that runs out of time', async () => {
+    attachFetch();
     const down = SmsAcs.named('down')
       .configure({ connectionString: connectionStringOf('http://127.0.0.1:9'), from: 'Velo' })
       .attach();
@@ -300,6 +302,18 @@ describe('[3.2] errors', () => {
     assert.equal(
       tenant instanceof DeveloperError ? tenant.code : undefined,
       'leyyo.sms.acs.invalid-tenant',
+    );
+  });
+
+  test('[3.2.6] an http endpoint that is not this machine is a developer error', async () => {
+    attachFetch();
+    const plain = SmsAcs.named('plain')
+      .configure({ connectionString: connectionStringOf('http://acs.example.com'), from: 'Velo' })
+      .attach();
+    const refused = await testTool.rejectionOf(plain.connect());
+    assert.equal(
+      refused instanceof DeveloperError ? refused.code : undefined,
+      'leyyo.sms.acs.insecure-endpoint',
     );
   });
 });

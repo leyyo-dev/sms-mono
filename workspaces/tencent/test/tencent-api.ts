@@ -1,7 +1,40 @@
 import type { TestHttpReply, TestHttpRequest } from '@leyyo/test';
+import { createHash, createHmac } from 'node:crypto';
 
 /** The API key and the application of the tests. */
 export const KEYS = { secretId: 'AKIDvelo', secretKey: 'velo-secret', smsSdkAppId: '1400006666' };
+
+/**
+ * Whether the TC3-HMAC-SHA256 `Authorization` of a request is right: computed again here, apart
+ * from the signer's code, from what the server received.
+ */
+export function isSigned(request: TestHttpRequest, secretKey = KEYS.secretKey): boolean {
+  const sha256 = (data: string): string => createHash('sha256').update(data).digest('hex');
+  const hmac = (key: string | Buffer, data: string): Buffer =>
+    createHmac('sha256', key).update(data).digest();
+  const timestamp = Number(request.headers['x-tc-timestamp']);
+  const date = new Date(timestamp * 1000).toISOString().slice(0, 10);
+  const canonical = [
+    'POST',
+    '/',
+    '',
+    `content-type:${String(request.headers['content-type'])}\nhost:${String(request.headers.host)}\n`,
+    'content-type;host',
+    sha256(request.text),
+  ].join('\n');
+  const toSign = [
+    'TC3-HMAC-SHA256',
+    String(timestamp),
+    `${date}/sms/tc3_request`,
+    sha256(canonical),
+  ];
+  const key = hmac(hmac(hmac(`TC3${secretKey}`, date), 'sms'), 'tc3_request');
+  const signature = createHmac('sha256', key).update(toSign.join('\n')).digest('hex');
+  return (
+    request.headers.authorization ===
+    `TC3-HMAC-SHA256 Credential=${KEYS.secretId}/${date}/sms/tc3_request, SignedHeaders=content-type;host, Signature=${signature}`
+  );
+}
 
 /** The numbers of a request of the fake: its `PhoneNumberSet`. */
 function numbersOf(request: TestHttpRequest): readonly string[] {

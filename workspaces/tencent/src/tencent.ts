@@ -1,4 +1,4 @@
-import type { HookSet } from '@leyyo/core';
+import { BaseError, type HookSet } from '@leyyo/core';
 import {
   SMS_CALL_TIMEOUT_MS,
   SmsAuthenticationError,
@@ -19,18 +19,18 @@ import {
   type SmsTemplate,
   type WireSms,
 } from '@leyyo/sms';
-import tencentcloud from 'tencentcloud-sdk-nodejs-sms';
+import {
+  HttpClient,
+  HttpClientCanceledError,
+  HttpClientNetworkError,
+  HttpClientTimeoutError,
+} from '@leyyo/http';
+import { tencentCloudSigner } from '@leyyo/http-signers';
 import {
   SMS_TENCENT_ENDPOINT,
   SmsTencentConfig,
   type SmsTencentOptions,
 } from './config/tencent.config.ts';
-
-/** The client of the Tencent Cloud SDK for SMS (API version 2021-01-11). */
-const SmsClient = tencentcloud.sms.v20210111.Client;
-
-/** The native client: the Tencent Cloud SDK's client of SMS. */
-export type SmsTencentNative = InstanceType<typeof SmsClient>;
 
 /** The setup of `SmsTencent`: `.configure(...)`, `.attach()`. */
 export class SmsTencentSetup extends SmsSetup<SmsTencent, SmsTencentOptions> {}
@@ -43,10 +43,25 @@ interface SendStatus {
   readonly Code?: unknown;
 }
 
-/** The answer of `SendSms`. */
+/** The answer of `SendSms`: the statuses, or the error of the whole call. */
 interface SendSmsAnswer {
   readonly SendStatusSet?: unknown;
+  readonly Error?: { readonly Code?: unknown };
 }
+
+/** The body of every answer of Tencent Cloud API 3.0. */
+interface TencentBody {
+  readonly Response?: SendSmsAnswer;
+}
+
+/** The service of the credential scope of TC3. */
+const SERVICE = 'sms';
+
+/** The action of the request. */
+const ACTION = 'SendSms';
+
+/** The API version of `SendSms`. */
+const VERSION = '2021-01-11';
 
 /** The most numbers of `PhoneNumberSet`. */
 const MAX_TO = 200;
@@ -98,9 +113,10 @@ const FAMILIES: Readonly<Record<string, SmsErrorClass>> = {
 const VARIABLE = /^[1-9]\d*$/;
 
 /**
- * Tencent Cloud SMS over `SendSms` of its API 3.0 (2021-01-11), through the Tencent Cloud SDK
- * (`tencentcloud-sdk-nodejs-sms`): the API is signed with TC3-HMAC-SHA256 in the `Authorization`
- * header, which `HttpClient` of `@leyyo/http` does not let a caller write (`docs/design.md`).
+ * Tencent Cloud SMS over `SendSms` of its API 3.0 (2021-01-11), through `HttpClient` of
+ * `@leyyo/http`, without the SDK: every request is signed with TC3-HMAC-SHA256 in the
+ * `Authorization` header by `tencentCloudSigner` of `@leyyo/http-signers`. The application attaches
+ * an http-client provider (`@leyyo/http-fetch`).
  * `SmsTencent.configure(SMS_TENCENT_CONFIG)` reads `SMS_TENCENT_*`,
  * `.configure({ secretId, secretKey, region, smsSdkAppId, signName })` takes the options.
  *
@@ -109,7 +125,7 @@ const VARIABLE = /^[1-9]\d*$/;
  * variables `{1}`, `{2}`, ... from `data` keys `"1"`, `"2"`, .... Tencent answers a status per
  * number; a number it refused is a refused result. Opening makes no call.
  */
-export class SmsTencent extends SmsBase<SmsTencentNative, SmsTencentOptions> {
+export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
   /** The setup of a Tencent Cloud SMS connection; `main` without a name. */
   static create(name?: string): SmsTencentSetup {
     return new SmsTencentSetup(
@@ -127,74 +143,91 @@ export class SmsTencent extends SmsBase<SmsTencentNative, SmsTencentOptions> {
     super('tencent', name, settings, undefined, hooks);
   }
 
-  /** Creates the SDK's client; makes no call (a key allowed only to send may read nothing else). */
-  protected open(): Promise<SmsTencentNative> {
+  /** Creates the signed client; makes no call (a key allowed only to send may read nothing else). */
+  protected open(): Promise<HttpClient> {
     const { secretId, secretKey, region, endpoint, callTimeoutMs } = this.resolved();
-    const url = new URL(endpoint ?? SMS_TENCENT_ENDPOINT);
-    const limitMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
-      new SmsClient({
-        credential: { secretId, secretKey },
-        region,
-        profile: {
-          httpProfile: {
-            protocol: `${url.protocol}//`,
-            endpoint: url.host,
-            // Seconds; 0 leaves the SDK's own limit (60 s).
-            ...(limitMs === 0 ? {} : { reqTimeout: limitMs / 1000 }),
-          },
-        },
+      new HttpClient({
+        name: 'tencent',
+        baseUrl: endpoint ?? SMS_TENCENT_ENDPOINT,
+        // A third party: no correlation id, no baggage.
+        shouldSendCorrelationId: false,
+        shouldPropagate: false,
+        signer: tencentCloudSigner({
+          secretId,
+          secretKey,
+          service: SERVICE,
+          action: ACTION,
+          version: VERSION,
+          region,
+        }),
+        // 0 leaves the time to the client's provider.
+        ...(timeoutMs === 0 ? {} : { timeoutMs }),
       }),
     );
   }
 
   protected disconnect(): Promise<void> {
-    // The SDK's client holds no connection of its own.
+    // The client holds no connection of its own.
     return Promise.resolve();
   }
 
   protected async deliver(
-    native: SmsTencentNative,
+    native: HttpClient,
     wire: WireSms,
     signal: AbortSignal,
   ): Promise<SmsDelivery> {
     const request = this._requestOf(wire);
-    let answer: SendSmsAnswer;
-    try {
-      answer = (await native.request('SendSms', request, { signal })) as SendSmsAnswer;
-    } catch (e) {
-      // The SDK hides why a request it gave up on failed; the signal says it.
-      if (signal.aborted) {
-        throw SmsTimeoutError.from(e, { connection: this.name, op: 'send' });
-      }
-      throw e;
+    const { body } = await native.post<TencentBody | undefined>('/', request, {
+      signal,
+      retry: false,
+    });
+    const answer = body?.Response ?? {};
+    const code = answer.Error?.Code;
+    if (typeof code === 'string' && code !== '') {
+      // Tencent answers 200 with the error of the whole call.
+      const cls = this._classOfCode(code);
+      throw new cls({ connection: this.name, op: 'send', reason: code });
     }
     return { results: this._resultsOf(wire, answer) };
   }
 
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
-    if (typeof e !== 'object' || e === null) {
-      return undefined;
+    // The signal of the send ran out, or the client's own limit.
+    if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
+      return SmsTimeoutError;
     }
-    if ('code' in e && typeof e.code === 'string' && e.code !== '') {
-      return this._classOfCode(e.code);
-    }
-    if ('httpCode' in e && typeof e.httpCode === 'number') {
-      return this.classOfStatus(e.httpCode);
-    }
-    // No answer: the SDK keeps only the message of the error of its HTTP library.
-    if ('requestId' in e) {
-      const message = 'message' in e && typeof e.message === 'string' ? e.message : '';
-      return /timeout|timed out|abort/i.test(message) ? SmsTimeoutError : SmsUnavailableError;
-    }
-    return undefined;
-  }
-
-  /** The class of an error code: Node's socket codes, Tencent's codes, then their families. */
-  private _classOfCode(code: string): SmsErrorClass {
-    if (this.isNetworkCode(code)) {
+    if (e instanceof HttpClientNetworkError) {
       return SmsUnavailableError;
     }
+    if (!(e instanceof BaseError)) {
+      return undefined;
+    }
+    // An error status: Tencent's code when the body has one, else the status.
+    const code = this._codeOfBody(e.sensitive['body']);
+    if (code !== undefined) {
+      return this._classOfCode(code);
+    }
+    const status = e.params['status'];
+    return typeof status === 'number' ? this.classOfStatus(status) : undefined;
+  }
+
+  /** `Response.Error.Code` of the body of an error answer; `undefined` without one. */
+  private _codeOfBody(body: unknown): string | undefined {
+    const response =
+      typeof body === 'object' && body !== null && 'Response' in body ? body.Response : undefined;
+    const error =
+      typeof response === 'object' && response !== null && 'Error' in response
+        ? response.Error
+        : undefined;
+    const code =
+      typeof error === 'object' && error !== null && 'Code' in error ? error.Code : undefined;
+    return typeof code === 'string' && code !== '' ? code : undefined;
+  }
+
+  /** The class of an error code: Tencent's codes, then their families. */
+  private _classOfCode(code: string): SmsErrorClass {
     return CODES[code] ?? FAMILIES[code.split('.')[0] ?? ''] ?? SmsProviderError;
   }
 

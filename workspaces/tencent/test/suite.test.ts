@@ -1,6 +1,6 @@
 import { SmsTencent } from '@leyyo/sms-tencent';
 import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
-import { useFakeApi, type FakeAnswer } from './fake-api.ts';
+import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, KEYS, sentOf, statusOf } from './tencent-api.ts';
 
 /** The first number of the suite, as Tencent answers it. */
@@ -21,6 +21,7 @@ const api = useFakeApi((request) => sentOf(request, api.delivered));
 
 // The behaviour of every driver, against a fake of Tencent Cloud SMS's API 3.0.
 smsSuite(1, async () => {
+  attachFetch();
   const sms = SmsTencent.create('suite')
     .configure({
       ...KEYS,

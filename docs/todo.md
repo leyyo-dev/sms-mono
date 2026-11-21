@@ -2,14 +2,6 @@
 
 ## Future providers (2026-11-21)
 
-- [1][np] Add a Huawei Cloud Message & SMS (MSGSMS) driver once `HttpClient` can sign a request
-  ([6]) or Huawei ships a send operation in its SDK. Today: `POST {app access address}/sms/batchSendSms/v1`
-  (form body: `from` channel number, `to` up to 500 numbers, `templateId`, `templateParas`,
-  `statusCallback`, `signature`; answer `code` `000000` and `result[]` with `smsMsgId`, `status`,
-  `total` parts) authenticates only with WSSE (`Authorization: WSSE realm="SDP",profile="UsernameToken",type="Appkey"`
-  and `X-WSSE`) or the AK/SK `SDK-HMAC-SHA256` signature, both in `Authorization`;
-  `@huaweicloud/huaweicloud-sdk-msgsms` 3.1.223 has only management operations, and KooMessage
-  has no npm SDK. Checked 2026-11-21 (`docs/design.md` decision 11).
 - [2][np] Add a Google Cloud driver once Google offers a general SMS send service. Today: none;
   Identity Platform / Firebase `accounts.sendVerificationCode` sends only sign-in codes whose text
   cannot be set. Checked 2026-11-21.
@@ -31,13 +23,6 @@ Bearer bk_...` through `tokenProvider`; `id` and `segments.count` in the answer)
 
 ## The HTTP client (2026-11-21)
 
-- [6][low] Add a request signer to `HttpClient` of leyyo/http-mono: a hook that gets the method,
-  the URL, the headers and the body and returns the headers to add, `Authorization` included.
-  It would bring Huawei ([1]), Infobip's API key (`App <key>`), Alibaba's V3 signature ([7]) and
-  the vendor-SDK drivers of email-mono (decision 15 there) onto `HttpClient`.
-- [7][low] Move `@leyyo/sms-alibaba` (and `@leyyo/email-alibaba`) from the RPC HMAC-SHA1
-  signature, which Alibaba Cloud marks discontinued, to ACS3-HMAC-SHA256 once [6] exists (or
-  through `@alicloud/dysmsapi20170525`).
 - [8][low] Add `client_secret_post` to `oidcClientCredentials` of `@leyyo/http`, so
   `@leyyo/sms-infobip` can take an OAuth token (`POST /auth/1/oauth2/token` takes the client id and
   secret in the form body).
@@ -72,4 +57,6 @@ Bearer bk_...` through `tokenProvider`; `id` and `segments.count` in the answer)
   README), and check what the fakes could only guess: which reason AWS answers for a bad number
   (`ValidationException` / `ConflictException`), ACS's codes besides 400 and 401, Plivo's error
   texts, Vonage's answer to wrong Basic credentials, the per-message statuses of ClickSend, the
-  answers of Mutlucell and Verimor.
+  answers of Mutlucell and Verimor, and whether Huawei takes the base64 of the raw digest as
+  `PasswordDigest` (`E000105` means it wants the hex form; then `huaweiWsseSigner` of
+  leyyo/http-mono needs that form as an option; `docs/design.md` decision 15).

@@ -1,7 +1,7 @@
 {
   "name": "@leyyo/sms-alibaba",
-  "version": "0.1.0",
-  "description": "The Alibaba Cloud SMS driver of the Leyyo SMS senders: SendSms (templates) and SendMessageToGlobe (texts) of Dysmsapi, the RPC signature in the form body, through HttpClient of @leyyo/http, without the SDK",
+  "version": "0.1.1",
+  "description": "The Alibaba Cloud SMS driver of the Leyyo SMS senders: SendSms (templates) and SendMessageToGlobe (texts) of Dysmsapi through HttpClient of @leyyo/http, signed with ACS3-HMAC-SHA256 by @leyyo/http-signers, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
@@ -58,13 +58,15 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.73",
     "@leyyo/sms": "^0.1.0",
-    "@leyyo/http": "^2.0.21"
+    "@leyyo/http": "^2.0.23",
+    "@leyyo/http-signers": "^0.1.0"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.73",
     "@leyyo/sms": "*",
-    "@leyyo/http": "^2.0.21",
+    "@leyyo/http": "^2.0.23",
     "@leyyo/http-fetch": "^2.0.12",
+    "@leyyo/http-signers": "^0.1.0",
     "@leyyo/test": "^2.0.18"
   }
 }

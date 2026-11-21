@@ -1,6 +1,6 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { config, envSource } from '@leyyo/core';
+import { config, envSource, provider } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SmsAuthenticationError,
@@ -23,13 +23,14 @@ import {
   SmsTencentConfig,
   type SmsTencentOptions,
 } from '@leyyo/sms-tencent';
-import { useFakeApi } from './fake-api.ts';
-import { errorOf, KEYS, sentOf, statusOf } from './tencent-api.ts';
+import { attachFetch, useFakeApi } from './fake-api.ts';
+import { errorOf, isSigned, KEYS, sentOf, statusOf } from './tencent-api.ts';
 
 const api = useFakeApi((request) => sentOf(request, api.delivered, 2));
 
 afterEach(() => {
   smses.$testReset();
+  provider.$testClear('http-client');
   config.$testReset();
   vi.unstubAllEnvs();
   api.next.length = 0;
@@ -40,6 +41,7 @@ async function connected(
   extra: Partial<SmsTencentOptions> = {},
   name = 'main',
 ): Promise<SmsTencent> {
+  attachFetch();
   const sms = SmsTencent.named(name)
     .configure({
       ...KEYS,
@@ -76,7 +78,10 @@ describe('[3.1] the request', () => {
     assert.equal(request.headers['x-tc-action'], 'SendSms');
     assert.equal(request.headers['x-tc-version'], '2021-01-11');
     assert.equal(request.headers['x-tc-region'], 'ap-singapore');
-    assert.match(String(request.headers.authorization), /^TC3-HMAC-SHA256 Credential=AKIDvelo\//);
+    assert.match(String(request.headers['x-tc-timestamp']), /^\d+$/);
+    assert.equal(request.headers['content-type'], 'application/json');
+    assert.equal(request.headers['correlation-id'], undefined);
+    assert.ok(isSigned(request), 'the TC3 signature is right');
     testMatch.same(request.body, {
       PhoneNumberSet: ['+12025550142', '+447700900123'],
       SmsSdkAppId: '1400006666',
@@ -225,10 +230,13 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.3] statuses, a server not reached, a send past its limit', async () => {
+  test('[3.2.3] statuses, a code under an error status, a server not reached, a send past its limit', async () => {
     const sms = await connected({ callTimeoutMs: 300 });
     api.next.push({ status: 503, body: 'Service Unavailable' });
     await assert.rejects(sms.send(TEMPLATED), SmsUnavailableError);
+    // An error status with Tencent's body: its code wins over the status.
+    api.next.push({ ...errorOf('RequestLimitExceeded'), status: 500 });
+    await assert.rejects(sms.send(TEMPLATED), SmsQuotaError);
     api.next.push('hang');
     await assert.rejects(sms.send(TEMPLATED), SmsTimeoutError);
     api.next.push({ body: { Response: { RequestId: 'req-empty' } } });

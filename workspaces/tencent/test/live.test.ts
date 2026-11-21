@@ -1,9 +1,10 @@
 import { afterAll, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { config, envSource } from '@leyyo/core';
+import { config, envSource, provider } from '@leyyo/core';
 import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TENCENT_CONFIG, SmsTencent } from '@leyyo/sms-tencent';
+import { attachFetch } from './fake-api.ts';
 
 // Sends one real SMS through Tencent Cloud when the key, the region, the application, a template
 // and the recipient are all set: SMS_TENCENT_SECRET_ID, SMS_TENCENT_SECRET_KEY,
@@ -18,11 +19,13 @@ const isSet = ['secretId', 'secretKey', 'region', 'smsSdkAppId', 'testTemplateId
 
 afterAll(() => {
   smses.$testReset();
+  provider.$testClear('http-client');
   config.$testReset();
 });
 
 describe.skipIf(!isSet)('[4.1] live', () => {
   test('[4.1.1] sends one template through Tencent Cloud SMS and answers its serial number', async () => {
+    attachFetch();
     const sms = SmsTencent.configure(SMS_TENCENT_CONFIG).attach();
     config.load({ sources: [envSource()] });
     await sms.connect();

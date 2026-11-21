@@ -7,4 +7,4 @@ export {
   SmsTencentConfig,
   type SmsTencentOptions,
 } from './config/tencent.config.ts';
-export { SmsTencent, SmsTencentSetup, type SmsTencentNative } from './tencent.ts';
+export { SmsTencent, SmsTencentSetup } from './tencent.ts';

@@ -1,3 +1,5 @@
+import { provider } from '@leyyo/core';
+import { FetchProvider } from '@leyyo/http-fetch';
 import type { TestHttpReply, TestHttpRequest } from '@leyyo/test';
 import { vitestKit } from '@leyyo/test/vitest';
 
@@ -5,8 +7,8 @@ import { vitestKit } from '@leyyo/test/vitest';
 export type FakeAnswer = TestHttpReply | 'hang';
 
 /**
- * A fake of Tencent Cloud SMS's API on a local HTTP server, started once for the file; the SDK reaches it
- * through its `endpoint` option. Every test file of the driver uses one.
+ * A fake of the provider's API on a local HTTP server, started once for the file, and the fetch
+ * provider of `HttpClient` that reaches it. Every test file of the driver uses one.
  */
 export interface FakeApi {
   /** The base URL of the server. */
@@ -43,4 +45,11 @@ export function useFakeApi(answer: (request: TestHttpRequest) => TestHttpReply):
     return answer(request);
   });
   return api;
+}
+
+/** Attaches the fetch provider of `HttpClient` unless it is there. */
+export function attachFetch(): void {
+  if (provider.find(FetchProvider) === undefined) {
+    FetchProvider.create().client({ timeoutMs: 5000 }).attach();
+  }
 }

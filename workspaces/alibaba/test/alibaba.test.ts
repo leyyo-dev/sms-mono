@@ -24,7 +24,6 @@ import {
   SmsAlibabaConfig,
   type SmsAlibabaOptions,
 } from '@leyyo/sms-alibaba';
-import { rpcSignature } from '../src/rpc-signature.ts';
 import { attachFetch, useFakeApi } from './fake-api.ts';
 import {
   codeOf,
@@ -76,7 +75,7 @@ const TEMPLATED: SmsMessage = {
 describe('[3.1] the request', () => {
   test('[3.1.1] a template goes as one signed SendSms to every number; BizId is the id', async () => {
     const before = api.requests().length;
-    const sms = await connected({ regionId: 'ap-southeast-1', smsUpExtendCode: '90999' });
+    const sms = await connected({ smsUpExtendCode: '90999' });
     // No call at connect.
     assert.equal(api.requests().length, before);
     const sent = await sms.send(TEMPLATED);
@@ -86,20 +85,13 @@ describe('[3.1] the request', () => {
     assert.equal(request?.method, 'POST');
     assert.equal(request.path, '/');
     assert.equal(request.headers['content-type'], 'application/x-www-form-urlencoded');
-    assert.equal(request.headers.authorization, undefined);
     assert.equal(request.headers['correlation-id'], undefined);
-    assert.ok(isSigned(request), 'the signature is right');
-    const { Signature, SignatureNonce, Timestamp, ...params } = paramsOf(request);
-    assert.ok(Signature !== undefined && SignatureNonce !== undefined);
-    assert.match(Timestamp ?? '', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-    testMatch.same(params, {
-      Action: 'SendSms',
-      Version: '2017-05-25',
-      Format: 'JSON',
-      AccessKeyId: KEYS.accessKeyId,
-      SignatureMethod: 'HMAC-SHA1',
-      SignatureVersion: '1.0',
-      RegionId: 'ap-southeast-1',
+    assert.equal(request.headers['x-acs-action'], 'SendSms');
+    assert.equal(request.headers['x-acs-version'], '2017-05-25');
+    assert.match(String(request.headers['x-acs-date']), /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
+    assert.match(String(request.headers['x-acs-signature-nonce']), /^[0-9a-f]{32}$/);
+    assert.ok(isSigned(request), String(request.headers.authorization));
+    testMatch.same(paramsOf(request), {
       // Without the +.
       PhoneNumbers: '12025550142,447700900123',
       SignName: 'Velo',
@@ -126,18 +118,12 @@ describe('[3.1] the request', () => {
     const requests = api.requests().slice(before);
     assert.equal(requests.length, 2);
     assert.ok(requests.every((r) => isSigned(r)));
+    assert.ok(requests.every((r) => r.headers['x-acs-action'] === 'SendMessageToGlobe'));
+    assert.ok(requests.every((r) => r.headers['x-acs-version'] === '2018-05-01'));
     const forms = requests
       .map((r) => paramsOf(r))
       .sort((a, b) => (a['To'] ?? '').localeCompare(b['To'] ?? ''));
-    const { Signature, SignatureNonce, Timestamp, ...first } = forms[0] ?? {};
-    assert.ok(Signature !== undefined && SignatureNonce !== undefined && Timestamp !== undefined);
-    testMatch.same(first, {
-      Action: 'SendMessageToGlobe',
-      Version: '2018-05-01',
-      Format: 'JSON',
-      AccessKeyId: KEYS.accessKeyId,
-      SignatureMethod: 'HMAC-SHA1',
-      SignatureVersion: '1.0',
+    testMatch.same(forms[0], {
       To: '12025550142',
       // A number without its +.
       From: '12025550100',
@@ -291,15 +277,13 @@ describe('[3.2] errors', () => {
 });
 
 describe('[3.3] package', () => {
-  test('[3.3.1] the config, the addresses and the signature', () => {
+  test('[3.3.1] the config and the addresses', () => {
     assert.equal(SMS_ALIBABA_CONFIG, 'leyyo.sms.alibaba.SmsAlibabaConfig');
     assert.equal(SMS_ALIBABA_BASE_URL, 'https://dysmsapi.aliyuncs.com/');
     assert.equal(SMS_ALIBABA_SINGAPORE_BASE_URL, 'https://dysmsapi.ap-southeast-1.aliyuncs.com/');
     assert.equal(SMS_ALIBABA_JAKARTA_BASE_URL, 'https://dysmsapi.ap-southeast-5.aliyuncs.com/');
     assert.equal(SMS_ALIBABA_FRANKFURT_BASE_URL, 'https://dysmsapi.eu-central-1.aliyuncs.com/');
     assert.equal(typeof SmsAlibabaConfig, 'function');
-    // RFC 3986: a space is %20, `*` and `'` are encoded.
-    assert.equal(rpcSignature.encode("a b*'~"), 'a%20b%2A%27~');
   });
 
   test('[3.3.2] the config reads SMS_ALIBABA_*', () => {

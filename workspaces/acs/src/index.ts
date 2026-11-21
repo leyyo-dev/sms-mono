@@ -10,4 +10,4 @@ export {
   SmsAcsConfig,
   type SmsAcsOptions,
 } from './config/acs.config.ts';
-export { SmsAcs, SmsAcsSetup, type SmsAcsNative } from './acs.ts';
+export { SmsAcs, SmsAcsSetup } from './acs.ts';

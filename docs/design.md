@@ -18,9 +18,10 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 | `workspaces/clicksend`    | `@leyyo/sms-clicksend`    | `SmsClicksend`    | `HttpClient` (no SDK)                      | built |
 | `workspaces/infobip`      | `@leyyo/sms-infobip`      | `SmsInfobip`      | `HttpClient` (no SDK)                      | built |
 | `workspaces/aws`          | `@leyyo/sms-aws`          | `SmsAws`          | `@aws-sdk/client-pinpoint-sms-voice-v2`    | built |
-| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`          | `@azure/core-rest-pipeline` (no SMS SDK)   | built |
-| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`      | `HttpClient` (no SDK)                      | built |
-| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`      | `tencentcloud-sdk-nodejs-sms`              | built |
+| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`          | `HttpClient`, `azureHmacSigner`            | built |
+| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`      | `HttpClient`, `alibabaCloudSigner`         | built |
+| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`      | `HttpClient`, `tencentCloudSigner`         | built |
+| `workspaces/huawei`       | `@leyyo/sms-huawei`       | `SmsHuawei`       | `HttpClient`, `huaweiWsseSigner`           | built |
 | `workspaces/netgsm`       | `@leyyo/sms-netgsm`       | `SmsNetgsm`       | `HttpClient`                               | built |
 | `workspaces/iletimerkezi` | `@leyyo/sms-iletimerkezi` | `SmsIletimerkezi` | `HttpClient`                               | built |
 | `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`      | `HttpClient`                               | built |
@@ -92,23 +93,23 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 9. **No retries** (2026-11-21): a send that failed may have been delivered and costs money twice;
    no driver retries, and the SDKs run one attempt. ACS gets repeatability ids per recipient,
    which only guard a resend lower in the stack.
-10. **`HttpClient` first, the vendor's layer only for a signature in `Authorization`** (2026-11-21),
-    as decision 15 of leyyo/email-mono: `HttpClient` writes `Authorization` only as `Bearer`
-    (`tokenProvider`) or `Basic` (`basicAuth`). Twilio, Vonage, Plivo, ClickSend and Infobip use
-    Basic; Telnyx and Sinch a bearer token; Netgsm a bearer token from its own login; İletimerkezi,
-    Verimor, Mutlucell and Mobildev carry the credentials in the body; Alibaba's RPC signature is a
-    parameter. AWS (SigV4) takes its SDK, Tencent (TC3) its SDK, ACS (HMAC of the access key) the
-    pipeline of the Azure SDK, without `@azure/communication-sms` (its default pipeline retries
-    three times).
+10. **`HttpClient` first** (2026-11-21, changed 2026-11-22), as decision 15 of leyyo/email-mono:
+    Twilio, Vonage, Plivo, ClickSend and Infobip use Basic; Telnyx and Sinch a bearer token; Netgsm
+    a bearer token from its own login; İletimerkezi, Verimor, Mutlucell and Mobildev carry the
+    credentials in the body. The schemes that sign the request go through the `signer` of
+    `HttpClient` (`@leyyo/http` 2.0.23) and `@leyyo/http-signers` 0.1.0: Tencent (TC3-HMAC-SHA256),
+    ACS (HMAC-SHA256 of the access key; Entra ID stays a bearer token through `tokenProvider`),
+    Alibaba (ACS3-HMAC-SHA256) and Huawei (X-WSSE). Only AWS keeps its SDK (SigV4, with the
+    credential chain of the SDK). The drivers that dropped an SDK lost its native client, so their
+    native client is `HttpClient` (Alibaba: one per action, as ACS3 signs the action in a header).
 11. **The Authorization finding for SMS** (2026-11-21): Infobip's API key goes only as
     `Authorization: App <key>`, so the driver uses Basic (username and password; OAuth needs
     `client_secret_post`, which `oidcClientCredentials` lacks); Bird's legacy MessageBird API takes
     only `AccessKey <key>` (its new platform takes `Bearer`); Huawei Cloud MSGSMS takes only WSSE
     or AK/SK signatures in `Authorization` and its Node SDK has no send operation; Alibaba's
     HMAC-SHA1 RPC signature (V2) is marked discontinued and its successor (V3) signs in
-    `Authorization`. A request signer of `HttpClient` (a hook that gets the method, the URL, the
-    headers and the body and returns headers, `Authorization` included) would serve all of them;
-    that is a change of leyyo/http-mono (`docs/todo.md`).
+    `Authorization`. The request signer of `HttpClient` (decision 10) now serves Huawei, Alibaba V3,
+    Tencent and ACS; Infobip's API key and Bird's legacy API are not moved yet.
 12. **No call at connect without a free one** (2026-11-21, decision 11 of email-mono): only
     İletimerkezi (`get-balance`), Mutlucell and Mobildev (their credit queries) have a free call
     every sending account may make, so only they ping the provider; ACS with Entra ID takes its
@@ -117,6 +118,33 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 13. **Delivery reports and OTP are not in the base** (2026-11-21): every provider posts its own
     report shape and signs it its own way, and the verification APIs (Twilio Verify, Vonage
     Verify) keep the code at the provider; both are `docs/todo.md` items, not half-built here.
+14. **Every signature checked against the vendor's own code** (2026-11-22): before a driver left
+    its SDK, the signer of `@leyyo/http-signers` was run next to the SDK's own signing code on the
+    same request, key and time, and gave the identical header: Tencent `Sign.sign3` of
+    `tencentcloud-sdk-nodejs-common` 4.1.220, ACS `createCommunicationAccessKeyCredentialPolicy` of
+    `@azure/communication-common` 2.5.0, Alibaba `getAuthorization` of `@alicloud/openapi-util`
+    0.3.3 (what `@alicloud/openapi-client` calls for V3, with a form body). Each driver keeps that
+    vector as a test (`tc3-vector`, `hmac-vector`, `acs3-vector`), so a change of the signer that
+    breaks the provider fails here. Alibaba's ACS3 takes the parameters of an RPC API in a form
+    body (`x-acs-content-sha256` the SHA-256 of the body, `content-type` signed), as Alibaba's V3
+    page says and the SDK does for `formData`; the form keeps a `SendSms` to 1,000 numbers out of
+    the URL. `RegionId` is gone with the RPC signature: the address names the region.
+15. **Huawei's PasswordDigest is the base64 of the raw SHA-256** (2026-11-22): `PasswordDigest` =
+    Base64(SHA-256(Nonce + Created + App Secret)), `Created` in UTC (`YYYY-MM-DDTHH:MM:SSZ`), the
+    nonce a UUID without dashes. Huawei's own samples disagree: the Java
+    (<https://support.huaweicloud.com/intl/en-us/devg-msgsms/sms_04_0002.html>), Node.js
+    (`sms_04_0008`) and Go (`sms_04_0012`) samples encode the raw digest, the Python (`sms_04_0004`),
+    PHP (`sms_04_0003`) and C# (`sms_04_0005`) samples the hex text of it, and the example header of
+    the X-WSSE reference (`api-msgsms/sms_05_0046`) decodes to hex text; the reference's formula
+    itself does not say which. The driver follows `huaweiWsseSigner`, which follows the Java,
+    Node.js and Go samples; both forms come from Huawei, so neither is ruled out by the documents.
+    Not checked on an account yet: the live test answers `E000105` (invalid digest) if Huawei
+    wants the hex form, and then `huaweiWsseSigner` of leyyo/http-mono needs that form as an option
+    (`docs/todo.md`). Read 2026-11-22.
+16. **Huawei's channel number is an option, not `from`** (2026-11-22): `from` of `batchSendSms` is
+    the channel number of the signature (`csms12345678`, `isms...`), which is no sender kind of the
+    base (decision 4: an alphanumeric id has at most 11 characters). So it is `channel` of the
+    connection, and a message with a `from` is refused.
 
 ## Drivers
 
@@ -144,6 +172,9 @@ documents it relied on and its live test. In short:
 - **Alibaba Cloud**: a template through `SendSms` (2017-05-25, up to 1,000 numbers, `BizId`), a text
   through `SendMessageToGlobe` (2018-05-01, outside the Chinese mainland, one number per call).
 - **Tencent Cloud**: `SendSms` (2021-01-11), templates only, up to 200 numbers, `Fee` as the parts.
+- **Huawei Cloud MSGSMS**: `POST /sms/batchSendSms/v1`, a form, X-WSSE of the App Key and App
+  Secret, templates only, up to 500 numbers, the channel number as the sender, a status per
+  number; the reference goes as `extend`.
 - **Netgsm**: its API v3 (`ext-api.netgsm.com.tr/sms/v3/send`) with a token of `/auth/v3/token`,
   kept until 5 minutes before it expires, one login for concurrent sends; not
   `oidcClientCredentials`, since the login is no OAuth grant.

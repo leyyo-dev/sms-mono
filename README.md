@@ -27,9 +27,10 @@ Workspaces (each versions on its own):
 | `workspaces/clicksend`    | `@leyyo/sms-clicksend`    | `SmsClicksend`: ClickSend's REST API v3 through `HttpClient`, no SDK                                                                                 |
 | `workspaces/infobip`      | `@leyyo/sms-infobip`      | `SmsInfobip`: Infobip's `sms/3/messages` with Basic authentication, through `HttpClient`, no SDK                                                     |
 | `workspaces/aws`          | `@leyyo/sms-aws`          | `SmsAws`: AWS End User Messaging SMS `SendTextMessage` through `@aws-sdk/client-pinpoint-sms-voice-v2` (SigV4)                                       |
-| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`: Azure Communication Services SMS, the access key or an Entra ID token, over the Azure SDK's HTTP pipeline                                  |
-| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`: Alibaba Cloud SMS, `SendSms` (templates) and `SendMessageToGlobe` (texts), the RPC signature, through `HttpClient`                     |
-| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`: Tencent Cloud SMS `SendSms` (templates) through `tencentcloud-sdk-nodejs-sms` (TC3 signing)                                            |
+| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`: Azure Communication Services SMS, the access key (HMAC by `@leyyo/http-signers`) or an Entra ID token, through `HttpClient`                |
+| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`: Alibaba Cloud SMS, `SendSms` (templates) and `SendMessageToGlobe` (texts), ACS3 by `@leyyo/http-signers`, through `HttpClient`         |
+| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`: Tencent Cloud SMS `SendSms` (templates), TC3 by `@leyyo/http-signers`, through `HttpClient`                                            |
+| `workspaces/huawei`       | `@leyyo/sms-huawei`       | `SmsHuawei`: Huawei Cloud Message & SMS `batchSendSms` (templates), X-WSSE by `@leyyo/http-signers`, through `HttpClient`                            |
 | `workspaces/netgsm`       | `@leyyo/sms-netgsm`       | `SmsNetgsm`: Netgsm's SMS API v3 with its token login, through `HttpClient`                                                                          |
 | `workspaces/iletimerkezi` | `@leyyo/sms-iletimerkezi` | `SmsIletimerkezi`: İletimerkezi's `send-sms` through `HttpClient`                                                                                    |
 | `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`: Verimor's `v2/send.json` through `HttpClient`                                                                                          |
@@ -37,7 +38,7 @@ Workspaces (each versions on its own):
 | `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`: Mobildev's XML API through `HttpClient`, one number per call                                                                          |
 
 The decisions of the base and of each driver are in `docs/design.md`; the providers without a driver
-(Huawei Cloud, Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md`.
+(Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md`.
 
 ## Commands
 

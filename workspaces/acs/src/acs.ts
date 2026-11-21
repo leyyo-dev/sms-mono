@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { DeveloperError, type HookSet } from '@leyyo/core';
+import { BaseError, DeveloperError, type HookSet } from '@leyyo/core';
 import {
   SMS_CALL_TIMEOUT_MS,
   SmsAuthenticationError,
@@ -18,21 +18,17 @@ import {
   type SmsSettings,
   type WireSms,
 } from '@leyyo/sms';
-import { OidcAnswerError, oidcClientCredentials, OidcTokenRefusedError } from '@leyyo/http';
 import {
-  createCommunicationAccessKeyCredentialPolicy,
-  parseConnectionString,
-} from '@azure/communication-common';
-import {
-  createDefaultHttpClient,
-  createEmptyPipeline,
-  createHttpHeaders,
-  createPipelineRequest,
-  type HttpClient,
-  type Pipeline,
-  type PipelinePolicy,
-  type PipelineResponse,
-} from '@azure/core-rest-pipeline';
+  HttpClient,
+  HttpClientCanceledError,
+  HttpClientNetworkError,
+  HttpClientTimeoutError,
+  OidcAnswerError,
+  oidcClientCredentials,
+  OidcTokenRefusedError,
+  type HttpClientConfig,
+} from '@leyyo/http';
+import { azureHmacSigner, parseAzureConnectionString } from '@leyyo/http-signers';
 import {
   SMS_ACS_API_VERSION,
   SMS_ACS_LOGIN_URL,
@@ -42,19 +38,6 @@ import {
   SmsAcsConfig,
   type SmsAcsOptions,
 } from './config/acs.config.ts';
-
-/**
- * The native client: the HTTP pipeline of the Azure SDK with the driver's one policy (the access
- * key's signature, or the Entra ID token), its HTTP client and the endpoint of the resource.
- */
-export interface SmsAcsNative {
-  /** The pipeline: no retries, no logs; only the authentication of the resource. */
-  readonly pipeline: Pipeline;
-  /** The HTTP client the pipeline sends through. */
-  readonly client: HttpClient;
-  /** The endpoint of the resource, without a trailing `/`. */
-  readonly endpoint: string;
-}
 
 /** The setup of `SmsAcs`: `.configure(...)`, `.attach()`. */
 export class SmsAcsSetup extends SmsSetup<SmsAcs, SmsAcsOptions> {}
@@ -88,11 +71,11 @@ const CODES: Readonly<Record<string, SmsErrorClass>> = {
 };
 
 /**
- * Azure Communication Services SMS over `POST {endpoint}/sms` of its REST API, sent through the
- * HTTP pipeline of the Azure SDK (`@azure/core-rest-pipeline`): the access key signs every request
- * with HMAC-SHA256 in the `Authorization` header (the policy of `@azure/communication-common`),
- * which `HttpClient` of `@leyyo/http` does not let a caller write (`docs/design.md`); with Entra
- * ID, the token of `oidcClientCredentials` of `@leyyo/http` goes in the same header.
+ * Azure Communication Services SMS over `POST {endpoint}/sms` of its REST API, through `HttpClient`
+ * of `@leyyo/http`, without the Azure SDK: the access key signs every request with HMAC-SHA256 in
+ * the `Authorization` header (`azureHmacSigner` of `@leyyo/http-signers`); with Entra ID, the token
+ * of `oidcClientCredentials` of `@leyyo/http` goes in the same header as a bearer token. The
+ * application attaches an http-client provider (`@leyyo/http-fetch`).
  * `SmsAcs.configure(SMS_ACS_CONFIG)` reads `SMS_ACS_*`, `.configure({ connectionString, from })`
  * or `.configure({ endpoint, tenantId, clientId, clientSecret, from })` takes the options.
  *
@@ -100,13 +83,11 @@ const CODES: Readonly<Record<string, SmsErrorClass>> = {
  * number ACS refuses is a refused result. The reference (else the first tag) goes as `tag`;
  * templates, scheduling and a validity are refused (the API has none).
  */
-export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
+export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   /** The Entra ID token provider; `undefined` with the access key. */
   private _token: (() => Promise<string>) | undefined;
   /** The version of the SMS API of the requests. */
   private _apiVersion = SMS_ACS_API_VERSION;
-  /** The limit of the HTTP client per request; `0` for none. */
-  private _callMs = SMS_CALL_TIMEOUT_MS;
 
   /** The setup of an ACS SMS connection; `main` without a name. */
   static create(name?: string): SmsAcsSetup {
@@ -126,67 +107,65 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
   }
 
   /**
-   * Creates the pipeline with the access key's signature, or with the Entra ID token, taking the
+   * Creates the client with the access key's signature, or with the Entra ID token, taking the
    * first token within the connect limit (a wrong tenant, client or secret stops the start).
-   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`, `leyyo.sms.acs.invalid-tenant`.
+   * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`, `leyyo.sms.acs.invalid-tenant`,
+   * `leyyo.sms.acs.insecure-endpoint`, `leyyo.http.signers.invalid-connection-string`.
    */
-  protected async open(): Promise<SmsAcsNative> {
+  protected async open(): Promise<HttpClient> {
     const options = this.resolved();
     this._apiVersion = options.apiVersion ?? SMS_ACS_API_VERSION;
-    this._callMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
-    const pipeline = createEmptyPipeline();
-    let endpoint: string;
+    const timeoutMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    let auth: Pick<HttpClientConfig, 'baseUrl' | 'signer' | 'tokenProvider'>;
     if (options.connectionString !== undefined) {
-      const parsed = parseConnectionString(options.connectionString);
-      endpoint = parsed.endpoint;
-      pipeline.addPolicy(createCommunicationAccessKeyCredentialPolicy(parsed.credential));
+      const { endpoint, accessKey } = parseAzureConnectionString(options.connectionString);
+      this._checkEndpoint(endpoint);
+      auth = { baseUrl: endpoint, signer: azureHmacSigner({ accessKey }) };
     } else {
-      endpoint = this._entraEndpointOf(options);
+      const endpoint = this._entraEndpointOf(options);
+      this._checkEndpoint(endpoint);
       const token = this._tokenOf(options);
-      pipeline.addPolicy(this._bearerPolicy(token));
       await this._limited(token(), options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
       this._token = token;
+      auth = { baseUrl: endpoint, tokenProvider: token };
     }
-    return { pipeline, client: createDefaultHttpClient(), endpoint: endpoint.replace(/\/+$/, '') };
+    return new HttpClient({
+      name: 'acs',
+      ...auth,
+      baseUrl: (auth.baseUrl ?? '').replace(/\/+$/, ''),
+      // A third party: no correlation id, no baggage.
+      shouldSendCorrelationId: false,
+      shouldPropagate: false,
+      // 0 leaves the time to the client's provider.
+      ...(timeoutMs === 0 ? {} : { timeoutMs }),
+    });
   }
 
   protected disconnect(): Promise<void> {
-    // The HTTP client of the Azure SDK keeps its agents per process; the next open takes a new token.
+    // The client holds no connection of its own; the next open takes a new token.
     this._token = undefined;
     return Promise.resolve();
   }
 
-  protected override async pingServer(_native: SmsAcsNative, signal: AbortSignal): Promise<void> {
+  protected override async pingServer(_native: HttpClient, signal: AbortSignal): Promise<void> {
     signal.throwIfAborted();
     // With Entra ID, the kept token or a new one; ACS has no free call every sender may make.
     await this._token?.();
   }
 
   protected async deliver(
-    native: SmsAcsNative,
+    native: HttpClient,
     wire: WireSms,
     signal: AbortSignal,
   ): Promise<SmsDelivery> {
     this._check(wire);
-    const request = createPipelineRequest({
-      url: `${native.endpoint}/sms?api-version=${encodeURIComponent(this._apiVersion)}`,
-      method: 'POST',
-      headers: createHttpHeaders({
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      }),
-      body: JSON.stringify(this._bodyOf(wire)),
-      abortSignal: signal,
-      // 0: no limit of the HTTP client; the call's own limit is the base's.
-      timeout: this._callMs,
-      // Plain HTTP only to this machine (a test server); the credentials never cross a network so.
-      allowInsecureConnection: this._isLoopback(native.endpoint),
+    const { status, body } = await native.post('/sms', this._bodyOf(wire), {
+      query: { 'api-version': this._apiVersion },
+      headers: { Accept: 'application/json' },
+      signal,
+      retry: false,
     });
-    const response = await native.pipeline.sendRequest(native.client, request);
-    if (response.status >= 300) {
-      throw this._errorOf(response);
-    }
-    return { results: this._resultsOf(wire, response) };
+    return { results: this._resultsOf(wire, status, body) };
   }
 
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
@@ -197,17 +176,29 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
     if (e instanceof OidcAnswerError) {
       return SmsProviderError;
     }
-    if (typeof e !== 'object' || e === null) {
-      return undefined;
-    }
-    // The signal of the send, or the limit of the HTTP client.
-    if ('name' in e && (e.name === 'AbortError' || e.name === 'TimeoutError')) {
+    // The signal of the send ran out, or the client's own limit.
+    if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
       return SmsTimeoutError;
     }
-    if ('code' in e && (this.isNetworkCode(e.code) || e.code === 'REQUEST_SEND_ERROR')) {
+    if (e instanceof HttpClientNetworkError) {
       return SmsUnavailableError;
     }
-    return undefined;
+    if (!(e instanceof BaseError)) {
+      return undefined;
+    }
+    // An error status: ACS's code, a validation answer about the recipients, then the status.
+    const status = e.params['status'];
+    if (typeof status !== 'number') {
+      return undefined;
+    }
+    const body = e.sensitive['body'];
+    const byCode = CODES[this._codeOf(body) ?? ''];
+    if (byCode !== undefined) {
+      return byCode;
+    }
+    return status === 400 && this._isRecipientInvalid(body)
+      ? SmsInvalidNumberError
+      : this.classOfStatus(status);
   }
 
   /**
@@ -271,10 +262,10 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
    * @throws {SmsProviderError} for an answer without a result for every recipient, or a
    * successful one without an id; the class of the first status when ACS refused every recipient.
    */
-  private _resultsOf(wire: WireSms, response: PipelineResponse): SmsRecipientResult[] {
-    const byNumber = this._itemsOf(response);
+  private _resultsOf(wire: WireSms, status: number, body: unknown): SmsRecipientResult[] {
+    const byNumber = this._itemsOf(body);
     const fail = (): never => {
-      throw new SmsProviderError({ connection: this.name, op: 'send', status: response.status });
+      throw new SmsProviderError({ connection: this.name, op: 'send', status });
     };
     const results = wire.to.map((to): SmsRecipientResult => {
       const item = byNumber.get(to.replace(/^\+/, '')) ?? fail();
@@ -284,23 +275,27 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
           ? { to, isAccepted: true, messageId: id }
           : fail();
       }
-      const status = typeof item.httpStatusCode === 'number' ? item.httpStatusCode : undefined;
+      const itemStatus = typeof item.httpStatusCode === 'number' ? item.httpStatusCode : undefined;
       const message = typeof item.errorMessage === 'string' ? item.errorMessage : undefined;
-      return { to, isAccepted: false, reason: message ?? String(status ?? 'refused') };
+      return { to, isAccepted: false, reason: message ?? String(itemStatus ?? 'refused') };
     });
     if (results.every((r) => !r.isAccepted)) {
       const first = byNumber.get(wire.to[0]?.replace(/^\+/, '') ?? '');
-      const status = typeof first?.httpStatusCode === 'number' ? first.httpStatusCode : 400;
+      const firstStatus = typeof first?.httpStatusCode === 'number' ? first.httpStatusCode : 400;
       // A refusal of one recipient is about its number; anything else by its status.
-      const cls = status === 400 ? SmsInvalidNumberError : this.classOfStatus(status);
-      throw new cls({ connection: this.name, op: 'send', status, reason: results[0]?.reason });
+      const cls = firstStatus === 400 ? SmsInvalidNumberError : this.classOfStatus(firstStatus);
+      throw new cls({
+        connection: this.name,
+        op: 'send',
+        status: firstStatus,
+        reason: results[0]?.reason,
+      });
     }
     return results;
   }
 
   /** The results of `value` of an answer by their number, without `+`. */
-  private _itemsOf(response: PipelineResponse): Map<string, AcsItem> {
-    const body = this._jsonOf(response);
+  private _itemsOf(body: unknown): Map<string, AcsItem> {
     const value: readonly unknown[] =
       typeof body === 'object' && body !== null && 'value' in body && Array.isArray(body.value)
         ? body.value
@@ -373,17 +368,6 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
     };
   }
 
-  /** The policy that writes the Entra ID token as `Authorization: Bearer ...`. */
-  private _bearerPolicy(token: () => Promise<string>): PipelinePolicy {
-    return {
-      name: 'leyyoSmsAcsBearer',
-      sendRequest: async (request, next) => {
-        request.headers.set('Authorization', `Bearer ${await token()}`);
-        return next(request);
-      },
-    };
-  }
-
   /**
    * Runs the first token request within `limitMs` (`0` for no limit).
    * @throws {SmsTimeoutError} when it takes longer.
@@ -409,23 +393,24 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
   }
 
   /**
-   * The error of an answer with an error status: by ACS's code, a validation error of the
-   * recipients as an invalid number, then by the status.
+   * Refuses an `http:` endpoint that is not this machine: the signature and the token never cross
+   * a network in plain text (the Azure SDK refuses it too; a test server on this machine may).
+   * @throws {DeveloperError} `leyyo.sms.acs.insecure-endpoint`.
    */
-  private _errorOf(response: PipelineResponse): Error {
-    const body = this._jsonOf(response);
-    const code = this._codeOf(body) ?? response.headers.get('x-ms-error-code');
-    const cls =
-      CODES[code ?? ''] ??
-      (response.status === 400 && this._isRecipientInvalid(body)
-        ? SmsInvalidNumberError
-        : this.classOfStatus(response.status));
-    return new cls({
-      connection: this.name,
-      op: 'send',
-      status: response.status,
-      ...(code === undefined ? {} : { errorCode: code }),
-    });
+  private _checkEndpoint(endpoint: string): void {
+    const { protocol, hostname } = new URL(endpoint);
+    if (protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) {
+      return;
+    }
+    throw new DeveloperError(
+      'leyyo.sms.acs.insecure-endpoint',
+      'The endpoint of an ACS SMS connection is https, but on this machine',
+      {
+        connection: this.name,
+        hint: 'The access key signs every request and Entra ID gives a bearer token; over plain http both could be read on the way.',
+        fix: 'Give the https endpoint of the resource: https://<resource>.communication.azure.com.',
+      },
+    );
   }
 
   /** `error.code` of an error answer. */
@@ -455,22 +440,5 @@ export class SmsAcs extends SmsBase<SmsAcsNative, SmsAcsOptions> {
       errors !== null &&
       Object.keys(errors).some((k) => RECIPIENT_FIELD.test(k))
     );
-  }
-
-  /** The body of an answer as JSON; `undefined` when it is none. */
-  private _jsonOf(response: PipelineResponse): unknown {
-    try {
-      return response.bodyAsText === undefined || response.bodyAsText === null
-        ? undefined
-        : (JSON.parse(response.bodyAsText) as unknown);
-    } catch {
-      return undefined;
-    }
-  }
-
-  /** Whether an `http:` endpoint is this machine. */
-  private _isLoopback(endpoint: string): boolean {
-    const { protocol, hostname } = new URL(endpoint);
-    return protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(hostname);
   }
 }

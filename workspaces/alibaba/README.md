@@ -34,8 +34,9 @@
 The [Alibaba Cloud SMS](https://www.alibabacloud.com/product/sms) driver of the Leyyo SMS senders:
 `SendSms` (API 2017-05-25) for templates and `SendMessageToGlobe` (API 2018-05-01) for texts, over
 the RPC API of Dysmsapi through `HttpClient` of `@leyyo/http`, without Alibaba's SDK. The
-parameters go in a form body, signed with the RPC signature (HMAC-SHA1 of the AccessKey secret) in
-the `Signature` parameter, so no `Authorization` header is needed. It extends `SmsBase` of
+parameters go in a form body; every request is signed with ACS3-HMAC-SHA256, the signature V3 of
+Alibaba Cloud OpenAPI, in the `Authorization` header (`alibabaCloudSigner` of
+`@leyyo/http-signers`). It extends `SmsBase` of
 `@leyyo/sms`, so it has the same `send`, setup, health check, metrics and errors as every SMS
 driver. The application attaches an http-client provider (`@leyyo/http-fetch`,
 `@leyyo/http-axios`).
@@ -53,14 +54,13 @@ SmsAlibaba.configure(SMS_ALIBABA_CONFIG); // `main`, SMS_ALIBABA_*
 | `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                       |
 | `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                         |
 | `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account           |
-| `regionId`        | `REGION_ID`          | none                             | `RegionId` of every request (`ap-southeast-1`)                       |
 | `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)   |
 | `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                               |
 | `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                           |
 | `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without |
 | `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                      |
 
-`accessKeyId`, `accessKeySecret`, `baseUrl`, `regionId` and `signName` are sealed. The package
+`accessKeyId`, `accessKeySecret`, `baseUrl` and `signName` are sealed. The package
 exports the addresses of the regions: `SMS_ALIBABA_BASE_URL` (`dysmsapi.aliyuncs.com`, the Chinese
 mainland), `SMS_ALIBABA_SINGAPORE_BASE_URL` (`dysmsapi.ap-southeast-1.aliyuncs.com`, the one of
 international accounts, reachable from everywhere), `SMS_ALIBABA_JAKARTA_BASE_URL`
@@ -126,17 +126,18 @@ or 15 digits; `Message`, `Type`, `TaskId`, `ValidityPeriod` in seconds; `Respons
 `MessageId`, `Segments`), [the endpoints](https://help.aliyun.com/en/sms/developer-reference/api-dysmsapi-2018-05-01-endpoint),
 [the API error codes](https://help.aliyun.com/en/sms/developer-reference/api-error-codes),
 [the international error codes](https://help.aliyun.com/en/sms/developer-reference/error-codes)
-and [the RPC signature](https://www.alibabacloud.com/help/en/sdk/product-overview/rpc-mechanism),
-read 2026-11-21. Alibaba Cloud marks that signature (HMAC-SHA1, `SignatureVersion` 1.0)
-discontinued in favour of its V3 signature, which goes in the `Authorization` header
-(`docs/todo.md`). The maximum length of `OutId` and the range of `ValidityPeriod` are not
+and [the V3 signature](https://www.alibabacloud.com/help/en/sdk/product-overview/v3-request-structure-and-signature)
+(the parameters of an RPC API in a form body, its SHA-256 as `x-acs-content-sha256`), read
+2026-11-21 and 2026-11-22. The maximum length of `OutId` and the range of `ValidityPeriod` are not
 documented; the driver sends them as they are.
 
 ## Tests
 
 `smsSuite` and the driver's own checks run against a fake of the API on a local HTTP server
 (`vitestKit.useHttpServer` of `@leyyo/test`) through `@leyyo/http-fetch`; the fake computes the
-signature again on its own. No test reaches the network.
+signature again on its own. No test reaches the network. `test/acs3-vector.test.ts` keeps the
+`Authorization` that Alibaba's own SDK code (`getAuthorization` of `@alicloud/openapi-util` 0.3.3)
+gave for a `SendSms` with a form body; `alibabaCloudSigner` must give the same.
 
 `test/live.test.ts` sends real SMS when these are set, and is skipped otherwise; it prints no
 value:

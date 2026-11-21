@@ -1,6 +1,6 @@
 import { SmsAcs } from '@leyyo/sms-acs';
 import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
-import { useFakeApi, type FakeAnswer } from './fake-api.ts';
+import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { acsErrorOf, answerOf, connectionStringOf, itemOf, sentOf } from './acs-api.ts';
 
 /** ACS's answer for each failure the suite asks for (the suite sends to one recipient). */
@@ -18,6 +18,7 @@ const api = useFakeApi((request) => sentOf(request, api.delivered));
 
 // The behaviour of every driver, against a fake of the SMS API of ACS (access key).
 smsSuite(1, async () => {
+  attachFetch();
   const sms = SmsAcs.create('suite')
     .configure({
       connectionString: connectionStringOf(api.url()),

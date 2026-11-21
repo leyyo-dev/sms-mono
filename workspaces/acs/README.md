@@ -14,6 +14,7 @@
 🟩 sms
 🟩 azure
 🟩 acs
+🟩 http
 
 🟦 typescript
 
@@ -23,11 +24,11 @@
 # @leyyo/sms-acs
 
 The [Azure Communication Services](https://learn.microsoft.com/azure/communication-services/concepts/sms/concepts)
-SMS driver of the Leyyo SMS senders: `POST {endpoint}/sms` of its REST API, sent through the HTTP
-pipeline of the Azure SDK (`@azure/core-rest-pipeline`) without `@azure/communication-sms`. The
-access key signs every request with HMAC-SHA256 in the `Authorization` header (the policy of
-`@azure/communication-common`), which `HttpClient` of `@leyyo/http` does not let a caller write
-(`docs/design.md`). It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health
+SMS driver of the Leyyo SMS senders: `POST {endpoint}/sms` of its REST API through `HttpClient` of
+`@leyyo/http`, without the Azure SDK. The access key signs every request with HMAC-SHA256 in the
+`Authorization` header (`azureHmacSigner` of `@leyyo/http-signers`); an Entra ID token goes as a
+bearer token. The application attaches an http-client provider (`@leyyo/http-fetch`,
+`@leyyo/http-axios`). It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health
 check, metrics and errors as every SMS driver.
 
 ```ts
@@ -61,20 +62,20 @@ The credentials, `endpoint`, `loginUrl` and `apiVersion` are sealed. Either `con
 
 ## How it sends
 
-- **Authentication**: with the connection string, the policy of `@azure/communication-common`
+- **Authentication**: with the connection string, `azureHmacSigner` of `@leyyo/http-signers`
   signs every request (`x-ms-date`, `x-ms-content-sha256`,
   `Authorization: HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=...`).
   With Entra ID, `oidcClientCredentials` of `@leyyo/http` takes the token (scope
-  `https://communication.azure.com/.default`, kept until a minute before it expires) and a policy
-  writes it as a bearer token.
-- **The pipeline** has only that policy: no retries (`docs/design.md`), no logging, no telemetry.
-  The send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` is allowed only to
-  this machine (`localhost`, `127.0.0.1`: a test server).
+  `https://communication.azure.com/.default`, kept until a minute before it expires) and the
+  client sends it as a bearer token (`tokenProvider`).
+- **The client** sends no correlation id and no baggage and never retries (`docs/design.md`);
+  the send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` is refused but to
+  this machine (`localhost`, `127.0.0.1`: a test server), as the Azure SDK refuses it:
+  `leyyo.sms.acs.insecure-endpoint`.
 - **Why not `@azure/communication-sms`**: its `SmsClient` runs on the default pipeline of the Azure
   SDK's `core-client`, which retries failed requests (three times by default) and adds logging and
-  telemetry; a retried send may reach the recipient twice. It makes no poller: `send` answers the
-  results at once, as this driver does. The request is small, so the driver writes it itself, like
-  `@leyyo/email-acs`.
+  telemetry; a retried send may reach the recipient twice. The request is small, so the driver
+  writes it itself, like `@leyyo/email-acs`.
 - **Connect**: with the key, no call; with Entra ID, the first token within `connectTimeoutMs` (a
   wrong tenant, client or secret stops the start). `ping` asks the token provider again with Entra
   ID, else only checks that the connection is open.
@@ -108,7 +109,7 @@ The credentials, `endpoint`, `loginUrl` and `apiVersion` are sealed. Either `con
 
 ## Errors
 
-A whole request ACS refuses: its `error.code` (or `x-ms-error-code`) first, a validation answer
+A whole request ACS refuses: its `error.code` first, a validation answer
 (`errors` by field) that names the recipients next, then the status (`classOfStatus` of the base):
 
 | ACS / Entra ID                                                                       | Error                    |
@@ -130,7 +131,8 @@ Relied on: [Sms - Send](https://learn.microsoft.com/rest/api/communication/sms/s
 `deliveryReportTimeoutInSeconds` 60 to 43,200, the repeatability fields, the `202` answer per
 recipient, the error answers), [the SMS overview](https://learn.microsoft.com/azure/communication-services/concepts/sms/concepts)
 (the sender types: numbers, short codes, alphanumeric sender ids), the code of
-`@azure/communication-common` (the HMAC policy) and of `@azure/communication-sms`
+`@azure/communication-common` 2.5.0 (the HMAC policy, whose signature `azureHmacSigner` matches)
+and of `@azure/communication-sms`
 (`generateSendMessageRequest`: a UUID and the time per recipient, `enableDeliveryReport` false by
 default), read 2026-11-21.
 
@@ -139,6 +141,8 @@ default), read 2026-11-21.
 `smsSuite` and the driver's own checks run against fakes of the SMS API and of Entra ID's token
 endpoint on local HTTP servers (`vitestKit.useHttpServer` of `@leyyo/test`); the fake checks the
 HMAC-SHA256 signature again apart from the driver's code. No test reaches the network.
+`test/hmac-vector.test.ts` keeps the headers that the Azure SDK's policy gave for a fixed request,
+key and time; `azureHmacSigner` must give the same.
 
 `test/live.test.ts` sends one real SMS through ACS when these are set, and is skipped otherwise;
 it prints no value:

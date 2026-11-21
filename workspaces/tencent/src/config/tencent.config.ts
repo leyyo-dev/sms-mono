@@ -13,8 +13,7 @@ export const SMS_TENCENT_INTL_ENDPOINT = 'https://sms.intl.tencentcloudapi.com';
 /**
  * The options of a Tencent Cloud SMS connection: an API key (SecretId and SecretKey) of a CAM user
  * allowed `sms:SendSms`, the region, the SMS application (`SmsSdkAppId`) and, for the Chinese
- * mainland, the approved signature. Opening makes no call; `connectTimeoutMs` is not used (the SDK
- * has one request limit, `callTimeoutMs`).
+ * mainland, the approved signature. Opening makes no call, so `connectTimeoutMs` is not used.
  */
 export interface SmsTencentOptions extends SmsOptions {
   /** The SecretId of the API key. */
@@ -44,7 +43,7 @@ export interface SmsTencentOptions extends SmsOptions {
 
 /**
  * The config of a Tencent Cloud SMS connection, `SMS_TENCENT_*`, read only when a connection uses
- * it (`.configure(SMS_TENCENT_CONFIG)`).
+ * it (`.configure(SMS_TENCENT_CONFIG)`). The driver uses no SDK.
  */
 @Config(SMS_TENCENT_CONFIG, { prefix: 'SMS_TENCENT', onDemand: true })
 export class SmsTencentConfig implements SmsTencentOptions {

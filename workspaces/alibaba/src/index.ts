@@ -10,4 +10,4 @@ export {
   type SmsAlibabaMessageType,
   type SmsAlibabaOptions,
 } from './config/alibaba.config.ts';
-export { SmsAlibaba, SmsAlibabaSetup } from './alibaba.ts';
+export { SmsAlibaba, SmsAlibabaSetup, type SmsAlibabaNative } from './alibaba.ts';

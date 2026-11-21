@@ -21,6 +21,7 @@
 🟩 leyyo
 🟩 sms
 🟩 tencent
+🟩 http
 
 🟦 typescript
 
@@ -30,10 +31,10 @@
 # @leyyo/sms-tencent
 
 The [Tencent Cloud SMS](https://www.tencentcloud.com/products/sms) driver of the Leyyo SMS
-senders: `SendSms` of its API 3.0 (2021-01-11) through the Tencent Cloud SDK
-(`tencentcloud-sdk-nodejs-sms`). The API is signed with TC3-HMAC-SHA256 in the `Authorization`
-header, which `HttpClient` of `@leyyo/http` does not let a caller write (`docs/design.md`), so the
-SDK sends it. It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health
+senders: `SendSms` of its API 3.0 (2021-01-11) through `HttpClient` of `@leyyo/http`, without the
+Tencent Cloud SDK. Every request is signed with TC3-HMAC-SHA256 in the `Authorization` header
+(`tencentCloudSigner` of `@leyyo/http-signers`). The application attaches an http-client provider
+(`@leyyo/http-fetch`, `@leyyo/http-axios`). It extends `SmsBase` of `@leyyo/sms`, so it has the same `send`, setup, health
 check, metrics and errors as every SMS driver.
 
 ```ts
@@ -58,7 +59,7 @@ await sms.send({
 | `extendCode`    | `EXTEND_CODE`     | none                              | `ExtendCode`, when Tencent opened it for the account                                      |
 | `endpoint`      | `ENDPOINT`        | `https://sms.tencentcloudapi.com` | the API; `SMS_TENCENT_INTL_ENDPOINT` for an international account                         |
 | `from`          | `FROM`            | none                              | the sender id (`SenderId`) of the messages abroad that give none                          |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the SDK's request limit; `0` for the SDK's own (60 s)                      |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the client's limit; `0` for the provider's own                             |
 
 `secretId`, `secretKey`, `region`, `smsSdkAppId`, `signName` and `endpoint` are sealed.
 `SMS_TENCENT_ENDPOINT` is the Chinese site's address (`sms.tencentcloudapi.com`),
@@ -94,7 +95,9 @@ await sms.send({
   (`segments`). Another `Code` refused it: a refused result with the code as `reason`. When every
   number is refused, the class of the first code is thrown (a daily limit is `SmsQuotaError`, an
   unapproved signature `SmsAuthenticationError`).
-- No retries (`docs/design.md`); the signal of the send aborts the SDK's request.
+- No retries (`docs/design.md`); the signal of the send aborts the request. Tencent answers 200
+  also for an error of the whole call (`Response.Error`); its code is read the same way under an
+  error status.
 
 ## Errors
 
@@ -108,7 +111,7 @@ before the first `.`), then the status (`classOfStatus` of the base):
 | `InvalidParameterValue.IncorrectPhoneNumber`, `LimitExceeded.AppCountryOrRegionInBlacklist` (a country the application may not send to)                                                                                                                                                       | `SmsInvalidNumberError`  |
 | `FailedOperation.*` (an opted-out number, sensitive words, a template that is not approved or does not match), `InvalidParameter*.*`, `MissingParameter.*`, `UnknownParameter.*`, `UnsupportedOperation.*`; another 4xx                                                                       | `SmsRejectedError`       |
 | `ResourceUnavailable.*`, `ResourceInsufficient.*`, `InternalError.SendAndRecvFail`; 502, 503; Tencent not reached                                                                                                                                                                             | `SmsUnavailableError`    |
-| `InternalError.Timeout`; 408, 504; the SDK's or the call's time limit                                                                                                                                                                                                                         | `SmsTimeoutError`        |
+| `InternalError.Timeout`; 408, 504; the client's or the call's time limit                                                                                                                                                                                                                      | `SmsTimeoutError`        |
 | `InternalError.*`, another code; another 5xx; a number without a status in the answer                                                                                                                                                                                                         | `SmsProviderError`       |
 
 Relied on: [SendSms](https://www.tencentcloud.com/document/api/382/40536) (international site:
@@ -126,7 +129,10 @@ codes), [SendSms on the Chinese site](https://cloud.tencent.com/document/api/382
 ## Tests
 
 `smsSuite` and the driver's own checks run against a fake of the API on a local HTTP server
-(`vitestKit.useHttpServer` of `@leyyo/test`); the SDK reaches it through `endpoint`. No test
+(`vitestKit.useHttpServer` of `@leyyo/test`) through `@leyyo/http-fetch` and `endpoint`; the fake
+computes the TC3 signature again on its own. `test/tc3-vector.test.ts` keeps the `Authorization`
+that the SDK's `Sign.sign3` (`tencentcloud-sdk-nodejs-common` 4.1.220) gave for a fixed request,
+key and time; `tencentCloudSigner` must give the same. No test
 reaches the network.
 
 `test/live.test.ts` sends one real SMS when these are set, and is skipped otherwise; it prints no

@@ -38,8 +38,6 @@ export interface SmsAlibabaOptions extends SmsOptions {
    * missing; the package exports Singapore's, Jakarta's and Frankfurt's.
    */
   readonly baseUrl?: string | undefined;
-  /** `RegionId` of every request (`ap-southeast-1`); none when missing (the address says it). */
-  readonly regionId?: string | undefined;
   /**
    * `SignName` of `SendSms`: the approved signature a template message goes out with. A message
    * with a template is refused without it.
@@ -63,8 +61,6 @@ export class SmsAlibabaConfig implements SmsAlibabaOptions {
   @Field('leyyo.core.PlainText') @Secret() @Sealed() accessKeySecret!: string;
   /** `SMS_ALIBABA_BASE_URL`: the address of the region's API; the Chinese mainland's when missing. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
-  /** `SMS_ALIBABA_REGION_ID`: `RegionId` of every request; none when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() regionId: string | undefined;
   /** `SMS_ALIBABA_SIGN_NAME`: the approved signature of the template messages. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() signName: string | undefined;
   /** `SMS_ALIBABA_SMS_UP_EXTEND_CODE`: the extension code for replies of template messages. */

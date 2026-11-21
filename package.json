@@ -34,6 +34,7 @@
     "workspaces/acs",
     "workspaces/alibaba",
     "workspaces/tencent",
+    "workspaces/huawei",
     "workspaces/netgsm",
     "workspaces/iletimerkezi",
     "workspaces/verimor",

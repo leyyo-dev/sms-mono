@@ -24,13 +24,23 @@ import {
   HttpClientNetworkError,
   HttpClientTimeoutError,
 } from '@leyyo/http';
-import { randomUUID } from 'node:crypto';
+import { alibabaCloudSigner } from '@leyyo/http-signers';
 import {
   SMS_ALIBABA_BASE_URL,
   SmsAlibabaConfig,
   type SmsAlibabaOptions,
 } from './config/alibaba.config.ts';
-import { rpcSignature } from './rpc-signature.ts';
+
+/**
+ * The native clients, one per action: the ACS3 signature names the action and its version in
+ * headers, so every action has a client signed for it.
+ */
+export interface SmsAlibabaNative {
+  /** `SendSms` (2017-05-25): templates. */
+  readonly sendSms: HttpClient;
+  /** `SendMessageToGlobe` (2018-05-01): texts. */
+  readonly globe: HttpClient;
+}
 
 /** The setup of `SmsAlibaba`: `.configure(...)`, `.attach()`. */
 export class SmsAlibabaSetup extends SmsSetup<SmsAlibaba, SmsAlibabaOptions> {}
@@ -131,8 +141,9 @@ const ISP = 'isp.';
 
 /**
  * Alibaba Cloud SMS over its RPC API, through `HttpClient` of `@leyyo/http`, without the SDK: the
- * parameters in a form body, signed with the RPC signature (HMAC-SHA1 of the AccessKey secret) in
- * the `Signature` parameter, so no `Authorization` header is needed.
+ * parameters in a form body, every request signed with ACS3-HMAC-SHA256 (the signature V3 of
+ * Alibaba Cloud OpenAPI) in the `Authorization` header by `alibabaCloudSigner` of
+ * `@leyyo/http-signers`.
  * `SmsAlibaba.configure(SMS_ALIBABA_CONFIG)` reads `SMS_ALIBABA_*`,
  * `.configure({ accessKeyId, accessKeySecret, signName })` takes the options. The application
  * attaches an http-client provider (`@leyyo/http-fetch`).
@@ -141,7 +152,7 @@ const ISP = 'isp.';
  * 1,000), with the connection's `signName`; a message with a `text` goes as `SendMessageToGlobe`
  * (2018-05-01), one recipient per call, never to the Chinese mainland. Opening makes no call.
  */
-export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
+export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
   /** The setup of an Alibaba Cloud SMS connection; `main` without a name. */
   static create(name?: string): SmsAlibabaSetup {
     return new SmsAlibabaSetup(
@@ -159,38 +170,32 @@ export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
     super('alibaba', name, settings, undefined, hooks);
   }
 
-  /** Creates the client; makes no call (a key allowed only to send may read nothing else). */
-  protected open(): Promise<HttpClient> {
-    const { baseUrl, callTimeoutMs } = this.resolved();
-    const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
-    return Promise.resolve(
-      new HttpClient({
-        name: 'alibaba',
-        baseUrl: baseUrl ?? SMS_ALIBABA_BASE_URL,
-        // A third party: no correlation id, no baggage; the signature is in the parameters.
-        shouldSendCorrelationId: false,
-        shouldPropagate: false,
-        shouldSendToken: false,
-        // 0 leaves the time to the client's provider.
-        ...(timeoutMs === 0 ? {} : { timeoutMs }),
-      }),
-    );
+  /** Creates the clients; makes no call (a key allowed only to send may read nothing else). */
+  protected open(): Promise<SmsAlibabaNative> {
+    return Promise.resolve({
+      sendSms: this._clientOf('SendSms', SEND_SMS_VERSION),
+      globe: this._clientOf('SendMessageToGlobe', GLOBE_VERSION),
+    });
   }
 
   protected disconnect(): Promise<void> {
-    // The client holds no connection of its own.
+    // The clients hold no connection of their own.
     return Promise.resolve();
   }
 
-  protected deliver(native: HttpClient, wire: WireSms, signal: AbortSignal): Promise<SmsDelivery> {
+  protected deliver(
+    native: SmsAlibabaNative,
+    wire: WireSms,
+    signal: AbortSignal,
+  ): Promise<SmsDelivery> {
     if (wire.template === undefined) {
       this._checkText(wire);
       return this.deliverEach(wire, signal, async (to, each) =>
-        this._resultOf(to, await this._call(native, this._globeOf(wire, to), each)),
+        this._resultOf(to, await this._call(native.globe, this._globeOf(wire, to), each)),
       );
     }
     this._checkTemplate(wire);
-    return this._sendSms(native, wire, signal);
+    return this._sendSms(native.sendSms, wire, signal);
   }
 
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
@@ -292,8 +297,6 @@ export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
     const { signName, smsUpExtendCode } = this.resolved();
     const data = wire.template?.data;
     const params: Record<string, string | undefined> = {
-      Action: 'SendSms',
-      Version: SEND_SMS_VERSION,
       // `[country code][number]`, without the `+`; Chinese mainland numbers keep their 86.
       PhoneNumbers: wire.to.map((to) => to.slice(1)).join(','),
       SignName: signName,
@@ -314,8 +317,6 @@ export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
   private _globeOf(wire: WireSms, to: string): Record<string, string | undefined> {
     const from = wire.from?.value;
     return {
-      Action: 'SendMessageToGlobe',
-      Version: GLOBE_VERSION,
       To: to.slice(1),
       // A sender id, or a number without its `+`.
       From: from?.startsWith('+') === true ? from.slice(1) : from,
@@ -337,12 +338,10 @@ export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
     params: Readonly<Record<string, string | undefined>>,
     signal: AbortSignal,
   ): Promise<AlibabaAnswer | undefined> {
-    const given = Object.fromEntries(
-      Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined),
-    );
+    const given = Object.entries(params).filter((e): e is [string, string] => e[1] !== undefined);
     const { body } = await native.post<AlibabaAnswer | undefined>(
-      '',
-      rpcSignature.form(this._signed(given)),
+      '/',
+      new URLSearchParams(given).toString(),
       {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         signal,
@@ -376,20 +375,19 @@ export class SmsAlibaba extends SmsBase<HttpClient, SmsAlibabaOptions> {
     };
   }
 
-  /** The parameters with the common ones of an RPC call and their `Signature`. */
-  private _signed(params: Readonly<Record<string, string>>): Record<string, string> {
-    const { accessKeyId, accessKeySecret, regionId } = this.resolved();
-    const all: Record<string, string> = {
-      ...params,
-      Format: 'JSON',
-      AccessKeyId: accessKeyId,
-      SignatureMethod: 'HMAC-SHA1',
-      SignatureVersion: '1.0',
-      SignatureNonce: randomUUID(),
-      // ISO 8601 in UTC, without milliseconds.
-      Timestamp: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'),
-      ...(regionId === undefined ? {} : { RegionId: regionId }),
-    };
-    return { ...all, Signature: rpcSignature.sign('POST', all, accessKeySecret) };
+  /** A client signed for `action` of `version`. */
+  private _clientOf(action: string, version: string): HttpClient {
+    const { accessKeyId, accessKeySecret, baseUrl, callTimeoutMs } = this.resolved();
+    const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    return new HttpClient({
+      name: 'alibaba',
+      baseUrl: (baseUrl ?? SMS_ALIBABA_BASE_URL).replace(/\/+$/, ''),
+      // A third party: no correlation id, no baggage.
+      shouldSendCorrelationId: false,
+      shouldPropagate: false,
+      signer: alibabaCloudSigner({ accessKeyId, accessKeySecret, action, version }),
+      // 0 leaves the time to the client's provider.
+      ...(timeoutMs === 0 ? {} : { timeoutMs }),
+    });
   }
 }
