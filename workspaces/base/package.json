@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The base of the Leyyo SMS senders: lifecycle, pool, setup, message checks (E.164, sender ids), segment counting, errors, metrics and a memory sender",
   "keywords": [
     "leyyo",

@@ -69,6 +69,12 @@ export interface SmsSuiteTarget {
 /** Opens a connection for the suite. */
 export type SmsSuiteFactory = () => Promise<SmsSuiteTarget>;
 
+/**
+ * Signs some providers take in a sender id and others refuse; the suite sends one its driver does
+ * not list in `senderChars` and expects it refused before the call.
+ */
+const SENDER_SIGNS: readonly string[] = ['.', '-', '&', '_', '+', '/', '!', 'Ş'];
+
 /** The error class each failure must come out as. */
 const FAILURES: readonly (readonly [SmsSuiteFailure, SmsErrorClass])[] = [
   ['authentication', SmsAuthenticationError],
@@ -242,6 +248,24 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
         assert.equal(e.params['field'], field);
       }
       assert.equal(deliveries?.(), before);
+    });
+
+    test(`[${n}.2.2] takes the sender characters its driver lists and refuses the others`, async () => {
+      const { sms, deliveries } = opened();
+      const other = SENDER_SIGNS.find((c) => !sms.senderChars.includes(c));
+      if (other !== undefined) {
+        const before = deliveries?.();
+        const e = await testTool.rejectionOf(sms.send(message({ from: `Velo${other}A` }, 1)));
+        assert.ok(e instanceof SmsInvalidError, `${other}: ${String(e)}`);
+        assert.equal(e.params['field'], 'from');
+        assert.equal(deliveries?.(), before);
+      }
+      if (!refused().includes('from')) {
+        for (const c of sms.senderChars) {
+          const sent = await sms.send(message({ from: `Velo${c}A` }, 1));
+          assert.equal(sent.accepted.length, 1, c);
+        }
+      }
     });
   });
 

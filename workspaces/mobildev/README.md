@@ -103,8 +103,10 @@ application/xml; charset=utf-8`.
 - **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
   with Turkish letters as UCS-2 (70 characters a part); Mobildev may bill it with the Turkish
   shift table (155 characters a part, the Turkish letters taking two).
-- **Sender ids**: the base takes an alphanumeric sender of letters, digits and spaces only; a header
-  registered with a dot or another sign (`VELO A.S`) cannot be sent from yet.
+- **Sender ids**: letters, digits, spaces and `.` (`senderChars`), so a header registered with a
+  dot (`VELO A.S`) is sent as it is. Mobildev publishes no character list; the dot comes from a
+  working integration (2026-11-21). Other signs and Turkish letters are refused before the call
+  until a source says Mobildev takes them.
 - **Delivery reports** (`MainReportRoot` with `Action` 3 and `MsgID`) are not read: delivery
   reports are not in the base (`docs/design.md`, decision 13).
 - No retries (`docs/design.md`).

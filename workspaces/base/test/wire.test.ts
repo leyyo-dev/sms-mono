@@ -3,6 +3,7 @@ import { strict as assert } from 'node:assert';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import { SmsEncodingItems, SmsInvalidError, smses, smsSegmentTool } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
+import { wireBuilder } from '../src/wire-builder.ts';
 
 afterEach(() => {
   smses.$testReset();
@@ -116,5 +117,26 @@ describe('[4.2] segments', () => {
       segments: 2,
     });
     testMatch.same([...SmsEncodingItems], ['gsm-7', 'ucs-2']);
+  });
+});
+
+describe('[4.3] sender characters', () => {
+  test('[4.3.1] letters, digits and spaces only, without extra characters', async () => {
+    const sms = await opened();
+    for (const from of ['VELO A.S', 'VELO-A', 'ŞUBE']) {
+      const e = await testTool.rejectionOf(sms.send({ from, to: '+12025550142', text: 'Hi' }));
+      assert.ok(e instanceof SmsInvalidError, from);
+      assert.equal(e.params['field'], 'from');
+    }
+  });
+
+  test('[4.3.2] the extra characters of a driver; a letter among them counts as one', () => {
+    const pattern = wireBuilder.senderPattern(['.', '-', ']', 'Ş']);
+    for (const from of ['VELO A.S', 'A-B]C', 'Ş', 'ŞUBE AŞ1234']) {
+      assert.ok(pattern.test(from), from);
+    }
+    for (const from of ['...', '12-34', 'ŞUBE AŞ12345', 'VELO&A']) {
+      assert.ok(!pattern.test(from), from);
+    }
   });
 });

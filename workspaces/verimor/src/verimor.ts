@@ -106,6 +106,12 @@ const DECODER = new TextDecoder();
  * `ping` (the read calls take the password in the query).
  */
 export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
+  /**
+   * `*`, `-` and `.`: the characters Verimor takes in a header besides letters, digits and spaces.
+   * @see https://docs.verimor.com.tr/sms/baslik
+   */
+  override readonly senderChars: readonly string[] = ['*', '-', '.'];
+
   /** The setup of a Verimor connection; `main` without a name. */
   static create(name?: string): SmsVerimorSetup {
     return new SmsVerimorSetup(

@@ -157,6 +157,13 @@ export abstract class SmsBase<
   readonly name: string;
   /** The driver, e.g. `twilio`. */
   readonly tech: string;
+  /**
+   * The characters a sender id may hold through this driver beyond letters `A-Z` / `a-z`, digits
+   * and spaces, e.g. `.` for a header registered as `VELO A.S`. Empty by default: a driver lists
+   * only what its provider is known to take, with the source in its README, so a sender its
+   * provider would refuse fails before the call (and at connect for the `from` of the options).
+   */
+  readonly senderChars: readonly string[] = [];
   private readonly _smsSettings: SmsSettings<O, C>;
   private readonly _smsLibrary: unknown;
   /** The connection's own hooks, from `.hook(...)` of its setup. */
@@ -243,7 +250,11 @@ export abstract class SmsBase<
    */
   send(message: SmsMessage): Promise<SmsSent> {
     return this._measure(async () => {
-      const wire = wireBuilder.build(message, this._smsFrom, this.name);
+      const wire = wireBuilder.build(message, {
+        name: this.name,
+        from: this._smsFrom,
+        senderChars: this.senderChars,
+      });
       const native = this.getOpenNative('send');
       const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
       return this._sentOf(wire, delivery);
@@ -502,14 +513,15 @@ export abstract class SmsBase<
     if (from === undefined) {
       return undefined;
     }
-    const sender = wireBuilder.sender(from);
+    const sender = wireBuilder.sender(from, this.senderChars);
     if (sender === undefined) {
       throw new DeveloperError(
         'leyyo.sms.wrong-from',
         'The from of an SMS connection is no sender id, phone number or short code',
         {
           connection: this.name,
-          hint: 'The from of the options is the sender of every message that gives none: an alphanumeric sender id (at most 11 letters, digits and spaces), a phone number in E.164 or a short code.',
+          hint: 'The from of the options is the sender of every message that gives none: an alphanumeric sender id (at most 11 letters, digits, spaces and the extra characters of the driver, its senderChars), a phone number in E.164 or a short code.',
+          senderChars: this.senderChars.join(''),
           fix: "Give a sender: from: 'Velo', '+15550100' or '12345'.",
         },
       );

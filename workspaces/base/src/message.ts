@@ -19,9 +19,9 @@ export interface SmsTemplate {
  */
 export interface SmsMessage {
   /**
-   * The sender: an alphanumeric sender id (`Velo`, at most 11 letters, digits and spaces, with a
-   * letter), a phone number in E.164 (`+15550100`) or a short code (`12345`, 3 to 8 digits). The
-   * connection's `from` when missing.
+   * The sender: an alphanumeric sender id (`Velo`, at most 11 letters, digits, spaces and the
+   * `senderChars` of the driver, with a letter), a phone number in E.164 (`+15550100`) or a short
+   * code (`12345`, 3 to 8 digits). The connection's `from` when missing.
    */
   readonly from?: string;
   /**

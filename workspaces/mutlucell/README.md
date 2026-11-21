@@ -101,6 +101,8 @@ opening makes no call.
 - **Parts**: `segments` is the base's count. The base counts a text with Turkish letters as UCS-2
   (70 characters a part), while `turkish` uses the Turkish shift table of GSM-7 (150 characters a
   part, `ŞşĞğçıİ` taking two); `default` takes 155 characters a part: the billed parts may differ.
+- **Sender ids**: letters, digits and spaces only (no `senderChars`): Mutlucell publishes no
+  character list.
 - No retries (`docs/design.md`).
 
 ## Errors

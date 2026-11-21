@@ -145,6 +145,14 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     the channel number of the signature (`csms12345678`, `isms...`), which is no sender kind of the
     base (decision 4: an alphanumeric id has at most 11 characters). So it is `channel` of the
     connection, and a message with a `from` is refused.
+17. **A driver lists the extra characters of a sender id** (2026-11-22): the base takes letters
+    `A-Z` / `a-z`, digits and spaces in an alphanumeric sender id, and each driver adds what its
+    provider is known to take in `senderChars` (`.` for a header registered as `VELO A.S`), with
+    the source in its README; a driver without a source lists nothing. The base checks the union,
+    so a sender the provider would refuse fails before the call, and a `from` of the options at
+    connect. The application cannot widen the list: what a provider takes is the driver's
+    knowledge. `smsSuite` sends one listed character through every driver and expects one that is
+    not listed refused.
 
 ## Drivers
 

@@ -102,6 +102,12 @@ const DECODER = new TextDecoder();
  * tags dropped. Opening makes no call; `ping` reads the credits (`Action` 4).
  */
 export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
+  /**
+   * `.`: headers registered with a dot (`VELO A.S`) are sent through Mobildev; Mobildev publishes
+   * no character list, so this comes from a working integration (2026-11-21).
+   */
+  override readonly senderChars: readonly string[] = ['.'];
+
   /** The setup of a Mobildev connection; `main` without a name. */
   static create(name?: string): SmsMobildevSetup {
     return new SmsMobildevSetup(

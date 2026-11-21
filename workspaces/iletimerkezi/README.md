@@ -92,6 +92,9 @@ not computed. The client sends no correlation id, no baggage and no `Authorizati
   with Turkish letters as UCS-2 (70 characters a part), while iletiMerkezi's Turkish mode uses the
   Turkish shift table of GSM-7 (150 characters a part), and every message carries the `B186`
   operator code iletiMerkezi adds (155 GSM-7 characters a part): the billed parts may differ.
+- **Sender ids**: letters, digits and spaces only (no `senderChars`): İleti Merkezi refuses Turkish
+  letters (error 460) and its guide says only that some carriers take a dot, which is no rule of
+  the API.
 - No retries (`docs/design.md`).
 
 ## Errors

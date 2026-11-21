@@ -11,14 +11,24 @@ const E164 = /^\+[1-9]\d{6,14}$/;
 /** What is removed from a number before it is checked: spaces, `-`, `.`, parentheses. */
 const SEPARATORS = /[\s\-.()]/g;
 
-/** An alphanumeric sender id: 1 to 11 letters, digits and spaces, with at least one letter. */
-const ALPHANUMERIC = /^(?=.*[A-Za-z])[A-Za-z0-9 ]{1,11}$/;
+/** The signs of a regular expression's character class that are escaped in it. */
+const CLASS_SIGNS = /[\\\]^-]/g;
 
 /** A short code: 3 to 8 digits. */
 const SHORT_CODE = /^\d{3,8}$/;
 
 /** A line break or another control character, which no tag, reference or template id holds. */
 const CONTROL = /\p{Cc}/u;
+
+/** What `build` takes from the connection a message is sent through. */
+interface WireConnection {
+  /** The connection's name, for the error. */
+  readonly name: string;
+  /** The connection's own sender, checked when it opened. */
+  readonly from: WireSender | undefined;
+  /** The driver's extra characters of a sender id. */
+  readonly senderChars: readonly string[];
+}
 
 /** The part of a message `SmsInvalidError` names. */
 type WireField =
@@ -30,8 +40,29 @@ type WireField =
  * @see ITU-T E.164
  */
 class WireBuilder {
-  /** The sender of a string, with its kind; `undefined` when it is none of the kinds. */
-  sender(given: string): WireSender | undefined {
+  /** The pattern of an alphanumeric sender id per list of extra characters. */
+  private readonly _senderPatterns = new Map<string, RegExp>();
+
+  /**
+   * The pattern of an alphanumeric sender id: 1 to 11 characters, at least one a letter, each a
+   * letter `A-Z` / `a-z`, a digit, a space or one of `chars`, the driver's extra characters.
+   */
+  senderPattern(chars: readonly string[]): RegExp {
+    const key = chars.join('');
+    let pattern = this._senderPatterns.get(key);
+    if (pattern === undefined) {
+      const extra = chars.map((c) => c.replace(CLASS_SIGNS, '\\$&')).join('');
+      pattern = new RegExp(`^(?=.*\\p{L})[A-Za-z0-9 ${extra}]{1,11}$`, 'u');
+      this._senderPatterns.set(key, pattern);
+    }
+    return pattern;
+  }
+
+  /**
+   * The sender of a string, with its kind; `undefined` when it is none of the kinds. `chars` are
+   * the characters the driver takes in a sender id beyond letters, digits and spaces.
+   */
+  sender(given: string, chars: readonly string[] = []): WireSender | undefined {
     const value = given.trim();
     const phone = value.replace(SEPARATORS, '');
     if (E164.test(phone)) {
@@ -40,7 +71,7 @@ class WireBuilder {
     if (SHORT_CODE.test(value)) {
       return { value, kind: 'short-code' };
     }
-    return ALPHANUMERIC.test(value) ? { value, kind: 'alphanumeric' } : undefined;
+    return this.senderPattern(chars).test(value) ? { value, kind: 'alphanumeric' } : undefined;
   }
 
   /** A phone number in E.164, its separators removed; `undefined` when it is not one. */
@@ -50,19 +81,17 @@ class WireBuilder {
   }
 
   /**
-   * The message as drivers get it, its sender the message's or `from`.
+   * The message as drivers get it, its sender the message's or the connection's `from`; the
+   * connection's `senderChars` are the extra characters of a sender id, as in `sender`.
    * @throws {SmsInvalidError} for the first part of the message that is wrong.
    */
-  build(
-    message: SmsMessage,
-    from: WireSender | undefined,
-    connection: string,
-    now = Date.now(),
-  ): WireSms {
+  build(message: SmsMessage, connection: WireConnection, now = Date.now()): WireSms {
+    const { name, from, senderChars } = connection;
     const fail = (field: WireField): never => {
-      throw new SmsInvalidError({ connection, field });
+      throw new SmsInvalidError({ connection: name, field });
     };
-    const sender = message.from === undefined ? from : (this.sender(message.from) ?? fail('from'));
+    const sender =
+      message.from === undefined ? from : (this.sender(message.from, senderChars) ?? fail('from'));
     const list = typeof message.to === 'string' ? [message.to] : message.to;
     const to = list.map((n) => this.phone(n) ?? fail('to'));
     if (to.length === 0) {

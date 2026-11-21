@@ -106,6 +106,9 @@ SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
 - **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
   with Turkish letters as UCS-2 (70 characters a part), while `TURKISH` uses the Turkish shift
   table of GSM-7, where `çğışĞİŞ` take two characters: Netgsm may bill fewer parts than counted.
+- **Sender ids**: letters, digits and spaces only (no `senderChars`): Netgsm's API and its SDK
+  check no characters and publish no list. The header must match the registered one exactly,
+  case included (`GET /senders` lists them).
 - No retries (`docs/design.md`).
 
 ## Errors

@@ -1,7 +1,7 @@
 {
   "name": "@leyyo/sms-iletimerkezi",
-  "version": "0.1.0",
-  "description": "The \u0130letimerkezi driver of the Leyyo SMS senders: its REST API through HttpClient of @leyyo/http",
+  "version": "0.1.1",
+  "description": "The İletimerkezi driver of the Leyyo SMS senders: its REST API through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
     "sms",

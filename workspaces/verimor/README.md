@@ -86,6 +86,10 @@ in the account's SMS settings (else 401). The client sends no correlation id, no
   | more than 50,000 recipients                                                     | `to`       |
   | a `validityMs` above 48 hours                                                   | `validity` |
 
+- **Sender ids**: letters, digits, spaces and `*`, `-`, `.` (`senderChars`), the characters of
+  Verimor's header rules (`INVALID_HEADER_NAME` of `POST /v2/header_requests`); Turkish letters
+  are refused before the call. One older page of Verimor allows letters, digits and spaces only;
+  the API's own error text is taken as the rule.
 - **Dropped**: `tags` (the API keeps none).
 - **Answer**: the plain-text campaign id is the message's `messageId`; the answer has no result
   per recipient, so every recipient is accepted. An answer that is no number fails with
