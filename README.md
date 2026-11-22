@@ -38,7 +38,7 @@ Workspaces (each versions on its own):
 | `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`: Mobildev's XML API through `HttpClient`, one number per call                                                                          |
 
 The decisions of the base and of each driver are in `docs/design.md`; the providers without a driver
-(Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md`.
+(Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md` of leyyo/common-mono.
 
 ## Commands
 

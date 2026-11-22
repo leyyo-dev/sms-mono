@@ -119,7 +119,7 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     the others make no call, and a wrong key shows at the first send.
 13. **Delivery reports and OTP are not in the base** (2026-11-21): every provider posts its own
     report shape and signs it its own way, and the verification APIs (Twilio Verify, Vonage
-    Verify) keep the code at the provider; both are `docs/todo.md` items, not half-built here.
+    Verify) keep the code at the provider; both are `docs/todo.md` of leyyo/common-mono items, not half-built here.
 14. **Every signature checked against the vendor's own code** (2026-11-22): before a driver left
     its SDK, the signer of `@leyyo/http-signers` was run next to the SDK's own signing code on the
     same request, key and time, and gave the identical header: Tencent `Sign.sign3` of
@@ -142,7 +142,7 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     Node.js and Go samples; both forms come from Huawei, so neither is ruled out by the documents.
     Not checked on an account yet: the live test answers `E000105` (invalid digest) if Huawei
     wants the hex form, and then `huaweiWsseSigner` of leyyo/http-mono needs that form as an option
-    (`docs/todo.md`). Read 2026-11-22.
+    (`docs/todo.md` of leyyo/common-mono). Read 2026-11-22.
 16. **Huawei's channel number is an option, not `from`** (2026-11-22): `from` of `batchSendSms` is
     the channel number of the signature (`csms12345678`, `isms...`), which is no sender kind of the
     base (decision 4: an alphanumeric id has at most 11 characters). So it is `channel` of the
