@@ -192,7 +192,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.refused.length, 1);
     testMatch.like(
       sent.results.find((r) => !r.isAccepted),
-      { reason: 'SmsInvalidNumberError' },
+      { reason: 'MOBILE_NUMBER_ILLEGAL' },
     );
   });
 });

@@ -200,6 +200,17 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
     });
   }
 
+  protected override errorReasonOf(e: unknown): string | undefined {
+    if (typeof e !== 'object' || e === null) {
+      return undefined;
+    }
+    // The `Reason` of an exception says more than its name (`DESTINATION_PHONE_NUMBER_OPTED_OUT`).
+    if ('Reason' in e && typeof e.Reason === 'string') {
+      return e.Reason;
+    }
+    return 'name' in e && typeof e.name === 'string' ? e.name : undefined;
+  }
+
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
     if (typeof e !== 'object' || e === null) {
       return undefined;

@@ -199,6 +199,16 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
     });
   }
 
+  protected override errorReasonOf(e: unknown): string | undefined {
+    const body = e instanceof BaseError ? e.sensitive['body'] : undefined;
+    const errors =
+      typeof body === 'object' && body !== null && 'errors' in body ? body.errors : undefined;
+    const [first] = Array.isArray(errors) ? (errors as unknown[]) : [];
+    const code =
+      typeof first === 'object' && first !== null && 'code' in first ? first.code : undefined;
+    return typeof code === 'string' || typeof code === 'number' ? String(code) : undefined;
+  }
+
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
     // The signal of the send ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {

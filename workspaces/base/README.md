@@ -94,7 +94,8 @@ recipient who opted out). `send` answers `SmsSent`:
 
 - `results`: one per recipient, in the order of `to`: `to`, `isAccepted`, the provider's
   `messageId` of that recipient, `segments` (the provider's count of the parts it bills, else the
-  base's) and the provider's `reason` of a refusal;
+  base's) and the provider's `reason` of a refusal: its code (`21614`,
+  `DESTINATION_PHONE_NUMBER_OPTED_OUT`), else the name of the error class;
 - `accepted` and `refused`: the numbers of each kind;
 - `messageId`: the id of the whole sending when the provider gives one (a batch), else that of the
   first accepted recipient.
@@ -129,7 +130,10 @@ provider refused this message), `SmsInvalidNumberError` (422: the provider says 
 get an SMS: it does not exist, is a landline or is not served), `SmsAuthenticationError` (500:
 refused credentials or sender, a setup problem), `SmsQuotaError` (429: a rate, a quota or the
 balance of the account), `SmsTimeoutError` (504), `SmsUnavailableError` (503: the provider cannot
-be reached) and `SmsProviderError` (502: anything else); the library's error is the cause.
+be reached) and `SmsProviderError` (502: anything else); the library's error is the cause, written
+to the log with it. A mapped error carries `connection`, `op` and the provider's code as `reason`
+where the driver gives one (`errorReasonOf(e)`); nothing else of the provider's answer or of the
+HTTP call (its URL, its status) reaches a caller.
 
 ## Writing a driver
 
@@ -141,7 +145,7 @@ the provider gives one; `deliverEach(wire, signal, one)` runs a provider that ta
 per call. For `errorClassOf` the base has `isNetworkCode(code)` and `classOfStatus(status)` (401
 and 403 authentication, 429 quota, 408 and 504 timeout, 502 and 503 unavailable, another 4xx
 rejected, anything else provider), so an HTTP driver maps its provider's own codes first and the
-status after.
+status after. `errorReasonOf(e)` (optional) gives the provider's code of the failure as `reason`.
 
 ## Hooks
 

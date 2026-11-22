@@ -342,7 +342,13 @@ export abstract class SmsBase<
     }
     const cls = this.errorClassOf(e);
     if (cls !== undefined) {
-      return cls.from(e, { connection: this.name, op });
+      // The class takes none of the library error's params (its URL, its status): only these.
+      const reason = this.errorReasonOf(e);
+      return cls.from(e, {
+        connection: this.name,
+        op,
+        ...(reason === undefined ? {} : { reason }),
+      });
     }
     return e instanceof BaseError ? e : SmsProviderError.from(e, { connection: this.name, op });
   }
@@ -446,7 +452,7 @@ export abstract class SmsBase<
    * For a provider that takes one recipient per call: runs `one` for every recipient,
    * `SMS_RECIPIENT_CONCURRENCY` at a time. A recipient whose call fails with
    * `SmsInvalidNumberError` or `SmsRejectedError` (mapped by `errorClassOf`) is refused with the
-   * class name as its `reason`; any other error stops the sending and is thrown (the recipients
+   * provider's code as its `reason` (`errorReasonOf`), else the class name; any other error stops the sending and is thrown (the recipients
    * sent before it were sent). When every recipient fails, the first error is thrown.
    */
   protected async deliverEach(
@@ -470,7 +476,12 @@ export abstract class SmsBase<
             throw mapped;
           }
           errors.push(mapped);
-          results[index] = { to, isAccepted: false, reason: mapped.constructor.name };
+          const reason = mapped.params['reason'];
+          results[index] = {
+            to,
+            isAccepted: false,
+            reason: typeof reason === 'string' ? reason : mapped.constructor.name,
+          };
         }
       }
     };
@@ -484,6 +495,16 @@ export abstract class SmsBase<
   }
   /** The error class of a library error; `undefined` for `SmsProviderError`. */
   protected abstract errorClassOf(e: unknown): SmsErrorClass | undefined;
+
+  /**
+   * The provider's code of a library error (`21610`, `isv.MOBILE_NUMBER_ILLEGAL`), the `reason`
+   * of the mapped class and of a refused recipient of `deliverEach`, which a caller sees; never a
+   * message, a number or a text of the message. None by default.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- the default reads nothing; drivers override it
+  protected errorReasonOf(_e: unknown): string | undefined {
+    return undefined;
+  }
 
   /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
   private async _smsConnect(): Promise<void> {

@@ -134,7 +134,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.accepted.length, 1);
     testMatch.like(
       sent.results.find((r) => !r.isAccepted),
-      { reason: 'SmsInvalidNumberError' },
+      { reason: '40310' },
     );
     api.next.push(sentOf(99, 1, 'sending_failed'));
     const failed = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });

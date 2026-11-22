@@ -162,6 +162,13 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
     });
   }
 
+  protected override errorReasonOf(e: unknown): string | undefined {
+    const answer = e instanceof BaseError ? e.sensitive['body'] : undefined;
+    const code =
+      typeof answer === 'object' && answer !== null && 'code' in answer ? answer.code : undefined;
+    return typeof code === 'number' ? String(code) : undefined;
+  }
+
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
     // The signal of the send ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {

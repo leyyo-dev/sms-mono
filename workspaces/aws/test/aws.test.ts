@@ -178,7 +178,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.refused.length, 1);
     testMatch.like(
       sent.results.find((r) => !r.isAccepted),
-      { reason: 'SmsRejectedError' },
+      { reason: 'DESTINATION_PHONE_NUMBER_OPTED_OUT' },
     );
   });
 });

@@ -217,6 +217,15 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
     });
   }
 
+  protected override errorReasonOf(e: unknown): string | undefined {
+    if (!(e instanceof BaseError)) {
+      return undefined;
+    }
+    // Only a code of the table: the answer is plain text.
+    const text = this._textOf(e.sensitive['body']);
+    return CODES[text] === undefined ? undefined : text;
+  }
+
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
     // The signal of the send ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {

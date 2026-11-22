@@ -198,6 +198,13 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
     return this._sendSms(native.sendSms, wire, signal);
   }
 
+  protected override errorReasonOf(e: unknown): string | undefined {
+    const answer = e instanceof BaseError ? e.sensitive['body'] : undefined;
+    const code =
+      typeof answer === 'object' && answer !== null && 'Code' in answer ? answer.Code : undefined;
+    return typeof code === 'string' ? code : undefined;
+  }
+
   protected errorClassOf(e: unknown): SmsErrorClass | undefined {
     // The signal of the send ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
