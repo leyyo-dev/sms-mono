@@ -22,8 +22,8 @@ const SDK_HEADERS = {
     'HMAC-SHA256 SignedHeaders=x-ms-date;host;x-ms-content-sha256&Signature=jR9bCtkdXBlIAaoW8vdAosS0ujKo4gVB4MJEw7ckM1I=',
 };
 
-describe('[5.1] the HMAC-SHA256 signature', () => {
-  test('[5.1.1] azureHmacSigner gives the headers of the Azure SDK', async () => {
+describe('the HMAC-SHA256 signature', () => {
+  test('[sms-t51] azureHmacSigner gives the headers of the Azure SDK', async () => {
     const signer = azureHmacSigner({
       accessKey: ACCESS_KEY,
       now: () => Date.UTC(2025, 10, 21, 12, 0, 0),

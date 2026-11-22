@@ -21,8 +21,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through AWS and answers its MessageId', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t78] sends one SMS through AWS and answers its MessageId', async () => {
     const sms = SmsAws.configure(SMS_AWS_CONFIG).attach();
     config.load({ sources: [envSource()] });
     await sms.connect();

@@ -44,8 +44,8 @@ async function connected(extra: Partial<SmsPlivoOptions> = {}): Promise<SmsPlivo
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one JSON body per recipient, Basic of the Auth ID; the uuid per result', async () => {
+describe('the request', () => {
+  test('[sms-t192] one JSON body per recipient, Basic of the Auth ID; the uuid per result', async () => {
     const before = api.requests().length;
     const sms = await connected({
       statusUrl: 'https://velo.example/sms',
@@ -92,7 +92,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] a Powerpack sends without from; a validity of 3 hours is Plivo’s default', async () => {
+  test('[sms-t193] a Powerpack sends without from; a validity of 3 hours is Plivo’s default', async () => {
     const before = api.requests().length;
     const sms = await connected({ from: undefined, powerpackUuid: 'pp-velo' });
     await sms.send({ to: '+12025550142', text: 'Hi', validityMs: 3 * 60 * 60 * 1000 });
@@ -105,7 +105,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call: no sender, a template, a schedule, a validity, a long text', async () => {
+  test('[sms-t194] refused before the call: no sender, a template, a schedule, a validity, a long text', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const base = { from: 'Velo', to: '+12025550142' };
@@ -126,7 +126,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a number in invalid_number is a refused result; the others are sent', async () => {
+  test('[sms-t195] a number in invalid_number is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(invalidOf('12025550142'));
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -139,8 +139,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the status, the account of the address and the text of the error', async () => {
+describe('errors', () => {
+  test('[sms-t196] the status, the account of the address and the text of the error', async () => {
     const sms = await connected();
     const cases: [number, string, SmsErrorClass][] = [
       [401, 'authentication_failed', SmsAuthenticationError],
@@ -163,12 +163,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t197] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] a wrong account, no token or a wrong option stops the connect', async () => {
+  test('[sms-t198] a wrong account, no token or a wrong option stops the connect', async () => {
     attachFetch();
     const cases: [string, Partial<SmsPlivoOptions>, string][] = [
       ['account', { authId: 'MA/velo' }, 'leyyo.sms.plivo.invalid-account'],
@@ -185,8 +185,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the default address', () => {
+describe('package', () => {
+  test('[sms-t199] the config and the default address', () => {
     assert.equal(SMS_PLIVO_CONFIG, 'leyyo.sms.plivo.SmsPlivoConfig');
     assert.equal(SMS_PLIVO_BASE_URL, 'https://api.plivo.com');
     assert.equal(typeof SmsPlivoConfig, 'function');

@@ -52,8 +52,8 @@ function bodiesAfter(before: number): Record<string, unknown>[] {
     );
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one signed SendTextMessage per recipient, JSON 1.0; the MessageId per result', async () => {
+describe('the request', () => {
+  test('[sms-t66] one signed SendTextMessage per recipient, JSON 1.0; the MessageId per result', async () => {
     const before = api.requests().length;
     const sms = await connected({
       messageType: 'TRANSACTIONAL',
@@ -103,7 +103,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] the origination identity of the options without a from; none without either', async () => {
+  test('[sms-t67] the origination identity of the options without a from; none without either', async () => {
     const pool = 'arn:aws:sms-voice:eu-west-1:123456789012:pool/pool-velo';
     const sms = await connected({ from: undefined, originationIdentity: pool });
     let before = api.requests().length;
@@ -130,7 +130,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] the context keeps five entries; tags that do not fit are dropped', async () => {
+  test('[sms-t68] the context keeps five entries; tags that do not fit are dropped', async () => {
     const sms = await connected();
     const before = api.requests().length;
     await sms.send({
@@ -149,7 +149,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.4] refused before the call: a template, a schedule, a long text, a sender id with a space, a validity out of range', async () => {
+  test('[sms-t69] refused before the call: a template, a schedule, a long text, a sender id with a space, a validity out of range', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const cases: [string, SmsMessage][] = [
@@ -168,7 +168,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.5] a refused number is a refused result; the others are sent', async () => {
+  test('[sms-t70] a refused number is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(
       errorOf(400, 'ConflictException', { Reason: 'DESTINATION_PHONE_NUMBER_OPTED_OUT' }),
@@ -183,8 +183,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the name and the reason of the API first, then the name, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t71] the name and the reason of the API first, then the name, then the status', async () => {
     const sms = await connected();
     const number = [{ Name: 'DestinationPhoneNumber', Message: 'Invalid phone number' }];
     const cases: [number, string, string | undefined, SmsErrorClass][] = [
@@ -233,7 +233,7 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on is unavailable; one that does not answer runs out of time', async () => {
+  test('[sms-t72] a server nothing listens on is unavailable; one that does not answer runs out of time', async () => {
     const down = SmsAws.named('down')
       .configure({ region: 'eu-west-1', ...KEYS, endpoint: 'http://127.0.0.1:9' })
       .attach();
@@ -245,13 +245,13 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config', () => {
+describe('package', () => {
+  test('[sms-t73] the config', () => {
     assert.equal(SMS_AWS_CONFIG, 'leyyo.sms.aws.SmsAwsConfig');
     assert.equal(typeof SmsAwsConfig, 'function');
   });
 
-  test('[3.3.2] the main connection reads SMS_AWS_*', () => {
+  test('[sms-t74] the main connection reads SMS_AWS_*', () => {
     vi.stubEnv('SMS_AWS_REGION', 'eu-west-1');
     vi.stubEnv('SMS_AWS_ORIGINATION_IDENTITY', 'pool-velo');
     vi.stubEnv('SMS_AWS_MESSAGE_TYPE', 'PROMOTIONAL');
@@ -268,7 +268,7 @@ describe('[3.3] package', () => {
     });
   });
 
-  test('[3.3.3] the credentials, the addresses and the sender are sealed', () => {
+  test('[sms-t75] the credentials, the addresses and the sender are sealed', () => {
     const sealed = registry
       .decoratorsOf(SmsAwsConfig, { def: registry.get(Sealed) })
       .map((e) => e.member)
@@ -289,7 +289,7 @@ describe('[3.3] package', () => {
     ]);
   });
 
-  test('[3.3.4] the credential fields of @leyyo/cloud-aws are read under SMS_AWS_*, the region also from AWS_REGION', () => {
+  test('[sms-t76] the credential fields of @leyyo/cloud-aws are read under SMS_AWS_*, the region also from AWS_REGION', () => {
     vi.stubEnv('SMS_AWS_REGION', undefined);
     vi.stubEnv('AWS_REGION', 'eu-west-1');
     vi.stubEnv('SMS_AWS_PROFILE', 'sms');
@@ -304,7 +304,7 @@ describe('[3.3] package', () => {
     });
   });
 
-  test('[3.3.5] credential options that do not fit together fail at connect, before AWS', async () => {
+  test('[sms-t77] credential options that do not fit together fail at connect, before AWS', async () => {
     const sms = SmsAws.named('half')
       .configure({ region: 'eu-west-1', accessKeyId: 'AKIDTEST' })
       .attach();

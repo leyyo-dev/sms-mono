@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through Twilio and answers its SID', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t230] sends one SMS through Twilio and answers its SID', async () => {
     attachFetch();
     const sms = SmsTwilio.configure(SMS_TWILIO_CONFIG).attach();
     config.load({ sources: [envSource()] });

@@ -45,8 +45,8 @@ async function connected(extra: Partial<SmsTelnyxOptions> = {}): Promise<SmsTeln
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one JSON body per recipient, the key as Bearer; the id and the parts per result', async () => {
+describe('the request', () => {
+  test('[sms-t211] one JSON body per recipient, the key as Bearer; the id and the parts per result', async () => {
     const before = api.requests().length;
     const sms = await connected({
       profileSecret: 'profile-secret',
@@ -93,7 +93,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] a messaging profile sends without from, from its number pool', async () => {
+  test('[sms-t212] a messaging profile sends without from, from its number pool', async () => {
     const before = api.requests().length;
     const sms = await connected({ from: undefined });
     await sms.send({ to: '+12025550142', text: 'Hi' });
@@ -106,7 +106,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call: no sender, a sender id without a profile, a template, a validity, a schedule out of range', async () => {
+  test('[sms-t213] refused before the call: no sender, a sender id without a profile, a template, a validity, a schedule out of range', async () => {
     const sms = await connected({ messagingProfileId: undefined, from: undefined });
     const before = api.requests().length;
     const base = { from: '+12025550100', to: '+12025550142' };
@@ -127,7 +127,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a refused number or a failed status is a refused result; the others are sent', async () => {
+  test('[sms-t214] a refused number or a failed status is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(errorOf(400, '40310'));
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -145,8 +145,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of Telnyx first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t215] the codes of Telnyx first, then the status', async () => {
     const sms = await connected();
     const cases: [number, string, SmsErrorClass][] = [
       [400, '10001', SmsAuthenticationError],
@@ -225,12 +225,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t216] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no API key stops the connect', async () => {
+  test('[sms-t217] no API key stops the connect', async () => {
     attachFetch();
     const none = SmsTelnyx.named('none').configure({ apiKey: '' }).attach();
     assert.equal(
@@ -240,8 +240,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the default address', () => {
+describe('package', () => {
+  test('[sms-t218] the config and the default address', () => {
     assert.equal(SMS_TELNYX_CONFIG, 'leyyo.sms.telnyx.SmsTelnyxConfig');
     assert.equal(SMS_TELNYX_BASE_URL, 'https://api.telnyx.com');
     assert.equal(typeof SmsTelnyxConfig, 'function');

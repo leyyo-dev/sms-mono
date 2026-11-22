@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through Plivo and answers its message uuid', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t191] sends one SMS through Plivo and answers its message uuid', async () => {
     attachFetch();
     const sms = SmsPlivo.configure(SMS_PLIVO_CONFIG).attach();
     config.load({ sources: [envSource()] });

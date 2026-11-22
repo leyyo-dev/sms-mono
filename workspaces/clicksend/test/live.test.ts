@@ -19,8 +19,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through ClickSend and answers its message id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t128] sends one SMS through ClickSend and answers its message id', async () => {
     attachFetch();
     const sms = SmsClicksend.configure(SMS_CLICKSEND_CONFIG).attach();
     config.load({ sources: [envSource()] });

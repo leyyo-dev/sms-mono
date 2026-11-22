@@ -44,8 +44,8 @@ async function connected(extra: Partial<SmsTwilioOptions> = {}): Promise<SmsTwil
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one form per recipient, Basic of the account; the SID and the parts per result', async () => {
+describe('the request', () => {
+  test('[sms-t231] one form per recipient, Basic of the account; the SID and the parts per result', async () => {
     const before = api.requests().length;
     const sms = await connected({ statusCallback: 'https://velo.example/sms', smartEncoded: true });
     // No call at connect.
@@ -82,7 +82,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] an API key is the user of Basic; a messaging service sends without from and schedules', async () => {
+  test('[sms-t232] an API key is the user of Basic; a messaging service sends without from and schedules', async () => {
     const before = api.requests().length;
     const sms = await connected({
       apiKeySid: 'SKvelo',
@@ -104,7 +104,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call: no sender, a template, a long validity, a schedule without a service', async () => {
+  test('[sms-t233] refused before the call: no sender, a template, a long validity, a schedule without a service', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const cases: [string, Parameters<SmsTwilio['send']>[0]][] = [
@@ -124,7 +124,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a refused number is a refused result; the others are sent', async () => {
+  test('[sms-t234] a refused number is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(errorOf(400, 21614));
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -137,8 +137,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of Twilio first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t235] the codes of Twilio first, then the status', async () => {
     const sms = await connected();
     const cases: [number, number, SmsErrorClass][] = [
       [401, 20003, SmsAuthenticationError],
@@ -165,12 +165,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t236] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] a wrong account or no secret stops the connect', async () => {
+  test('[sms-t237] a wrong account or no secret stops the connect', async () => {
     attachFetch();
     const wrong = SmsTwilio.named('wrong')
       .configure({ accountSid: 'velo', authToken: 't' })
@@ -187,8 +187,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the default address', () => {
+describe('package', () => {
+  test('[sms-t238] the config and the default address', () => {
     assert.equal(SMS_TWILIO_CONFIG, 'leyyo.sms.twilio.SmsTwilioConfig');
     assert.equal(SMS_TWILIO_BASE_URL, 'https://api.twilio.com');
     assert.equal(typeof SmsTwilioConfig, 'function');

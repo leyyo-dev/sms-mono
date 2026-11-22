@@ -19,8 +19,8 @@ const SDK_HASH = '0a7e11edf7450535bcb34e8e6853136b9bbb03c9a2b9d94587c550d351c5b8
 const SDK_AUTHORIZATION =
   'ACS3-HMAC-SHA256 Credential=LTAI5tVelo,SignedHeaders=content-type;host;x-acs-action;x-acs-content-sha256;x-acs-date;x-acs-signature-nonce;x-acs-version,Signature=7c0344b18e274275da12777b0ee3e9f85ac8cb1512e4389237f24306be1433ab';
 
-describe('[5.1] the ACS3 signature', () => {
-  test('[5.1.1] alibabaCloudSigner gives the Authorization of the Alibaba Cloud SDK', async () => {
+describe('the ACS3 signature', () => {
+  test('[sms-t53] alibabaCloudSigner gives the Authorization of the Alibaba Cloud SDK', async () => {
     const signer = alibabaCloudSigner({
       accessKeyId: 'LTAI5tVelo',
       accessKeySecret: 'velo-access-key-secret',

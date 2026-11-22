@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one template through Tencent Cloud SMS and answers its serial number', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t219] sends one template through Tencent Cloud SMS and answers its serial number', async () => {
     attachFetch();
     const sms = SmsTencent.configure(SMS_TENCENT_CONFIG).attach();
     config.load({ sources: [envSource()] });

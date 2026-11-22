@@ -71,8 +71,8 @@ function elementOf(xml: string, name: string): string | undefined {
   return new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)?.[1];
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one request per recipient, the credentials as elements', async () => {
+describe('the request', () => {
+  test('[sms-t159] one request per recipient, the credentials as elements', async () => {
     const before = api.requests().length;
     const sms = await connected();
     // No call at connect.
@@ -113,7 +113,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 1));
   });
 
-  test('[3.1.2] escapes the text and the credentials; the times, İYS', async () => {
+  test('[sms-t160] escapes the text and the credentials; the times, İYS', async () => {
     const sms = await connected({
       password: `p&"<'>`,
       from: undefined,
@@ -147,7 +147,7 @@ describe('[3.1] the request', () => {
     );
   });
 
-  test('[3.1.3] the encoding from the text, or the options', async () => {
+  test('[sms-t161] the encoding from the text, or the options', async () => {
     const sms = await connected();
     const cases: [string, string][] = [
       ['Ödeme alindi, Ümit.', '0'],
@@ -161,7 +161,7 @@ describe('[3.1] the request', () => {
     assert.equal(elementOf(await sentXml(forced, { to: first, text: 'Hi' }), 'Encoding'), '1');
   });
 
-  test('[3.1.4] refused before the call: a sender of another kind, a template, a number abroad, a control character', async () => {
+  test('[sms-t162] refused before the call: a sender of another kind, a template, a number abroad, a control character', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const cases: [string, Parameters<SmsMobildev['send']>[0]][] = [
@@ -179,7 +179,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.5] ping reads the credits', async () => {
+  test('[sms-t163] ping reads the credits', async () => {
     const sms = await connected();
     const before = api.requests().length;
     await sms.ping();
@@ -200,7 +200,7 @@ describe('[3.1] the request', () => {
     await assert.rejects(sms.ping(), SmsProviderError);
   });
 
-  test('[3.1.6] a refused number is a refused result; the others are sent', async () => {
+  test('[sms-t164] a refused number is a refused result; the others are sent', async () => {
     const sms = await connected();
     const before = api.requests().length;
     // One request answers 400, the other an id.
@@ -213,8 +213,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of the API, in a 200 or with an error status', async () => {
+describe('errors', () => {
+  test('[sms-t165] the codes of the API, in a 200 or with an error status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['01', SmsAuthenticationError],
@@ -252,12 +252,12 @@ describe('[3.2] errors', () => {
     assert.equal((await sms.send({ to: first, text: 'Hi' })).messageId, '777');
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t166] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: first, text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no credentials, a control character in them, or commercial messages without a recipient type stop the connect', async () => {
+  test('[sms-t167] no credentials, a control character in them, or commercial messages without a recipient type stop the connect', async () => {
     attachFetch();
     const none = SmsMobildev.named('none').configure({ username: 'velo', password: '' }).attach();
     assert.equal(
@@ -281,8 +281,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the addresses', () => {
+describe('package', () => {
+  test('[sms-t168] the config and the addresses', () => {
     assert.equal(SMS_MOBILDEV_CONFIG, 'leyyo.sms.mobildev.SmsMobildevConfig');
     assert.equal(SMS_MOBILDEV_BASE_URL, 'https://xmlapi.mobildev.com');
     assert.equal(SMS_MOBILDEV_TEST_URL, 'https://test-xmlapi.mobildev.com');

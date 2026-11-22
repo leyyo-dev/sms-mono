@@ -48,8 +48,8 @@ afterEach(() => {
   smses.$testReset();
 });
 
-describe('[7.1] memory connection', () => {
-  test('[7.1.1] keeps what it sent, answers memory-<n> and forgets on clear', async () => {
+describe('memory connection', () => {
+  test('[sms-t100] keeps what it sent, answers memory-<n> and forgets on clear', async () => {
     const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
     await sms.connect();
     const first = await sms.send({ to: '+12025550142', text: 'One' });
@@ -74,7 +74,7 @@ describe('[7.1] memory connection', () => {
     assert.equal(sms.last?.text, 'Three');
   });
 
-  test('[7.1.2] failNext fails one send and keeps nothing of it', async () => {
+  test('[sms-t101] failNext fails one send and keeps nothing of it', async () => {
     const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
     await sms.connect();
     sms.failNext(new Error('the provider said no'));
@@ -85,7 +85,7 @@ describe('[7.1] memory connection', () => {
     assert.equal(sms.sent.length, 1);
   });
 
-  test('[7.1.3] a config source is refused: the memory connection has no config', () => {
+  test('[sms-t102] a config source is refused: the memory connection has no config', () => {
     const setup = SmsMemory.create().configure('leyyo.sms.memory.SmsMemoryConfig');
     assert.equal(
       testTool.codeOf(() => setup.attach()),
@@ -93,7 +93,7 @@ describe('[7.1] memory connection', () => {
     );
   });
 
-  test('[7.1.4] refused numbers: a partial send answers both lists; none accepted is a rejection', async () => {
+  test('[sms-t103] refused numbers: a partial send answers both lists; none accepted is a rejection', async () => {
     const sms = SmsMemory.create().configure({}).attach();
     await sms.connect();
     sms.refuseNumbers(['+15145550142']);

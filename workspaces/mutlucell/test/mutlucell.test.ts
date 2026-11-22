@@ -65,8 +65,8 @@ function istanbul(t: number): string {
   return `${shown.slice(0, 10)} ${shown.slice(11, 16)}`;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one package to every recipient, the credentials as attributes', async () => {
+describe('the request', () => {
+  test('[sms-t170] one package to every recipient, the credentials as attributes', async () => {
     const before = api.requests().length;
     const sms = await connected();
     // No call at connect.
@@ -95,7 +95,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 1));
   });
 
-  test('[3.1.2] escapes the text and the credentials; the times, the charset, İYS', async () => {
+  test('[sms-t171] escapes the text and the credentials; the times, the charset, İYS', async () => {
     const sms = await connected({
       password: `p&"<'>`,
       from: undefined,
@@ -120,7 +120,7 @@ describe('[3.1] the request', () => {
     );
   });
 
-  test('[3.1.3] the charset from the text, or the options', async () => {
+  test('[sms-t172] the charset from the text, or the options', async () => {
     const sms = await connected();
     const cases: [string, string | undefined][] = [
       ['Ödeme alindi, Ümit.', undefined],
@@ -135,7 +135,7 @@ describe('[3.1] the request', () => {
     assert.match(await sentXml(forced, { to: first, text: 'Hi' }), / charset="unicode"/);
   });
 
-  test('[3.1.4] refused before the call: a sender of another kind, a template, a number abroad, a control character', async () => {
+  test('[sms-t173] refused before the call: a sender of another kind, a template, a number abroad, a control character', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const cases: [string, Parameters<SmsMutlucell['send']>[0]][] = [
@@ -153,7 +153,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.5] ping reads the credits', async () => {
+  test('[sms-t174] ping reads the credits', async () => {
     const sms = await connected();
     const before = api.requests().length;
     await sms.ping();
@@ -168,8 +168,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of the gateway, in a 200 or with an error status', async () => {
+describe('errors', () => {
+  test('[sms-t175] the codes of the gateway, in a 200 or with an error status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['20', SmsRejectedError],
@@ -196,12 +196,12 @@ describe('[3.2] errors', () => {
     assert.equal((await sms.send({ to: first, text: 'Hi' })).messageId, '777');
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t176] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: first, text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no credentials, or a control character in them, stop the connect', async () => {
+  test('[sms-t177] no credentials, or a control character in them, stop the connect', async () => {
     attachFetch();
     const none = SmsMutlucell.named('none').configure({ username: 'velo', password: '' }).attach();
     assert.equal(
@@ -218,8 +218,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the address', () => {
+describe('package', () => {
+  test('[sms-t178] the config and the address', () => {
     assert.equal(SMS_MUTLUCELL_CONFIG, 'leyyo.sms.mutlucell.SmsMutlucellConfig');
     assert.equal(SMS_MUTLUCELL_BASE_URL, 'https://smsgw.mutlucell.com');
     assert.equal(typeof SmsMutlucellConfig, 'function');

@@ -44,8 +44,8 @@ async function connected(extra: Partial<SmsVonageOptions> = {}): Promise<SmsVona
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one form per recipient, Basic of the key; the first id and the parts per result', async () => {
+describe('the request', () => {
+  test('[sms-t249] one form per recipient, Basic of the key; the first id and the parts per result', async () => {
     const before = api.requests().length;
     const sms = await connected({
       callback: 'https://velo.example/dlr',
@@ -94,7 +94,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] a non-GSM text is unicode; a sender id is sent as it is; a long reference is dropped', async () => {
+  test('[sms-t250] a non-GSM text is unicode; a sender id is sent as it is; a long reference is dropped', async () => {
     const before = api.requests().length;
     const sms = await connected({ from: 'Velo' });
     await sms.send({
@@ -111,7 +111,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call: no sender, a template, a schedule, a validity out of range', async () => {
+  test('[sms-t251] refused before the call: no sender, a template, a schedule, a validity out of range', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const cases: [string, Parameters<SmsVonage['send']>[0]][] = [
@@ -132,7 +132,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a refused number is a refused result; the others are sent', async () => {
+  test('[sms-t252] a refused number is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(errorOf('33'));
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -145,8 +145,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] every status of the answer, then the HTTP status', async () => {
+describe('errors', () => {
+  test('[sms-t253] every status of the answer, then the HTTP status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['1', SmsQuotaError],
@@ -191,12 +191,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t254] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] missing credentials or a wrong message class stop the connect', async () => {
+  test('[sms-t255] missing credentials or a wrong message class stop the connect', async () => {
     attachFetch();
     const none = SmsVonage.named('none').configure({ apiKey: KEYS.apiKey, apiSecret: '' }).attach();
     assert.equal(
@@ -213,8 +213,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the default address', () => {
+describe('package', () => {
+  test('[sms-t256] the config and the default address', () => {
     assert.equal(SMS_VONAGE_CONFIG, 'leyyo.sms.vonage.SmsVonageConfig');
     assert.equal(SMS_VONAGE_BASE_URL, 'https://rest.nexmo.com');
     assert.equal(typeof SmsVonageConfig, 'function');

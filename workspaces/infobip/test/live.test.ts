@@ -22,8 +22,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through Infobip and answers its bulk id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t157] sends one SMS through Infobip and answers its bulk id', async () => {
     attachFetch();
     const sms = SmsInfobip.configure(SMS_INFOBIP_CONFIG).attach();
     config.load({ sources: [envSource()] });

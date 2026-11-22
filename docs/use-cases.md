@@ -34,6 +34,12 @@ class ReminderService {
 - Every connection has a health check, `sms_sent_total`, `sms_send_duration_seconds` and
   `sms_segments_total`, hooks on open and close, config from the environment.
 
+**sms-u23** sms-t94, sms-t96, sms-t104, sms-t99
+
+**sms-e257** sms-t97, sms-t98
+
+**sms-d258** sms-t92
+
 ## Numbers and texts checked before they cost money (2026-11-21)
 
 **Situation.** A form saves a phone number as `0532 123 45 67`; a template change makes a reminder
@@ -52,6 +58,12 @@ the provider bills.
 
 - The same answer for the same mistake, whatever the provider; nothing invalid reaches it.
 - The cost of a text is known in a test (`counted.segments`), not on the invoice.
+
+**sms-u24** sms-t110, sms-t114, sms-t116, sms-t117
+
+**sms-e259** sms-t115, sms-t111, sms-t118
+
+**sms-d260** sms-t113
 
 ## Some recipients refused, the rest sent (2026-11-21)
 
@@ -77,6 +89,10 @@ for (const number of sent.refused) {
 - One partial failure never hides the messages that went out.
 - `sms_sent_total{outcome="partial"}` shows how often it happens, per connection.
 
+**sms-u25** sms-t95, sms-t234, sms-t182, sms-t150
+
+**sms-e261** sms-t151, sms-t134, sms-t121
+
 ## Testing code that sends SMS (2026-11-21)
 
 **Situation.** A test of the rental flow must check that the customer got the code, without an
@@ -99,3 +115,184 @@ sms.refuseNumbers(['+15145550142']);
 
 - Tests check what was sent, with the same checks as production.
 - Every driver passes the same `smsSuite`, so the memory connection behaves like them.
+
+**sms-u26** sms-t100, sms-t101, sms-t103
+
+**sms-d262** sms-t102
+
+## Providers that send only approved templates (2026-11-21)
+
+**Situation.** A service sends its one-time codes to China and Southeast Asia through Alibaba
+Cloud, Tencent Cloud or Huawei Cloud. There, a text must be a template approved by the provider,
+filled with variables; Tencent numbers its variables, and mainland numbers take no sender id.
+
+**In NestJS.** Each vendor's SDK with its own template fields and number forms, called by hand.
+
+**What Leyyo offers.** `template: { id, data }` on `SmsMessage`, exclusive with `text`. The
+drivers of the template-only providers map it to the provider's call, send it to every number in
+one request, and refuse a plain text before the call; Alibaba sends a text abroad through its
+other API.
+
+```ts
+await sms.send({ to: ['+8613800138000'], template: { id: 'SMS_123', data: { code: '4821' } } });
+```
+
+**What it brings.**
+
+- The caller writes one message shape; the provider's template rules stay in the driver.
+- A template with a text, or a text to a provider that takes none, fails with `SmsInvalidError`
+  before money is spent.
+
+**sms-u27** sms-t112, sms-t221, sms-t54, sms-t55, sms-t129
+
+**sms-e263** sms-t222, sms-t57, sms-t130
+
+**sms-d264** sms-t223, sms-t56
+
+## Turkish operators and İYS (2026-11-21)
+
+**Situation.** A Turkish rental service sends through Netgsm, İletimerkezi, Verimor, Mutlucell or
+Mobildev with the sender header the customers know. Each wants the number in its own form (`90...`,
+without `+90`), Turkish characters in its own encoding, and commercial messages flagged for İYS,
+the national consent register, with the recipient type (individual or merchant).
+
+**In NestJS.** Each operator's XML or JSON API called by hand; the İYS flags and the number forms
+written into every call.
+
+**What Leyyo offers.** One driver per operator: E.164 in, the operator's form out; the encoding
+from the text; the İYS options in the config (`isCommercial` with its list or recipient type), so
+the code that sends never sees them. Netgsm logs in once and logs in again after a 401.
+
+**What it brings.**
+
+- Switching between Turkish operators, or to Twilio for numbers abroad, is a line of the setup.
+- Commercial messages without the İYS recipient type stop the connect, not the campaign.
+
+**sms-u28** sms-t180, sms-t183, sms-t139, sms-t140, sms-t241, sms-t171, sms-t160, sms-t161
+
+**sms-e265** sms-t181, sms-t186, sms-t242
+
+**sms-d266** sms-t145, sms-t167, sms-t162, sms-t246, sms-t173
+
+## A schedule or a validity the provider cannot keep (2026-11-21)
+
+**Situation.** A reminder is sent with `sendAt` for tomorrow morning and a one-time code with a
+validity of five minutes. One provider schedules only through a messaging service, another has
+no validity, a third ignores the field it does not know and sends the reminder now.
+
+**In NestJS.** The SDK passes the field on, or drops it; the customer gets the reminder at
+midnight.
+
+**What Leyyo offers.** What changes what the recipient gets or when (`sendAt`, `validityMs`,
+`template`, the sender) is refused by a driver that cannot keep it, with `SmsInvalidError`
+naming the field, before the call. What only helps the caller's bookkeeping (a `reference`, tags)
+is dropped where the provider has no room for it.
+
+**What it brings.**
+
+- A message is sent as written or not at all.
+- The README of each driver lists what it refuses and drops; `smsSuite` checks each refusal.
+
+**sms-u29** sms-t233, sms-t213, sms-t251, sms-t69, sms-t194
+
+**sms-e267** sms-t68, sms-t250, sms-t204
+
+## Sending from the provider's number pool (2026-11-21)
+
+**Situation.** A service abroad sends from a Twilio Messaging Service, a Telnyx messaging profile
+or a Plivo Powerpack, which pick a number of the pool per recipient; the code should not name a
+sender at all.
+
+**In NestJS.** The SDK call carries the service id instead of `from`, written by hand per
+provider.
+
+**What Leyyo offers.** A message without `from`, on a connection without one, goes from the
+provider's default where it has one (the service, the profile, the plan's originator, AWS's
+origination identity); a driver whose provider needs a sender refuses it.
+
+**What it brings.**
+
+- The pool lives in the provider's console and the config, not in the code.
+
+**sms-u30** sms-t232, sms-t212, sms-t193, sms-t202, sms-t67
+
+## A provider that hangs, and no paid retries (2026-11-21)
+
+**Situation.** The SMS gateway takes the request and never answers; the sign-in page waits for
+its one-time code until the load balancer cuts it. A retry would send, and bill, the code twice.
+
+**In NestJS.** Each SDK has its own timeout and its own retries, some on by default.
+
+**What Leyyo offers.** `callTimeoutMs` (a minute by default, `0` off) on every connection: the
+base fails the send with `SmsTimeoutError` and aborts the driver's request. No driver retries; the
+SDKs run one attempt.
+
+**What it brings.**
+
+- A hanging gateway costs at most the limit, the same for every driver.
+- No message is paid for twice by a retry the caller did not ask for.
+
+**sms-u31** sms-t89, sms-t90
+
+**sms-e268** sms-t91, sms-t72
+
+## A wrong account found at the start (2026-11-21)
+
+**Situation.** A deploy carries a malformed Twilio account SID, a Sinch region that does not
+exist, or no password for Netgsm. Nothing fails until the first customer asks for a code.
+
+**In NestJS.** The SDK client is built without a check; the first send finds the problem.
+
+**What Leyyo offers.** Every driver checks its credentials and options at connect and stops the
+start when one is missing or malformed. The health check of the Turkish operators reads the
+balance or the credits, so an emptied account shows on the dashboard.
+
+**What it brings.**
+
+- A broken setup fails the deploy's readiness, not a customer's sign-in.
+
+**sms-u32** sms-t142, sms-t163, sms-t174, sms-t206
+
+**sms-d269** sms-t237, sms-t198, sms-t255, sms-t208, sms-t155, sms-t189, sms-t217, sms-t126
+
+## Cloud APIs that sign every request, without the vendor's SDK (2026-11-22)
+
+**Situation.** Tencent Cloud, Alibaba Cloud, Huawei Cloud and Azure Communication Services sign
+each request with their own schemes (TC3, ACS3, X-WSSE, Azure's HMAC). Their SDKs bring their own
+HTTP stacks and retries.
+
+**In NestJS.** The vendor SDK of each.
+
+**What Leyyo offers.** The drivers send through `HttpClient` with the signers of
+`@leyyo/http-signers`; the tests hold a signature that equals the one of each vendor's official
+SDK. ACS signs with its access key or takes an Entra ID token of `@leyyo/cloud-azure`.
+
+**What it brings.**
+
+- One HTTP stack, one timeout and one error mapping; no retries that bill twice.
+
+**sms-u33** sms-t220, sms-t53, sms-t51, sms-t35, sms-t37
+
+**sms-e270** sms-t36, sms-t39
+
+**sms-d271** sms-t45, sms-t46
+
+## Amazon SMS with the AWS credential chain (2026-11-21)
+
+**Situation.** A service on EKS sends SMS through AWS End User Messaging with the role of its
+Kubernetes service account; locally the developer uses a profile.
+
+**In NestJS.** The AWS SDK set up by hand, its retries on by default.
+
+**What Leyyo offers.** `@leyyo/sms-aws` takes its region and credential fields from
+`@leyyo/cloud-aws` (keys, a profile, a role, a web identity token file) under `SMS_AWS_*`, one
+attempt per send, one `SendTextMessage` per recipient.
+
+**What it brings.**
+
+- The same credential options as every other AWS data source; options that do not fit together
+  fail at connect, before AWS.
+
+**sms-u34** sms-t66, sms-t76
+
+**sms-d272** sms-t77

@@ -67,7 +67,7 @@ export default defineConfig(
     ...vitest.configs.recommended,
   },
   {
-    // Every describe/it/test title starts with its id, e.g. `[1.4]` or `[1.4.2]`.
+    // Every it/test title starts with its id (`[server-t1290] ...`); a describe carries none.
     files: ['**/test/**/*.ts'],
     rules: {
       // The second argument is the message shown on failure.
@@ -76,9 +76,9 @@ export default defineConfig(
         'error',
         {
           mustMatch: {
-            describe: ['^\\[\\d+(\\.\\d+)*\\] ', 'Start the title with its id, e.g. [1.4]'],
-            it: ['^\\[\\d+(\\.\\d+)+\\] ', 'Start the title with its id, e.g. [1.4.2]'],
-            test: ['^\\[\\d+(\\.\\d+)+\\] ', 'Start the title with its id, e.g. [1.4.2]'],
+            describe: ['^[^[]', 'A describe title carries no id'],
+            it: ['^\\[[a-z0-9]+-t\\d+\\] ', 'Start the title with its id, e.g. [server-t1290]'],
+            test: ['^\\[[a-z0-9]+-t\\d+\\] ', 'Start the title with its id, e.g. [server-t1290]'],
           },
         },
       ],

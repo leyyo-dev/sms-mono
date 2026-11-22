@@ -20,8 +20,8 @@ const BODY =
 /** 2025-11-21T12:00:00Z, in seconds. */
 const TIMESTAMP = 1_763_726_400;
 
-describe('[5.1] the TC3 signature', () => {
-  test('[5.1.1] tencentCloudSigner gives the Authorization of the Tencent Cloud SDK', async () => {
+describe('the TC3 signature', () => {
+  test('[sms-t220] tencentCloudSigner gives the Authorization of the Tencent Cloud SDK', async () => {
     const signer = tencentCloudSigner({
       secretId: 'AKIDvelo',
       secretKey: 'velo-secret',

@@ -18,8 +18,8 @@ import en from '../src/assets/i18n/en.json' with { type: 'json' };
 // Every exported error class has an en text (the leyyo `txt` rule).
 const texts = en as Record<string, Record<string, string> | undefined>;
 
-describe('[3.1] en texts', () => {
-  test('[3.1.1] every error class has a text', () => {
+describe('en texts', () => {
+  test('[sms-t107] every error class has a text', () => {
     const errors = texts['leyyo.sms.error'] ?? {};
     const classes = [
       SmsAuthenticationError,
@@ -37,7 +37,7 @@ describe('[3.1] en texts', () => {
     testMatch.same(Object.keys(errors).sort(), classes.map((c) => c.name).sort());
   });
 
-  test('[3.1.2] each class answers its status', () => {
+  test('[sms-t108] each class answers its status', () => {
     const statuses: [number | undefined, { params: Record<string, unknown> }][] = [
       [503, new SmsUnavailableError()],
       [undefined, new SmsAuthenticationError()],
@@ -53,7 +53,7 @@ describe('[3.1] en texts', () => {
     }
   });
 
-  test('[3.1.3] every value of the literals has a text', () => {
+  test('[sms-t109] every value of the literals has a text', () => {
     for (const [fqn, items] of [
       ['leyyo.sms.SmsEncoding', SmsEncodingItems],
       ['leyyo.sms.SmsSenderKind', SmsSenderKindItems],

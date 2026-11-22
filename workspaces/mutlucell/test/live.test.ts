@@ -19,8 +19,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] reads the credits and sends one SMS through Mutlucell', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t169] reads the credits and sends one SMS through Mutlucell', async () => {
     attachFetch();
     const sms = SmsMutlucell.configure(SMS_MUTLUCELL_CONFIG).attach();
     config.load({ sources: [envSource()] });

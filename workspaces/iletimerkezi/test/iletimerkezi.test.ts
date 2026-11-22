@@ -45,8 +45,8 @@ async function connected(
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one order to every recipient, the key and hash in the body', async () => {
+describe('the request', () => {
+  test('[sms-t139] one order to every recipient, the key and hash in the body', async () => {
     const before = api.requests().length;
     const sms = await connected();
     // No call at connect.
@@ -81,7 +81,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 1));
   });
 
-  test('[3.1.2] a Turkish number as 90 and ten digits; İYS and the send time', async () => {
+  test('[sms-t140] a Turkish number as 90 and ten digits; İYS and the send time', async () => {
     const sms = await connected({ isCommercial: true, iysList: 'TACIR' });
     const before = api.requests().length;
     // On a whole minute plus 10 seconds: rounded up to the next minute; Istanbul is UTC+3.
@@ -102,7 +102,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call: the sender, a template, a validity, too many numbers', async () => {
+  test('[sms-t141] refused before the call: the sender, a template, a validity, too many numbers', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const many = Array.from(
@@ -125,7 +125,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] ping reads the balance', async () => {
+  test('[sms-t142] ping reads the balance', async () => {
     const sms = await connected();
     const before = api.requests().length;
     await sms.ping();
@@ -139,8 +139,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the status codes of iletiMerkezi, as HTTP statuses or in a 200', async () => {
+describe('errors', () => {
+  test('[sms-t143] the status codes of iletiMerkezi, as HTTP statuses or in a 200', async () => {
     const sms = await connected();
     const cases: [number, SmsErrorClass][] = [
       [400, SmsRejectedError],
@@ -178,12 +178,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t144] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no key or hash, or commercial messages without a list, stop the connect', async () => {
+  test('[sms-t145] no key or hash, or commercial messages without a list, stop the connect', async () => {
     attachFetch();
     const none = SmsIletimerkezi.named('none').configure({ apiKey: 'k', apiHash: ' ' }).attach();
     assert.equal(
@@ -200,8 +200,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config, the address and the recipient limit', () => {
+describe('package', () => {
+  test('[sms-t146] the config, the address and the recipient limit', () => {
     assert.equal(SMS_ILETIMERKEZI_CONFIG, 'leyyo.sms.iletimerkezi.SmsIletimerkeziConfig');
     assert.equal(SMS_ILETIMERKEZI_BASE_URL, 'https://api.iletimerkezi.com');
     assert.equal(SMS_ILETIMERKEZI_MAX_RECIPIENTS, 50_000);

@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] reads the balance and sends one SMS through iletiMerkezi', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t147] reads the balance and sends one SMS through iletiMerkezi', async () => {
     attachFetch();
     const sms = SmsIletimerkezi.configure(SMS_ILETIMERKEZI_CONFIG).attach();
     config.load({ sources: [envSource()] });

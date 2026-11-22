@@ -8,9 +8,9 @@ import { attachFetch } from './fake-api.ts';
 
 // Sends real SMS through Alibaba Cloud when the AccessKey and the recipient are set:
 // SMS_ALIBABA_ACCESS_KEY_ID, SMS_ALIBABA_ACCESS_KEY_SECRET and SMS_ALIBABA_TEST_TO, with
-// SMS_ALIBABA_BASE_URL for the region (Singapore's for an international account). [4.1.1] sends a
+// SMS_ALIBABA_BASE_URL for the region (Singapore's for an international account). sms-t64 sends a
 // text (SendMessageToGlobe; not to the Chinese mainland), with SMS_ALIBABA_FROM as its sender id
-// when set. [4.1.2] sends a template (SendSms) when SMS_ALIBABA_SIGN_NAME and
+// when set. sms-t65 sends a template (SendSms) when SMS_ALIBABA_SIGN_NAME and
 // SMS_ALIBABA_TEST_TEMPLATE_CODE are set too; a template without variables, or
 // SMS_ALIBABA_TEST_TEMPLATE_PARAM (JSON). Skipped otherwise. It prints nothing: no secret, no
 // number.
@@ -33,8 +33,8 @@ async function connected(): Promise<SmsAlibaba> {
   return sms;
 }
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one text through SendMessageToGlobe and answers its id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t64] sends one text through SendMessageToGlobe and answers its id', async () => {
     const sms = await connected();
     try {
       const sent = await sms.send({
@@ -51,7 +51,7 @@ describe.skipIf(!isSet)('[4.1] live', () => {
   }, 60_000);
 
   test.skipIf(!hasTemplate)(
-    '[4.1.2] sends one template through SendSms and answers its BizId',
+    '[sms-t65] sends one template through SendSms and answers its BizId',
     async () => {
       const sms = await connected();
       try {

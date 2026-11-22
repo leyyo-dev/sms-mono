@@ -20,8 +20,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through Verimor and answers its campaign id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t239] sends one SMS through Verimor and answers its campaign id', async () => {
     attachFetch();
     const sms = SmsVerimor.configure(SMS_VERIMOR_CONFIG).attach();
     config.load({ sources: [envSource()] });

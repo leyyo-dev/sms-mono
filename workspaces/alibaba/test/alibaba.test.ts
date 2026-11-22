@@ -72,8 +72,8 @@ const TEMPLATED: SmsMessage = {
   tags: ['rental'],
 };
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] a template goes as one signed SendSms to every number; BizId is the id', async () => {
+describe('the request', () => {
+  test('[sms-t54] a template goes as one signed SendSms to every number; BizId is the id', async () => {
     const before = api.requests().length;
     const sms = await connected({ smsUpExtendCode: '90999' });
     // No call at connect.
@@ -104,7 +104,7 @@ describe('[3.1] the request', () => {
     testMatch.same(sent.accepted, ['+12025550142', '+447700900123']);
   });
 
-  test('[3.1.2] a text goes as SendMessageToGlobe, one number per call, with its parts', async () => {
+  test('[sms-t55] a text goes as SendMessageToGlobe, one number per call, with its parts', async () => {
     const before = api.requests().length;
     const sms = await connected({ messageType: 'NOTIFY' });
     const sent = await sms.send({
@@ -138,7 +138,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.3] refused before the call', async () => {
+  test('[sms-t56] refused before the call', async () => {
     const sms = await connected({ signName: undefined });
     const before = api.requests().length;
     const many = Array.from(
@@ -172,7 +172,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a template to the Chinese mainland keeps its 86; a template without data has no TemplateParam', async () => {
+  test('[sms-t57] a template to the Chinese mainland keeps its 86; a template without data has no TemplateParam', async () => {
     const sms = await connected();
     const before = api.requests().length;
     await sms.send({ to: '+8610000000000', template: { id: 'SMS_1' } });
@@ -184,7 +184,7 @@ describe('[3.1] the request', () => {
     assert.equal(params['OutId'], undefined);
   });
 
-  test('[3.1.5] a number Alibaba refuses in a text is a refused result; the others are sent', async () => {
+  test('[sms-t58] a number Alibaba refuses in a text is a refused result; the others are sent', async () => {
     const sms = await connected();
     api.next.push(responseCodeOf('MOBILE_NUMBER_ILLEGAL'));
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -197,8 +197,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of an answer of 200: isv. and isp. alike, then their start', async () => {
+describe('errors', () => {
+  test('[sms-t59] the codes of an answer of 200: isv. and isp. alike, then their start', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['isv.SMS_SIGNATURE_ILLEGAL', SmsAuthenticationError],
@@ -246,7 +246,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] the gateway codes first, then the status', async () => {
+  test('[sms-t60] the gateway codes first, then the status', async () => {
     const sms = await connected();
     const cases: [number, string, SmsErrorClass][] = [
       [404, 'InvalidAccessKeyId.NotFound', SmsAuthenticationError],
@@ -270,14 +270,14 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.3] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t61] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send(TEMPLATED), SmsUnavailableError);
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the addresses', () => {
+describe('package', () => {
+  test('[sms-t62] the config and the addresses', () => {
     assert.equal(SMS_ALIBABA_CONFIG, 'leyyo.sms.alibaba.SmsAlibabaConfig');
     assert.equal(SMS_ALIBABA_BASE_URL, 'https://dysmsapi.aliyuncs.com/');
     assert.equal(SMS_ALIBABA_SINGAPORE_BASE_URL, 'https://dysmsapi.ap-southeast-1.aliyuncs.com/');
@@ -286,7 +286,7 @@ describe('[3.3] package', () => {
     assert.equal(typeof SmsAlibabaConfig, 'function');
   });
 
-  test('[3.3.2] the config reads SMS_ALIBABA_*', () => {
+  test('[sms-t63] the config reads SMS_ALIBABA_*', () => {
     vi.stubEnv('SMS_ALIBABA_ACCESS_KEY_ID', KEYS.accessKeyId);
     vi.stubEnv('SMS_ALIBABA_ACCESS_KEY_SECRET', KEYS.accessKeySecret);
     vi.stubEnv('SMS_ALIBABA_SIGN_NAME', 'Velo');

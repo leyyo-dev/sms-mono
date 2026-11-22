@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through ACS and answers its message id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t52] sends one SMS through ACS and answers its message id', async () => {
     attachFetch();
     const sms = SmsAcs.configure(SMS_ACS_CONFIG).attach();
     config.load({ sources: [envSource()] });

@@ -28,8 +28,8 @@ const MESSAGE: SmsMessage = {
   text: 'Your bike waits at the branch.',
 };
 
-describe('[5.1] errors of the library', () => {
-  test('[5.1.1] statuses and socket codes come out as the classes, the original as the cause', async () => {
+describe('errors of the library', () => {
+  test('[sms-t86] statuses and socket codes come out as the classes, the original as the cause', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     const cases: [{ status?: number; code?: string }, SmsErrorClass][] = [
@@ -55,7 +55,7 @@ describe('[5.1] errors of the library', () => {
     }
   });
 
-  test('[5.1.2] an error of the platform comes out as it is', async () => {
+  test('[sms-t87] an error of the platform comes out as it is', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     const own = new SmsQuotaError({ connection: 'main', op: 'send' });
@@ -63,7 +63,7 @@ describe('[5.1] errors of the library', () => {
     assert.equal(await testTool.rejectionOf(sms.send(MESSAGE)), own);
   });
 
-  test('[5.1.3] another error of the platform goes through the driver; unmapped, it comes out as it is', async () => {
+  test('[sms-t88] another error of the platform goes through the driver; unmapped, it comes out as it is', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     // An error of HttpClient of @leyyo/http is an error of the platform with the status.
@@ -78,8 +78,8 @@ describe('[5.1] errors of the library', () => {
   });
 });
 
-describe('[5.2] the call limit', () => {
-  test('[5.2.1] a send that outlasts callTimeoutMs fails with SmsTimeoutError and its signal aborts', async () => {
+describe('the call limit', () => {
+  test('[sms-t89] a send that outlasts callTimeoutMs fails with SmsTimeoutError and its signal aborts', async () => {
     vi.useFakeTimers();
     const sms = FakeSms.create().configure({ callTimeoutMs: 500 }).attach();
     await sms.connect();
@@ -92,7 +92,7 @@ describe('[5.2] the call limit', () => {
     assert.equal(sms.native.signals[0]?.aborted, true);
   });
 
-  test('[5.2.2] the default limit is a minute; 0 turns it off', async () => {
+  test('[sms-t90] the default limit is a minute; 0 turns it off', async () => {
     vi.useFakeTimers();
     assert.equal(SMS_CALL_TIMEOUT_MS, 60_000);
     const sms = FakeSms.create().configure({ callTimeoutMs: 0 }).attach();
@@ -108,7 +108,7 @@ describe('[5.2] the call limit', () => {
     assert.equal(sms.native.signals[0]?.aborted, false);
   });
 
-  test('[5.2.3] a send within the limit leaves its signal alone', async () => {
+  test('[sms-t91] a send within the limit leaves its signal alone', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     testMatch.same(await sms.send(MESSAGE), {
@@ -121,8 +121,8 @@ describe('[5.2] the call limit', () => {
   });
 });
 
-describe('[5.3] lifecycle', () => {
-  test('[5.3.1] native before connect is a developer error; send fails as unavailable', async () => {
+describe('lifecycle', () => {
+  test('[sms-t92] native before connect is a developer error; send fails as unavailable', async () => {
     const sms = FakeSms.create().configure({}).attach();
     assert.equal(
       testTool.codeOf(() => sms.native),
@@ -132,7 +132,7 @@ describe('[5.3] lifecycle', () => {
     await assert.rejects(sms.ping(), SmsUnavailableError);
   });
 
-  test('[5.3.2] ping asks the driver; close closes the client once', async () => {
+  test('[sms-t93] ping asks the driver; close closes the client once', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     const client = sms.native;
@@ -144,7 +144,7 @@ describe('[5.3] lifecycle', () => {
     assert.equal(sms.isConnected, false);
   });
 
-  test('[5.3.3] the static configure and named start the chain', () => {
+  test('[sms-t94] the static configure and named start the chain', () => {
     const main = FakeSms.configure({}).attach();
     const alerts = FakeSms.named('alerts').configure({}).attach();
     assert.equal(smses.get(), main);
@@ -152,8 +152,8 @@ describe('[5.3] lifecycle', () => {
   });
 });
 
-describe('[5.4] one recipient per call', () => {
-  test('[5.4.1] a refused number is a result; another error stops the send; all refused throws', async () => {
+describe('one recipient per call', () => {
+  test('[sms-t95] a refused number is a result; another error stops the send; all refused throws', async () => {
     const sms = FakeSms.create().configure({}).attach();
     await sms.connect();
     sms.native.isEach = true;

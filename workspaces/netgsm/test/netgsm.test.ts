@@ -58,8 +58,8 @@ function since(before: number): ReturnType<typeof api.requests> {
   return api.requests().slice(before);
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] logs in once, then one job of a record per recipient with the Bearer token', async () => {
+describe('the request', () => {
+  test('[sms-t180] logs in once, then one job of a record per recipient with the Bearer token', async () => {
     const before = api.requests().length;
     const sms = await connected({ iysFilter: 'BRAND', partnerCode: 'P1', appName: 'velo' });
     // No call at connect.
@@ -110,7 +110,7 @@ describe('[3.1] the request', () => {
     );
   });
 
-  test('[3.1.2] the character set from the text, or the options', async () => {
+  test('[sms-t181] the character set from the text, or the options', async () => {
     const sms = await connected();
     const cases: [string, string][] = [
       ['Bisikletiniz şubede sizi bekliyor.', 'TURKISH'],
@@ -131,7 +131,7 @@ describe('[3.1] the request', () => {
     assert.equal(bodyOf(send)['encoding'], 'UNICODE');
   });
 
-  test('[3.1.3] the refused records are refused results with their reason', async () => {
+  test('[sms-t182] the refused records are refused results with their reason', async () => {
     const sms = await connected();
     await sms.send({ to: '+12025550142', text: 'Hi' });
     api.next.push(
@@ -147,7 +147,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.4] the subscriber number without +90; a long reference is dropped', async () => {
+  test('[sms-t183] the subscriber number without +90; a long reference is dropped', async () => {
     const sms = await connected({ from: '+900000000000' });
     const before = api.requests().length;
     await sms.send({ to: '+12025550142', text: 'Hi', reference: 'R'.repeat(51) });
@@ -157,7 +157,7 @@ describe('[3.1] the request', () => {
     assert.equal(body['startAt'], undefined);
   });
 
-  test('[3.1.5] refused before the call: the sender, a template, too many numbers, the times', async () => {
+  test('[sms-t184] refused before the call: the sender, a template, too many numbers, the times', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const many = Array.from(
@@ -187,8 +187,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of Netgsm first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t185] the codes of Netgsm first, then the status', async () => {
     const sms = await connected();
     await sms.send({ to: '+12025550142', text: 'Hi' });
     const cases: [TestHttpReply, SmsErrorClass][] = [
@@ -231,7 +231,7 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a 401 of a send forgets the token: the next send logs in again', async () => {
+  test('[sms-t186] a 401 of a send forgets the token: the next send logs in again', async () => {
     const sms = await connected();
     await sms.send({ to: '+12025550142', text: 'Hi' });
     api.next.push(errorOf(401, 'UNAUTHENTICATED', 'invalid or expired token'));
@@ -244,7 +244,7 @@ describe('[3.2] errors', () => {
     assert.equal(send?.headers.authorization, 'Bearer velo-token-2');
   });
 
-  test('[3.2.3] the errors of the login', async () => {
+  test('[sms-t187] the errors of the login', async () => {
     const cases: [TestHttpReply, SmsErrorClass][] = [
       [loginErrorOf(401, 'invalid_credentials'), SmsAuthenticationError],
       [loginErrorOf(403, 'ip_not_allowed'), SmsAuthenticationError],
@@ -262,12 +262,12 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.4] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t188] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.5] no user name or password stops the connect', async () => {
+  test('[sms-t189] no user name or password stops the connect', async () => {
     attachFetch();
     const none = SmsNetgsm.named('none').configure({ username: ' ', password: '' }).attach();
     assert.equal(
@@ -277,8 +277,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config, the addresses and the recipient limit', () => {
+describe('package', () => {
+  test('[sms-t190] the config, the addresses and the recipient limit', () => {
     assert.equal(SMS_NETGSM_CONFIG, 'leyyo.sms.netgsm.SmsNetgsmConfig');
     assert.equal(SMS_NETGSM_BASE_URL, 'https://ext-api.netgsm.com.tr');
     assert.equal(SMS_NETGSM_SANDBOX_URL, 'https://ext-sandbox.netgsm.com.tr');

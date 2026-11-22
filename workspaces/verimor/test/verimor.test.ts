@@ -55,8 +55,8 @@ async function sentBody(sms: SmsVerimor, message: Parameters<SmsVerimor['send']>
   return bodyOf(requests[0]);
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one campaign to every recipient, the credentials in the body', async () => {
+describe('the request', () => {
+  test('[sms-t240] one campaign to every recipient, the credentials in the body', async () => {
     const before = api.requests().length;
     const sms = await connected({ isCommercial: true, iysRecipientType: 'TACIR' });
     // No call at connect.
@@ -93,7 +93,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 1));
   });
 
-  test('[3.1.2] the coding from the text for Turkish numbers, or the options', async () => {
+  test('[sms-t241] the coding from the text for Turkish numbers, or the options', async () => {
     const sms = await connected({ from: undefined });
     const cases: [string, string][] = [
       ['Your bike waits.', '0'],
@@ -113,7 +113,7 @@ describe('[3.1] the request', () => {
     assert.equal(body['valid_for'], '0:01');
   });
 
-  test('[3.1.3] an answer as bytes or as a number is read too', async () => {
+  test('[sms-t242] an answer as bytes or as a number is read too', async () => {
     const sms = await connected();
     api.next.push({
       status: 200,
@@ -127,7 +127,7 @@ describe('[3.1] the request', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.1.4] refused before the call: a numeric sender, a template, too many numbers, a long validity', async () => {
+  test('[sms-t243] refused before the call: a numeric sender, a template, too many numbers, a long validity', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const many = Array.from(
@@ -150,8 +150,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the error texts of Verimor first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t244] the error texts of Verimor first, then the status', async () => {
     const sms = await connected();
     const cases: [TestHttpReply, SmsErrorClass][] = [
       [errorOf(401, 'Geçersiz kullanıcı adı/şifre'), SmsAuthenticationError],
@@ -180,12 +180,12 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t245] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no credentials, or commercial messages without a recipient type, stop the connect', async () => {
+  test('[sms-t246] no credentials, or commercial messages without a recipient type, stop the connect', async () => {
     attachFetch();
     const none = SmsVerimor.named('none').configure({ username: '', password: 'p' }).attach();
     assert.equal(
@@ -202,8 +202,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config, the address and the recipient limit', () => {
+describe('package', () => {
+  test('[sms-t247] the config, the address and the recipient limit', () => {
     assert.equal(SMS_VERIMOR_CONFIG, 'leyyo.sms.verimor.SmsVerimorConfig');
     assert.equal(SMS_VERIMOR_BASE_URL, 'https://sms.verimor.com.tr');
     assert.equal(SMS_VERIMOR_MAX_RECIPIENTS, 50_000);

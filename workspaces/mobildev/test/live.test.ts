@@ -20,8 +20,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] reads the credits and sends one SMS through Mobildev', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t158] reads the credits and sends one SMS through Mobildev', async () => {
     attachFetch();
     const sms = SmsMobildev.configure(SMS_MOBILDEV_CONFIG).attach();
     config.load({ sources: [envSource()] });

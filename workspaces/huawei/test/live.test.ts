@@ -23,8 +23,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one template through Huawei Cloud MSGSMS and answers its message id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t138] sends one template through Huawei Cloud MSGSMS and answers its message id', async () => {
     attachFetch();
     const sms = SmsHuawei.configure(SMS_HUAWEI_CONFIG).attach();
     config.load({ sources: [envSource()] });

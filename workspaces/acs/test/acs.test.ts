@@ -102,8 +102,8 @@ function entraOf(extra: Partial<SmsAcsOptions> = {}): SmsAcsOptions {
 /** A UUID as ACS takes it for `repeatabilityRequestId`. */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one signed request for every recipient; a result and an id per recipient', async () => {
+describe('the request', () => {
+  test('[sms-t35] one signed request for every recipient; a result and an id per recipient', async () => {
     const before = api.requests().length;
     const sms = await connected({ isDeliveryReportEnabled: true, deliveryReportTimeoutS: 300 });
     // No call at connect.
@@ -155,7 +155,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 1));
   });
 
-  test('[3.1.2] the first tag without a reference; reports off by default', async () => {
+  test('[sms-t36] the first tag without a reference; reports off by default', async () => {
     const sms = await connected();
     const sent = await sms.send({
       from: 'Velo',
@@ -173,7 +173,7 @@ describe('[3.1] the request', () => {
     testMatch.same(body['smsSendOptions'], { enableDeliveryReport: false });
   });
 
-  test('[3.1.3] with Entra ID: a token at connect, sent as a bearer token', async () => {
+  test('[sms-t37] with Entra ID: a token at connect, sent as a bearer token', async () => {
     attachFetch();
     const entra = fakeEntra();
     const sms = SmsAcs.configure(entraOf()).attach();
@@ -187,7 +187,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().at(-1)?.headers.authorization, 'Bearer acs-token-1');
   });
 
-  test('[3.1.4] refused before the call: no sender, a template, a schedule, a validity, too many recipients, a long text', async () => {
+  test('[sms-t38] refused before the call: no sender, a template, a schedule, a validity, too many recipients, a long text', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
     const many = Array.from(
@@ -213,7 +213,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.5] a recipient ACS refuses is a refused result with its message', async () => {
+  test('[sms-t39] a recipient ACS refuses is a refused result with its message', async () => {
     const sms = await connected();
     api.next.push(
       answerOf([
@@ -231,7 +231,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.6] an answer without a result or an id is a provider error', async () => {
+  test('[sms-t40] an answer without a result or an id is a provider error', async () => {
     const sms = await connected();
     api.next.push(
       answerOf([]),
@@ -245,8 +245,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test("[3.2.1] ACS's codes first, then the recipients of a validation answer, then the status", async () => {
+describe('errors', () => {
+  test("[sms-t41] ACS's codes first, then the recipients of a validation answer, then the status", async () => {
     const sms = await connected();
     const cases: [ReturnType<typeof acsErrorOf>, SmsErrorClass][] = [
       [acsErrorOf(401, 'Unauthorized'), SmsAuthenticationError],
@@ -268,7 +268,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] every recipient refused: the class of the first status', async () => {
+  test('[sms-t42] every recipient refused: the class of the first status', async () => {
     const sms = await connected();
     const cases: [number, SmsErrorClass][] = [
       [400, SmsInvalidNumberError],
@@ -284,7 +284,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.3] a server nothing listens on, a send that runs out of time', async () => {
+  test('[sms-t43] a server nothing listens on, a send that runs out of time', async () => {
     attachFetch();
     const down = SmsAcs.named('down')
       .configure({ connectionString: connectionStringOf('http://127.0.0.1:9'), from: 'Velo' })
@@ -296,7 +296,7 @@ describe('[3.2] errors', () => {
     await assert.rejects(slow.send({ to: '+12025550142', text: 'Hi' }), SmsTimeoutError);
   });
 
-  test('[3.2.4] Entra ID refusing the client stops the connect', async () => {
+  test('[sms-t44] Entra ID refusing the client stops the connect', async () => {
     attachFetch();
     fakeEntra('AADSTS7000215: Invalid client secret provided.');
     const sms = SmsAcs.named('refused').configure(entraOf()).attach();
@@ -304,7 +304,7 @@ describe('[3.2] errors', () => {
     assert.ok(e instanceof SmsAuthenticationError, String(e));
   });
 
-  test('[3.2.5] no endpoint, or a connection string with Entra ID options, is a developer error', async () => {
+  test('[sms-t45] no endpoint, or a connection string with Entra ID options, is a developer error', async () => {
     attachFetch();
     const none = SmsAcs.named('none').configure({ from: 'Velo' }).attach();
     const missing = await testTool.rejectionOf(none.connect());
@@ -322,7 +322,7 @@ describe('[3.2] errors', () => {
     );
   });
 
-  test('[3.2.6] an http endpoint that is not this machine is a developer error', async () => {
+  test('[sms-t46] an http endpoint that is not this machine is a developer error', async () => {
     attachFetch();
     const plain = SmsAcs.named('plain')
       .configure({ connectionString: connectionStringOf('http://acs.example.com'), from: 'Velo' })
@@ -335,8 +335,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the defaults', () => {
+describe('package', () => {
+  test('[sms-t47] the config and the defaults', () => {
     assert.equal(SMS_ACS_CONFIG, 'leyyo.sms.acs.SmsAcsConfig');
     assert.equal(SMS_ACS_API_VERSION, '2026-01-23');
     assert.equal(SMS_ACS_SCOPE, 'https://communication.azure.com/.default');
@@ -344,7 +344,7 @@ describe('[3.3] package', () => {
     assert.equal(SMS_ACS_MAX_TEXT, 2048);
   });
 
-  test('[3.3.2] the main connection reads SMS_ACS_*', () => {
+  test('[sms-t48] the main connection reads SMS_ACS_*', () => {
     vi.stubEnv(
       'SMS_ACS_CONNECTION_STRING',
       connectionStringOf('https://velo.communication.azure.example'),
@@ -363,7 +363,7 @@ describe('[3.3] package', () => {
     });
   });
 
-  test('[3.3.3] the credentials, the addresses and the version are sealed', () => {
+  test('[sms-t49] the credentials, the addresses and the version are sealed', () => {
     const sealed = registry
       .decoratorsOf(SmsAcsConfig, { def: registry.get(Sealed) })
       .map((e) => e.member)
@@ -384,7 +384,7 @@ describe('[3.3] package', () => {
     ]);
   });
 
-  test('[3.3.4] the Entra ID fields of @leyyo/cloud-azure are read under SMS_ACS_*', () => {
+  test('[sms-t50] the Entra ID fields of @leyyo/cloud-azure are read under SMS_ACS_*', () => {
     vi.stubEnv('SMS_ACS_ENDPOINT', 'https://velo.communication.azure.example');
     vi.stubEnv('SMS_ACS_MANAGED_IDENTITY_CLIENT_ID', 'sms-identity');
     vi.stubEnv('SMS_ACS_AUTHORITY_HOST', 'https://login.microsoftonline.us');

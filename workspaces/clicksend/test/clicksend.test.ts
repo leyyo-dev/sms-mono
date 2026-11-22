@@ -48,8 +48,8 @@ async function connected(extra: Partial<SmsClicksendOptions> = {}): Promise<SmsC
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one call with a message per recipient, Basic of the account; ids and parts', async () => {
+describe('the request', () => {
+  test('[sms-t119] one call with a message per recipient, Basic of the account; ids and parts', async () => {
     const before = api.requests().length;
     const sms = await connected({ source: 'velo' });
     // No call at connect.
@@ -94,7 +94,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] a recipient ClickSend refuses is a refused result with its status', async () => {
+  test('[sms-t120] a recipient ClickSend refuses is a refused result with its status', async () => {
     const sms = await connected({ from: undefined });
     statuses = ['SUCCESS', 'INVALID_RECIPIENT'];
     const before = api.requests().length;
@@ -108,7 +108,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.results[1]?.reason, 'INVALID_RECIPIENT');
   });
 
-  test('[3.1.3] every recipient refused: the class of the first status', async () => {
+  test('[sms-t121] every recipient refused: the class of the first status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['INSUFFICIENT_CREDIT', SmsQuotaError],
@@ -126,7 +126,7 @@ describe('[3.1] the request', () => {
     }
   });
 
-  test('[3.1.4] refused before the call: a template, a validity, too many recipients, a wrong alpha tag', async () => {
+  test('[sms-t122] refused before the call: a template, a validity, too many recipients, a wrong alpha tag', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const many = Array.from({ length: 1001 }, (_, i) => `+1202555${String(i).padStart(4, '0')}`);
@@ -146,8 +146,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of ClickSend first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t123] the codes of ClickSend first, then the status', async () => {
     const sms = await connected();
     const cases: [number, string, SmsErrorClass][] = [
       [401, 'INVALID_CREDENTIALS', SmsAuthenticationError],
@@ -174,7 +174,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] a 200 without messages: its code, else a provider error', async () => {
+  test('[sms-t124] a 200 without messages: its code, else a provider error', async () => {
     const sms = await connected();
     api.next.push({ status: 200, body: { http_code: 200, response_code: 'INSUFFICIENT_CREDIT' } });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsQuotaError);
@@ -182,12 +182,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.3] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t125] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.4] no API key stops the connect', async () => {
+  test('[sms-t126] no API key stops the connect', async () => {
     attachFetch();
     const none = SmsClicksend.named('none')
       .configure({ username: KEYS.username, apiKey: '' })
@@ -199,8 +199,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the default address', () => {
+describe('package', () => {
+  test('[sms-t127] the config and the default address', () => {
     assert.equal(SMS_CLICKSEND_CONFIG, 'leyyo.sms.clicksend.SmsClicksendConfig');
     assert.equal(SMS_CLICKSEND_BASE_URL, 'https://rest.clicksend.com');
     assert.equal(typeof SmsClicksendConfig, 'function');

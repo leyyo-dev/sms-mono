@@ -54,8 +54,8 @@ const TEMPLATED: SmsMessage = {
   tags: ['rental'],
 };
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one batchSendSms with X-WSSE to every number; a result and an id per number', async () => {
+describe('the request', () => {
+  test('[sms-t129] one batchSendSms with X-WSSE to every number; a result and an id per number', async () => {
     const before = api.requests().length;
     const sms = await connected({
       signature: 'Velo',
@@ -87,7 +87,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] a template without data has no params; no options, no extend', async () => {
+  test('[sms-t130] a template without data has no params; no options, no extend', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const sent = await sms.send({ to: '+12025550142', template: { id: 't1' } });
@@ -97,7 +97,7 @@ describe('[3.1] the request', () => {
     testMatch.same(paramsOf(request), { from: CHANNEL, to: '+12025550142', templateId: 't1' });
   });
 
-  test('[3.1.3] refused before the call', async () => {
+  test('[sms-t131] refused before the call', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const many = Array.from(
@@ -128,7 +128,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a number Huawei refuses is a refused result with its status; the others are sent', async () => {
+  test('[sms-t132] a number Huawei refuses is a refused result with its status; the others are sent', async () => {
     const sms = await connected();
     api.next.push(statusOf('+447700900123', 'E200028'));
     // The answer has only the refused number; the other one has no status.
@@ -152,8 +152,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the code of an error status, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t133] the code of an error status, then the status', async () => {
     const sms = await connected();
     const cases: [number, string, SmsErrorClass][] = [
       [400, 'E000001', SmsAuthenticationError],
@@ -174,7 +174,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] every number refused, also as E000510: the class of the first status', async () => {
+  test('[sms-t134] every number refused, also as E000510: the class of the first status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['E200015', SmsQuotaError],
@@ -199,7 +199,7 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', template: { id: 't' } }), SmsQuotaError);
   });
 
-  test('[3.2.3] a code of 200 without statuses, statuses, a server not reached, a send past its limit', async () => {
+  test('[sms-t135] a code of 200 without statuses, statuses, a server not reached, a send past its limit', async () => {
     const sms = await connected({ callTimeoutMs: 300 });
     api.next.push({ body: { code: 'E000623', description: 'limit' } });
     await assert.rejects(sms.send(TEMPLATED), SmsQuotaError);
@@ -214,8 +214,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the addresses', () => {
+describe('package', () => {
+  test('[sms-t136] the config and the addresses', () => {
     assert.equal(SMS_HUAWEI_CONFIG, 'leyyo.sms.huawei.SmsHuaweiConfig');
     assert.equal(
       SMS_HUAWEI_SINGAPORE_BASE_URL,
@@ -226,7 +226,7 @@ describe('[3.3] package', () => {
     assert.equal(typeof SmsHuaweiConfig, 'function');
   });
 
-  test('[3.3.2] the config reads SMS_HUAWEI_*', () => {
+  test('[sms-t137] the config reads SMS_HUAWEI_*', () => {
     vi.stubEnv('SMS_HUAWEI_APP_KEY', KEYS.appKey);
     vi.stubEnv('SMS_HUAWEI_APP_SECRET', KEYS.appSecret);
     vi.stubEnv('SMS_HUAWEI_BASE_URL', SMS_HUAWEI_SINGAPORE_BASE_URL);

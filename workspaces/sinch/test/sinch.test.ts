@@ -49,8 +49,8 @@ async function connected(extra: Partial<SmsSinchOptions> = {}): Promise<SmsSinch
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one batch for every recipient, the API token as Bearer; the batch id', async () => {
+describe('the request', () => {
+  test('[sms-t201] one batch for every recipient, the API token as Bearer; the batch id', async () => {
     const before = api.requests().length;
     const sms = await connected({
       deliveryReport: 'per_recipient',
@@ -94,7 +94,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.messageId === undefined && r.segments === 1));
   });
 
-  test('[3.1.2] without a sender, the plan default originator; only the given fields', async () => {
+  test('[sms-t202] without a sender, the plan default originator; only the given fields', async () => {
     const before = api.requests().length;
     const sms = await connected({ from: undefined });
     await sms.send({ to: '+12025550142', text: 'Hi' });
@@ -103,7 +103,7 @@ describe('[3.1] the request', () => {
     testMatch.same(request.body, { to: ['+12025550142'], body: 'Hi', type: 'mt_text' });
   });
 
-  test('[3.1.3] an access key: its OAuth 2.0 token as Bearer, the project in the URL', async () => {
+  test('[sms-t203] an access key: its OAuth 2.0 token as Bearer, the project in the URL', async () => {
     const before = api.requests().length;
     const sms = await connected({
       servicePlanId: undefined,
@@ -131,7 +131,7 @@ describe('[3.1] the request', () => {
     assert.equal(batch?.headers.authorization, 'Bearer velo-oauth');
   });
 
-  test('[3.1.4] refused before the call: a template, too many recipients, a long text or validity', async () => {
+  test('[sms-t204] refused before the call: a template, too many recipients, a long text or validity', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const many = Array.from({ length: 1001 }, (_, i) => `+1202555${String(i).padStart(4, '0')}`);
@@ -150,8 +150,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of Sinch first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t205] the codes of Sinch first, then the status', async () => {
     const sms = await connected();
     const cases: [number, string | undefined, SmsErrorClass][] = [
       [400, 'syntax_constraint_violation', SmsRejectedError],
@@ -177,7 +177,7 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a refused access key is an authentication error', async () => {
+  test('[sms-t206] a refused access key is an authentication error', async () => {
     const sms = await connected({
       servicePlanId: undefined,
       apiToken: undefined,
@@ -188,12 +188,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsAuthenticationError);
   });
 
-  test('[3.2.3] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t207] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.4] no credentials or a wrong region stops the connect', async () => {
+  test('[sms-t208] no credentials or a wrong region stops the connect', async () => {
     attachFetch();
     const none = SmsSinch.named('none').configure({ servicePlanId: 'velo-plan' }).attach();
     assert.equal(
@@ -212,8 +212,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the addresses', () => {
+describe('package', () => {
+  test('[sms-t209] the config and the addresses', () => {
     assert.equal(SMS_SINCH_CONFIG, 'leyyo.sms.sinch.SmsSinchConfig');
     assert.equal(SMS_SINCH_BASE_URL, 'https://us.sms.api.sinch.com');
     testMatch.same(Object.keys(SMS_SINCH_BASE_URLS), ['us', 'eu', 'au', 'br', 'ca']);

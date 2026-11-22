@@ -47,8 +47,8 @@ async function connected(extra: Partial<SmsInfobipOptions> = {}): Promise<SmsInf
   return sms;
 }
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] one message to every recipient, Basic of the user; the bulk id, ids and parts', async () => {
+describe('the request', () => {
+  test('[sms-t148] one message to every recipient, Basic of the user; the bulk id, ids and parts', async () => {
     const before = api.requests().length;
     const sms = await connected({
       notifyUrl: 'https://velo.example/sms',
@@ -99,7 +99,7 @@ describe('[3.1] the request', () => {
     assert.ok(sent.results.every((r) => r.segments === 2 && r.messageId?.startsWith('msg-')));
   });
 
-  test('[3.1.2] an alphanumeric sender as it is; only the given fields', async () => {
+  test('[sms-t149] an alphanumeric sender as it is; only the given fields', async () => {
     const before = api.requests().length;
     const sms = await connected({ from: 'Velo' });
     await sms.send({ to: '+12025550142', text: 'Hi' });
@@ -113,7 +113,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] a rejected destination is a refused result with its status name', async () => {
+  test('[sms-t150] a rejected destination is a refused result with its status name', async () => {
     const sms = await connected();
     statuses = [rejected('REJECTED_DND')];
     const sent = await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
@@ -122,7 +122,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.results[0]?.reason, 'REJECTED_DND');
   });
 
-  test('[3.1.4] every destination rejected: the class of the first status', async () => {
+  test('[sms-t151] every destination rejected: the class of the first status', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['REJECTED_NETWORK', SmsInvalidNumberError],
@@ -150,7 +150,7 @@ describe('[3.1] the request', () => {
     }
   });
 
-  test('[3.1.5] refused before the call: a template, a long text, validity or schedule', async () => {
+  test('[sms-t152] refused before the call: a template, a long text, validity or schedule', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const cases: [string, Parameters<SmsInfobip['send']>[0]][] = [
@@ -172,8 +172,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] the codes of Infobip first, then the status', async () => {
+describe('errors', () => {
+  test('[sms-t153] the codes of Infobip first, then the status', async () => {
     const sms = await connected();
     const cases: [ReturnType<typeof errorOf>, SmsErrorClass][] = [
       [errorOf(400), SmsRejectedError],
@@ -196,12 +196,12 @@ describe('[3.2] errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsProviderError);
   });
 
-  test('[3.2.2] a server nothing listens on fails the send as unavailable', async () => {
+  test('[sms-t154] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);
   });
 
-  test('[3.2.3] no base URL or no password stops the connect', async () => {
+  test('[sms-t155] no base URL or no password stops the connect', async () => {
     attachFetch();
     const noUrl = SmsInfobip.named('no-url')
       .configure({ ...KEYS, baseUrl: '' })
@@ -220,8 +220,8 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config', () => {
+describe('package', () => {
+  test('[sms-t156] the config', () => {
     assert.equal(SMS_INFOBIP_CONFIG, 'leyyo.sms.infobip.SmsInfobipConfig');
     assert.equal(typeof SmsInfobipConfig, 'function');
   });

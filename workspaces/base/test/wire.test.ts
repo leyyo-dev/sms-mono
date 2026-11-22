@@ -18,8 +18,8 @@ async function opened(from?: string): Promise<SmsMemory> {
   return sms;
 }
 
-describe('[4.1] the message drivers get', () => {
-  test('[4.1.1] numbers in E.164 once each, the sender with its kind, the text counted', async () => {
+describe('the message drivers get', () => {
+  test('[sms-t110] numbers in E.164 once each, the sender with its kind, the text counted', async () => {
     const sms = await opened('Velo');
     const sendAt = new Date(Date.now() + 60_000);
     await sms.send({
@@ -45,7 +45,7 @@ describe('[4.1] the message drivers get', () => {
     });
   });
 
-  test('[4.1.2] the sender of the message wins; a phone number and a short code', async () => {
+  test('[sms-t111] the sender of the message wins; a phone number and a short code', async () => {
     const sms = await opened('Velo');
     await sms.send({ from: '+1 202 555 0100', to: '+12025550142', text: 'Hi' });
     testMatch.same(sms.last?.from, { value: '+12025550100', kind: 'phone' });
@@ -57,7 +57,7 @@ describe('[4.1] the message drivers get', () => {
     assert.equal(none.last?.from, undefined);
   });
 
-  test('[4.1.3] a template instead of a text, never both', async () => {
+  test('[sms-t112] a template instead of a text, never both', async () => {
     const sms = await opened();
     await sms.send({ to: '+12025550142', template: { id: ' SMS_1 ', data: { code: '4821' } } });
     testMatch.same(sms.last?.template, { id: 'SMS_1', data: { code: '4821' } });
@@ -69,14 +69,14 @@ describe('[4.1] the message drivers get', () => {
     assert.equal(e.params['field'], 'template');
   });
 
-  test('[4.1.4] a wrong from of the options stops the connect', async () => {
+  test('[sms-t113] a wrong from of the options stops the connect', async () => {
     const sms = SmsMemory.create().configure({ from: 'Velo Rentals Istanbul' }).attach();
     assert.equal(await testTool.rejectionCodeOf(sms.connect()), 'leyyo.sms.wrong-from');
   });
 });
 
-describe('[4.2] segments', () => {
-  test('[4.2.1] GSM-7 takes 160 in one part, 153 in each of more', () => {
+describe('segments', () => {
+  test('[sms-t114] GSM-7 takes 160 in one part, 153 in each of more', () => {
     assert.equal(smsSegmentTool.of('').segments, 1);
     testMatch.same(smsSegmentTool.of('a'.repeat(160)), {
       encoding: 'gsm-7',
@@ -88,7 +88,7 @@ describe('[4.2] segments', () => {
     testMatch.like(smsSegmentTool.of('a'.repeat(307)), { segments: 3 });
   });
 
-  test('[4.2.2] an extension character takes two septets and is never split', () => {
+  test('[sms-t115] an extension character takes two septets and is never split', () => {
     assert.equal(smsSegmentTool.of('{}').units, 4);
     testMatch.like(smsSegmentTool.of('€'.repeat(80)), {
       encoding: 'gsm-7',
@@ -103,7 +103,7 @@ describe('[4.2] segments', () => {
     testMatch.like(smsSegmentTool.of(`${'a'.repeat(152)}€${'a'.repeat(152)}`), { segments: 3 });
   });
 
-  test('[4.2.3] UCS-2 takes 70 in one part, 67 in each of more; a surrogate pair is never split', () => {
+  test('[sms-t116] UCS-2 takes 70 in one part, 67 in each of more; a surrogate pair is never split', () => {
     assert.equal(smsSegmentTool.of('🚲').units, 2);
     testMatch.same(smsSegmentTool.of('ş'.repeat(70)), {
       encoding: 'ucs-2',
@@ -120,8 +120,8 @@ describe('[4.2] segments', () => {
   });
 });
 
-describe('[4.3] sender characters', () => {
-  test('[4.3.1] letters, digits and spaces only, without extra characters', async () => {
+describe('sender characters', () => {
+  test('[sms-t117] letters, digits and spaces only, without extra characters', async () => {
     const sms = await opened();
     for (const from of ['VELO A.S', 'VELO-A', 'ŞUBE']) {
       const e = await testTool.rejectionOf(sms.send({ from, to: '+12025550142', text: 'Hi' }));
@@ -130,7 +130,7 @@ describe('[4.3] sender characters', () => {
     }
   });
 
-  test('[4.3.2] the extra characters of a driver; a letter among them counts as one', () => {
+  test('[sms-t118] the extra characters of a driver; a letter among them counts as one', () => {
     const pattern = wireBuilder.senderPattern(['.', '-', ']', 'Ş']);
     for (const from of ['VELO A.S', 'A-B]C', 'Ş', 'ŞUBE AŞ1234']) {
       assert.ok(pattern.test(from), from);

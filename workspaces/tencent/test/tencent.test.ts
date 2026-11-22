@@ -63,8 +63,8 @@ const TEMPLATED: SmsMessage = {
   tags: ['rental'],
 };
 
-describe('[3.1] the request', () => {
-  test('[3.1.1] signs SendSms with TC3 and sends the template to every number in one call', async () => {
+describe('the request', () => {
+  test('[sms-t221] signs SendSms with TC3 and sends the template to every number in one call', async () => {
     const before = api.requests().length;
     const sms = await connected({ signName: 'Velo', extendCode: '01' });
     // No call at connect.
@@ -98,7 +98,7 @@ describe('[3.1] the request', () => {
     assert.equal(sent.messageId, sent.results[0]?.messageId);
   });
 
-  test('[3.1.2] to the Chinese mainland: no sender id; a template without data has no params', async () => {
+  test('[sms-t222] to the Chinese mainland: no sender id; a template without data has no params', async () => {
     const sms = await connected({ signName: 'Velo' });
     const before = api.requests().length;
     const sent = await sms.send({
@@ -115,7 +115,7 @@ describe('[3.1] the request', () => {
     });
   });
 
-  test('[3.1.3] refused before the call', async () => {
+  test('[sms-t223] refused before the call', async () => {
     const sms = await connected();
     const before = api.requests().length;
     const many = Array.from(
@@ -144,7 +144,7 @@ describe('[3.1] the request', () => {
     assert.equal(api.requests().length, before);
   });
 
-  test('[3.1.4] a number Tencent refuses is a refused result with its code; the others are sent', async () => {
+  test('[sms-t224] a number Tencent refuses is a refused result with its code; the others are sent', async () => {
     const sms = await connected();
     api.next.push(statusOf('+447700900123', 'InvalidParameterValue.IncorrectPhoneNumber'));
     // The answer has only the refused number; the other one has no status.
@@ -177,8 +177,8 @@ describe('[3.1] the request', () => {
   });
 });
 
-describe('[3.2] errors', () => {
-  test('[3.2.1] Response.Error: the exact codes, then their family', async () => {
+describe('errors', () => {
+  test('[sms-t225] Response.Error: the exact codes, then their family', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['AuthFailure.SecretIdNotFound', SmsAuthenticationError],
@@ -212,7 +212,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.2] every number refused: the class of the first code', async () => {
+  test('[sms-t226] every number refused: the class of the first code', async () => {
     const sms = await connected();
     const cases: [string, SmsErrorClass][] = [
       ['LimitExceeded.PhoneNumberThirtySecondLimit', SmsQuotaError],
@@ -230,7 +230,7 @@ describe('[3.2] errors', () => {
     }
   });
 
-  test('[3.2.3] statuses, a code under an error status, a server not reached, a send past its limit', async () => {
+  test('[sms-t227] statuses, a code under an error status, a server not reached, a send past its limit', async () => {
     const sms = await connected({ callTimeoutMs: 300 });
     api.next.push({ status: 503, body: 'Service Unavailable' });
     await assert.rejects(sms.send(TEMPLATED), SmsUnavailableError);
@@ -246,15 +246,15 @@ describe('[3.2] errors', () => {
   });
 });
 
-describe('[3.3] package', () => {
-  test('[3.3.1] the config and the addresses', () => {
+describe('package', () => {
+  test('[sms-t228] the config and the addresses', () => {
     assert.equal(SMS_TENCENT_CONFIG, 'leyyo.sms.tencent.SmsTencentConfig');
     assert.equal(SMS_TENCENT_ENDPOINT, 'https://sms.tencentcloudapi.com');
     assert.equal(SMS_TENCENT_INTL_ENDPOINT, 'https://sms.intl.tencentcloudapi.com');
     assert.equal(typeof SmsTencentConfig, 'function');
   });
 
-  test('[3.3.2] the config reads SMS_TENCENT_*', () => {
+  test('[sms-t229] the config reads SMS_TENCENT_*', () => {
     vi.stubEnv('SMS_TENCENT_SECRET_ID', KEYS.secretId);
     vi.stubEnv('SMS_TENCENT_SECRET_KEY', KEYS.secretKey);
     vi.stubEnv('SMS_TENCENT_REGION', 'ap-guangzhou');

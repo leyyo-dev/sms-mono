@@ -101,8 +101,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * message with every field and gets a result per recipient; refuses an invalid message before the
  * driver; maps the library's errors (with `failNext`); and fails a send after `close`.
  */
-export function smsSuite(file: number, create: SmsSuiteFactory): void {
-  const n = String(file);
+export function smsSuite(_file: number, create: SmsSuiteFactory): void {
   let target: SmsSuiteTarget | undefined;
 
   /** The target, once `beforeAll` opened it. */
@@ -168,8 +167,8 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
     await target.dispose?.();
   });
 
-  describe(`[${n}.1] send`, () => {
-    test(`[${n}.1.1] sends every field and answers a result per recipient`, async () => {
+  describe(`send`, () => {
+    test(`[sms-t79] sends every field and answers a result per recipient`, async () => {
       const { sms, recipients = RECIPIENTS } = opened();
       const { reference, sendAt, validityMs, tags } = full();
       const sent = await sms.send(
@@ -194,7 +193,7 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
       }
     });
 
-    test(`[${n}.1.2] sends a long and a non-GSM text, with their parts`, async (context) => {
+    test(`[sms-t80] sends a long and a non-GSM text, with their parts`, async (context) => {
       if (refused().includes('text')) {
         context.skip();
       }
@@ -207,7 +206,7 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
       assert.ok((unicode.results[0]?.segments ?? 0) >= 1, JSON.stringify(unicode.results));
     });
 
-    test(`[${n}.1.3] refuses the fields its provider cannot take, before the call`, async () => {
+    test(`[sms-t81] refuses the fields its provider cannot take, before the call`, async () => {
       const { sms, deliveries } = opened();
       const before = deliveries?.();
       const fields = full();
@@ -226,8 +225,8 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
     });
   });
 
-  describe(`[${n}.2] invalid messages`, () => {
-    test(`[${n}.2.1] refuses an invalid message before the driver`, async () => {
+  describe(`invalid messages`, () => {
+    test(`[sms-t82] refuses an invalid message before the driver`, async () => {
       const { sms, deliveries } = opened();
       const before = deliveries?.();
       const cases: readonly (readonly [string, SmsMessage])[] = [
@@ -250,7 +249,7 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
       assert.equal(deliveries?.(), before);
     });
 
-    test(`[${n}.2.2] takes the sender characters its driver lists and refuses the others`, async () => {
+    test(`[sms-t83] takes the sender characters its driver lists and refuses the others`, async () => {
       const { sms, deliveries } = opened();
       const other = SENDER_SIGNS.find((c) => !sms.senderChars.includes(c));
       if (other !== undefined) {
@@ -269,8 +268,8 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
     });
   });
 
-  describe(`[${n}.3] errors`, () => {
-    test(`[${n}.3.1] every failure of the library comes out as its class`, async () => {
+  describe(`errors`, () => {
+    test(`[sms-t84] every failure of the library comes out as its class`, async () => {
       const { sms, failNext } = opened();
       // A driver that cannot fake its failures leaves them to its own tests.
       const failures = failNext === undefined ? [] : FAILURES;
@@ -285,8 +284,8 @@ export function smsSuite(file: number, create: SmsSuiteFactory): void {
     });
   });
 
-  describe(`[${n}.4] closed`, () => {
-    test(`[${n}.4.1] a send after close fails as unavailable`, async () => {
+  describe(`closed`, () => {
+    test(`[sms-t85] a send after close fails as unavailable`, async () => {
       const { sms } = opened();
       await sms.close();
       assert.equal(sms.isConnected, false);

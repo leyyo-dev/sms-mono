@@ -5,16 +5,16 @@ import { testMatch, testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
 
-// The hooks of the area and of one connection are in the contract suite (contract.test.ts, [9.7]
-// and [9.8]); this is what an SMS connection reports.
+// The hooks of the area and of one connection are in the contract suite (contract.test.ts);
+// this is what an SMS connection reports.
 
 afterEach(() => {
   smses.$testReset();
   sourceHooks.$testReset();
 });
 
-describe('[10.1] hooks (docs/hooks.md)', () => {
-  test('[10.1.1] a hook object and a transport get opened and closed', async () => {
+describe('hooks (docs/hooks.md)', () => {
+  test('[sms-t99] a hook object and a transport get opened and closed', async () => {
     const opened: SourceOpened[] = [];
     const transport = testTool.transport();
     smses.hook({ opened: (e) => void opened.push(e) });

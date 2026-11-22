@@ -25,8 +25,8 @@ afterAll(() => {
   config.$testReset();
 });
 
-describe.skipIf(!isSet)('[4.1] live', () => {
-  test('[4.1.1] sends one SMS through Sinch and answers its batch id', async () => {
+describe.skipIf(!isSet)('live', () => {
+  test('[sms-t200] sends one SMS through Sinch and answers its batch id', async () => {
     attachFetch();
     const sms = SmsSinch.configure(SMS_SINCH_CONFIG).attach();
     config.load({ sources: [envSource()] });
