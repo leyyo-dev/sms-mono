@@ -8,13 +8,13 @@
     "typescript",
     "x-monorepo"
   ],
-  "homepage": "https://github.com/leyyonet/sms-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/sms-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyonet/sms-mono/issues"
+    "url": "https://github.com/leyyo-dev/sms-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyonet/sms-mono.git"
+    "url": "git+https://github.com/leyyo-dev/sms-mono.git"
   },
   "license": "ISC",
   "author": {
@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@leyyo/build": "^2.0.31",
+    "@leyyo/build": "^2.0.32",
     "@leyyo/cli-eslint": "^2.0.33",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.5",

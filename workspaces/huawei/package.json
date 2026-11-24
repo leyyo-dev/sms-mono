@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-huawei",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Huawei Cloud Message & SMS (MSGSMS) driver of the Leyyo SMS senders: batchSendSms through HttpClient of @leyyo/http with the X-WSSE App Key authentication, without an SDK",
   "keywords": [
     "leyyo",
@@ -12,13 +12,13 @@
     "x-be-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyonet/sms-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/sms-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyonet/sms-mono/issues"
+    "url": "https://github.com/leyyo-dev/sms-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyonet/sms-mono.git",
+    "url": "git+https://github.com/leyyo-dev/sms-mono.git",
     "directory": "workspaces/huawei"
   },
   "license": "ISC",

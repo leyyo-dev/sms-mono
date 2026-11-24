@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-infobip",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Infobip driver of the Leyyo SMS senders: its SMS API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -11,13 +11,13 @@
     "x-be-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyonet/sms-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/sms-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyonet/sms-mono/issues"
+    "url": "https://github.com/leyyo-dev/sms-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyonet/sms-mono.git",
+    "url": "git+https://github.com/leyyo-dev/sms-mono.git",
     "directory": "workspaces/infobip"
   },
   "license": "ISC",

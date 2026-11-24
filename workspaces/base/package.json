@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "The base of the Leyyo SMS senders: lifecycle, pool, setup, message checks (E.164, sender ids), segment counting, errors, metrics and a memory sender",
   "keywords": [
     "leyyo",
@@ -9,13 +9,13 @@
     "x-be-component",
     "x-mr-child"
   ],
-  "homepage": "https://github.com/leyyonet/sms-mono#readme",
+  "homepage": "https://github.com/leyyo-dev/sms-mono#readme",
   "bugs": {
-    "url": "https://github.com/leyyonet/sms-mono/issues"
+    "url": "https://github.com/leyyo-dev/sms-mono/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/leyyonet/sms-mono.git",
+    "url": "git+https://github.com/leyyo-dev/sms-mono.git",
     "directory": "workspaces/base"
   },
   "license": "ISC",
