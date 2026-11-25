@@ -116,6 +116,36 @@ National language shift tables (the Turkish one for `ş`, `ğ`, `ı`) are not us
 text counts as UCS-2 here; a provider that uses them (Netgsm, Verimor) answers its own count, which
 wins in `results`.
 
+## Sending at a time, whatever the driver
+
+`sendAt` asks the provider to schedule a message, and not every provider can (a driver refuses it
+with `SmsInvalidError`, `send-at`). `@leyyo/sms/delayed` schedules it in the application instead,
+through `@leyyo/delayed` (an optional peer): at its time a delayed job sends it through the
+connection of its name, with whatever driver that connection has then.
+
+```ts
+import { delayedJobs } from '@leyyo/delayed';
+import { smsSchedule } from '@leyyo/sms/delayed'; // import it in every pod that runs delayed jobs
+import { recordTies } from '@leyyo/delayed-entity'; // only for messages tied to records
+
+const { id } = await smsSchedule.send(
+  'main',
+  { to: '+905321234567', text: 'Your rental ends tomorrow' },
+  {
+    runAt: '2026-11-26T09:00:00+03:00', // or delayMs
+    key: `rental-reminder:${rental.id}`,
+    records: [recordTies.of(Rental, rental.id, { field: 'status', values: ['active'] })],
+  },
+);
+await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
+```
+
+- The message takes no `sendAt`; its time is `runAt` or `delayMs` (`leyyo.sms.delayed.send-at`).
+- A message the connection refuses as wrong (4xx) parks the job at once; an unavailable provider is
+  tried again. Delivery is at least once: a pod that dies right after the send sends it again.
+- With `records` the message is not sent once its records are gone, in the trash or moved on
+  (`@leyyo/delayed-entity`, loaded only then).
+
 ## Options and limits
 
 The options every driver shares: `from`, `connectTimeoutMs` (the driver's default) and
