@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-mutlucell",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "The Mutlucell driver of the Leyyo SMS senders: its XML SMS gateway through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -65,6 +65,6 @@
     "@leyyo/sms": "*",
     "@leyyo/http": "^2.0.21",
     "@leyyo/http-fetch": "^2.0.12",
-    "@leyyo/test": "^2.0.18"
+    "@leyyo/test": "^2.0.25"
   }
 }

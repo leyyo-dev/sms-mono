@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-aws",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "The AWS End User Messaging SMS driver of the Leyyo SMS senders: SendTextMessage through the AWS SDK",
   "keywords": [
     "leyyo",
@@ -63,7 +63,7 @@
     "@leyyo/cloud-aws": "^0.1.0",
     "@leyyo/core": "^2.0.73",
     "@leyyo/sms": "*",
-    "@leyyo/test": "^2.0.18"
+    "@leyyo/test": "^2.0.25"
   },
   "dependencies": {
     "@aws-sdk/client-pinpoint-sms-voice-v2": "^3.1175.0"
