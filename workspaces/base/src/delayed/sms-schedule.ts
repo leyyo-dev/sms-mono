@@ -34,7 +34,7 @@ export interface SmsSchedule {
 }
 
 class SmsScheduleImpl implements SmsSchedule {
-  send(
+  async send(
     connection: string,
     message: SmsMessage,
     options: SmsScheduleOptions,
@@ -52,7 +52,7 @@ class SmsScheduleImpl implements SmsSchedule {
       );
     }
     const { key, onExists, records, skipWhen, ...when } = options;
-    return delayedJobs.schedule(SmsSendJob, {
+    return await delayedJobs.schedule(SmsSendJob, {
       ...when,
       data: {
         connection,

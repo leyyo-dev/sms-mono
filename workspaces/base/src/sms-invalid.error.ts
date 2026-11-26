@@ -1,4 +1,5 @@
 import { BadRequestError, ErrorDef } from '@leyyo/core';
+import { FQN } from './namespace.ts';
 
 /**
  * The message itself is wrong, found before anything is sent (400): no recipient, a number that
@@ -6,8 +7,7 @@ import { BadRequestError, ErrorDef } from '@leyyo/core';
  * time in the past. `field` names the part: `from`, `to`, `text`, `template`, `reference`,
  * `send-at`, `validity`, `tags`. A driver also refuses so what its provider cannot take.
  */
-@ErrorDef({
+@ErrorDef(FQN, {
   message: 'SMS message for {{connection}} is invalid ({{field}})',
-  fqn: 'leyyo.sms.SmsInvalidError',
 })
 export class SmsInvalidError extends BadRequestError {}

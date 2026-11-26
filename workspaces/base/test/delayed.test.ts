@@ -51,18 +51,14 @@ describe('scheduled SMS', () => {
 
   test('[sms-t275] refuses an unknown connection and a message with its own sendAt', async () => {
     const unknown = await testTool.rejectionOf(
-      Promise.resolve().then(() =>
-        smsSchedule.send('nope', { to: '+12025550142', text: 'x' }, { delayMs: 0 }),
-      ),
+      smsSchedule.send('nope', { to: '+12025550142', text: 'x' }, { delayMs: 0 }),
     );
     assert.equal((unknown as DeveloperError).code, 'leyyo.sms.not-found');
     const withSendAt = await testTool.rejectionOf(
-      Promise.resolve().then(() =>
-        smsSchedule.send(
-          'main',
-          { to: '+12025550142', text: 'x', sendAt: later(HOUR) },
-          { delayMs: 0 },
-        ),
+      smsSchedule.send(
+        'main',
+        { to: '+12025550142', text: 'x', sendAt: later(HOUR) },
+        { delayMs: 0 },
       ),
     );
     assert.equal((withSendAt as DeveloperError).code, 'leyyo.sms.delayed.send-at');
