@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "The base of the Leyyo SMS senders: lifecycle, pool, setup, message checks (E.164, sender ids), segment counting, errors, metrics and a memory sender",
   "keywords": [
     "leyyo",
@@ -71,6 +71,7 @@
     "@leyyo/core": "^2.0.92",
     "@leyyo/delayed": "^0.1.1",
     "@leyyo/delayed-entity": "^0.1.1",
+    "@leyyo/webhook-signature": "^0.1.4",
     "vitest": "^5.0.0"
   },
   "peerDependenciesMeta": {
@@ -88,6 +89,7 @@
     "@leyyo/core": "^2.0.92",
     "@leyyo/delayed": "^0.1.1",
     "@leyyo/delayed-entity": "^0.1.1",
-    "@leyyo/test": "^2.0.25"
+    "@leyyo/test": "^2.0.25",
+    "@leyyo/webhook-signature": "^0.1.4"
   }
 }

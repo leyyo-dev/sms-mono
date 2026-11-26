@@ -8,6 +8,8 @@ import {
   SmsProviderError,
   SmsQuotaError,
   SmsRejectedError,
+  SmsReportSignatureError,
+  SmsReportStatusItems,
   SmsTimeoutError,
   SmsUnavailableError,
   SmsEncodingItems,
@@ -28,6 +30,7 @@ describe('en texts', () => {
       SmsProviderError,
       SmsQuotaError,
       SmsRejectedError,
+      SmsReportSignatureError,
       SmsTimeoutError,
       SmsUnavailableError,
     ];
@@ -57,6 +60,7 @@ describe('en texts', () => {
     for (const [fqn, items] of [
       ['leyyo.sms.SmsEncoding', SmsEncodingItems],
       ['leyyo.sms.SmsSenderKind', SmsSenderKindItems],
+      ['leyyo.sms.SmsReportStatus', SmsReportStatusItems],
     ] as const) {
       assert.ok(texts[fqn] !== undefined, fqn);
       testMatch.same(Object.keys(texts[fqn]).sort(), [...items].sort());

@@ -99,6 +99,14 @@ sent in the form body (`oidcClientCredentials` sends them as Basic only).
   the first status (below), else `SmsRejectedError`.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the v3 delivery reports (`{ results: [...] }`), checked by the secret of their
+address: give Infobip the callback address with `?secret=<reportSecret>`
+(`SMS_INFOBIP_REPORT_SECRET`), since Infobip signs no report. `status.groupName` `ACCEPTED` is
+`queued`, `PENDING` `sent`, `UNDELIVERABLE` `failed`; `error.name` (not `OK`) is the reason and
+`doneAt` the time.
+
 ## Errors
 
 The `name` of a message's status, or the `messageId` of an older error answer

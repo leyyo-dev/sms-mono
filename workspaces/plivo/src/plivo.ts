@@ -16,7 +16,11 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
+import { webhookHmac } from '@leyyo/webhook-signature';
 import {
   HttpClient,
   HttpClientCanceledError,
@@ -24,6 +28,17 @@ import {
   HttpClientTimeoutError,
 } from '@leyyo/http';
 import { SMS_PLIVO_BASE_URL, SmsPlivoConfig, type SmsPlivoOptions } from './config/plivo.config.ts';
+
+/** The statuses of Plivo's message status callbacks. */
+const PLIVO_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  queued: 'queued',
+  sent: 'sent',
+  delivered: 'delivered',
+  read: 'delivered',
+  undelivered: 'failed',
+  failed: 'failed',
+  rejected: 'rejected',
+};
 
 /** The setup of `SmsPlivo`: `.configure(...)`, `.attach()`. */
 export class SmsPlivoSetup extends SmsSetup<SmsPlivo, SmsPlivoOptions> {}
@@ -76,6 +91,59 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('plivo', name, settings, undefined, hooks);
+  }
+  /**
+   * A message status callback (a form body, or the query of a GET): `X-Plivo-Signature-V2` (or
+   * `-Ma-V2`) is the base64 HMAC-SHA256, keyed with the Auth Token, of the address Plivo called
+   * without its query (`statusUrl` of the options, else the address of the notification) followed
+   * by `X-Plivo-Signature-V2-Nonce`; compared in constant time.
+   * @see https://www.plivo.com/docs/messaging/concepts/signature-validation
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    const { authToken, statusUrl } = this.resolved();
+    const called = statusUrl ?? wire.url;
+    const nonce = wire.headers['x-plivo-signature-v2-nonce'];
+    if (called === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.plivo.report-setup',
+        'Plivo status callbacks need the callback address',
+        {
+          connection: this.name,
+          hint: 'Plivo signs a callback over the address it called; it is needed to check it.',
+          fix: 'Set SMS_PLIVO_STATUS_URL, or give the address of the notification.',
+        },
+      );
+    }
+    if (nonce === undefined) {
+      throw this.refuseReport('no X-Plivo-Signature-V2-Nonce');
+    }
+    const url = new URL(called);
+    const base = `${url.protocol}//${url.host}${url.pathname}`;
+    const expected = webhookHmac.hmac('sha256', authToken, `${base}${nonce}`, 'base64');
+    const given = [wire.headers['x-plivo-signature-v2'], wire.headers['x-plivo-signature-ma-v2']];
+    if (!given.some((g) => webhookHmac.isEqual(expected, g))) {
+      throw this.refuseReport('X-Plivo-Signature-V2 does not match');
+    }
+    const fields =
+      wire.body.trim() === ''
+        ? Object.fromEntries(new URL(wire.url ?? called).searchParams)
+        : this.reportFormOf(wire);
+    const messageId = fields['MessageUUID'];
+    const providerStatus = fields['Status'] ?? '';
+    if (messageId === undefined || messageId === '') {
+      return [];
+    }
+    const to = fields['To'];
+    const code = fields['ErrorCode'];
+    return [
+      {
+        messageId,
+        ...(to === undefined || to === '' ? {} : { to: to.startsWith('+') ? to : `+${to}` }),
+        status: PLIVO_STATUSES[providerStatus] ?? 'unknown',
+        providerStatus,
+        ...(code === undefined || code === '' || code === '000' ? {} : { reason: code }),
+      },
+    ];
   }
 
   /**

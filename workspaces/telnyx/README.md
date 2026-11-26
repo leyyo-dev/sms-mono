@@ -90,6 +90,15 @@ baggage. `connectTimeoutMs` is not used: opening makes no call.
 - **Answer** (200): `data.id` is the recipient's `messageId`, `data.parts` its `segments`.
 - No retries, so no `Idempotency-Key` either (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads Telnyx's messaging webhooks (`message.sent`, `message.finalized`):
+`telnyx-signature-ed25519`, the base64 ed25519 signature of `{telnyx-timestamp}|{body}` under the
+account's public key (`publicKey`, `SMS_TELNYX_PUBLIC_KEY`: the 32 bytes or an SPKI, base64), the
+timestamp within 5 minutes. One report per recipient of `payload.to[]`: `queued` and `sending` are
+`queued`, `sending_failed` and `delivery_failed` are `failed`, `delivery_unconfirmed` is `unknown`;
+the code of the first error is the reason.
+
 ## Errors
 
 The `code` of the first entry of `errors` first, then the status (`classOfStatus` of the base):

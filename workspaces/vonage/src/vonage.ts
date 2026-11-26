@@ -17,6 +17,9 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -29,6 +32,17 @@ import {
   SmsVonageConfig,
   type SmsVonageOptions,
 } from './config/vonage.config.ts';
+
+/** The statuses of Vonage's delivery receipts. */
+const VONAGE_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  accepted: 'sent',
+  buffered: 'sent',
+  delivered: 'delivered',
+  expired: 'expired',
+  failed: 'failed',
+  rejected: 'rejected',
+  unknown: 'unknown',
+};
 
 /** The setup of `SmsVonage`: `.configure(...)`, `.attach()`. */
 export class SmsVonageSetup extends SmsSetup<SmsVonage, SmsVonageOptions> {}
@@ -106,6 +120,39 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('vonage', name, settings, undefined, hooks);
+  }
+  /**
+   * A delivery receipt (DLR, a JSON body, or the query of a GET): checked by the secret of its
+   * address (`reportSecret`, the query parameter `secret`), since an SMS API receipt is signed only
+   * on request to Vonage. `msisdn` is the recipient (`to` is the sender).
+   * @see https://developer.vonage.com/en/messaging/sms/guides/delivery-receipts
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const fields: Readonly<Record<string, unknown>> =
+      wire.body.trim() === ''
+        ? Object.fromEntries(new URL(wire.url ?? '', 'http://report.invalid').searchParams)
+        : this.reportJsonOf(wire);
+    const messageId = fields['messageId'];
+    const providerStatus = typeof fields['status'] === 'string' ? fields['status'] : '';
+    if (typeof messageId !== 'string' || messageId === '') {
+      return [];
+    }
+    const to = fields['msisdn'];
+    const code = fields['err-code'];
+    const at = fields['message-timestamp'];
+    return [
+      {
+        messageId,
+        ...(typeof to === 'string' && to !== '' ? { to: to.startsWith('+') ? to : `+${to}` } : {}),
+        status: VONAGE_STATUSES[providerStatus] ?? 'unknown',
+        providerStatus,
+        ...(typeof code === 'string' && code !== '' && code !== '0' ? { reason: code } : {}),
+        ...(typeof at === 'string' && at !== ''
+          ? { at: new Date(`${at.replace(' ', 'T')}Z`).toISOString() }
+          : {}),
+      },
+    ];
   }
 
   /**

@@ -146,6 +146,40 @@ await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
 - With `records` the message is not sent once its records are gone, in the trash or moved on
   (`@leyyo/delayed-entity`, loaded only then).
 
+## Delivery reports
+
+`report({ url, headers, body })` reads a delivery report (the provider's webhook) exactly as it came
+(the raw body, before any parsing): it checks the provider's signature, or the secret of the
+address for a provider that signs nothing, and answers one `SmsReport` per message and recipient:
+`messageId` (the `messageId` of `send`), `to`, `status`, the provider's own `providerStatus`, a
+`reason` of a failure and `at` when the provider says them. A report that cannot be verified is
+`SmsReportSignatureError` (401); a driver without delivery reports is the developer error
+`leyyo.sms.report.unsupported`. Reports may come twice and out of order: act on the latest `at` of
+a `messageId`.
+
+| `status`    | Meaning                                 |
+| ----------- | --------------------------------------- |
+| `queued`    | at the provider                         |
+| `sent`      | handed to the operator                  |
+| `delivered` | delivered to the handset                |
+| `failed`    | not delivered                           |
+| `expired`   | its validity ended before delivery      |
+| `rejected`  | refused by the provider or the operator |
+| `unknown`   | no receipt that tells                   |
+
+| Driver  | Checked by                                                         |
+| ------- | ------------------------------------------------------------------ |
+| Twilio  | `X-Twilio-Signature` (HMAC-SHA1 of the address and the fields)     |
+| Plivo   | `X-Plivo-Signature-V2` (HMAC-SHA256 of the address and the nonce)  |
+| Telnyx  | `telnyx-signature-ed25519` (ed25519 of the timestamp and the body) |
+| Vonage  | the secret of the address (`reportSecret`, `?secret=`)             |
+| Infobip | the secret of the address (`reportSecret`, `?secret=`)             |
+| Sinch   | the secret of the address (`reportSecret`, `?secret=`)             |
+
+On a route of `@leyyo/server`, `@SmsReports('twilio')` of `@leyyo/sms-http` does it and gives the
+reports to the handler (`ctx.get(SMS_REPORTS)`). A driver writes `reportsOf(wire)` with the helpers
+`refuseReport`, `reportFormOf`, `reportJsonOf` and `checkReportSecret` of `SmsBase`.
+
 ## Options and limits
 
 The options every driver shares: `from`, `connectTimeoutMs` (the driver's default) and

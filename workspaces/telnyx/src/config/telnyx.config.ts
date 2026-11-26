@@ -31,6 +31,11 @@ export interface SmsTelnyxOptions extends SmsOptions {
   readonly autoDetect?: boolean | undefined;
   /** The address of the API; `https://api.telnyx.com` when missing (a proxy, a test server). */
   readonly baseUrl?: string | undefined;
+  /**
+   * The public key of the account (Mission Control, Keys & Credentials), base64: it checks the
+   * ed25519 signature of the webhooks, the delivery reports of `report`.
+   */
+  readonly publicKey?: string | undefined;
 }
 
 /**
@@ -55,6 +60,8 @@ export class SmsTelnyxConfig implements SmsTelnyxOptions {
   @Field('boolean | undefined') autoDetect: boolean | undefined;
   /** `SMS_TELNYX_BASE_URL`: the address of the API; `https://api.telnyx.com` when missing. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  /** `SMS_TELNYX_PUBLIC_KEY`: the public key that checks the signatures of the webhooks. */
+  @Field('leyyo.core.PlainText | undefined') publicKey: string | undefined;
   /** `SMS_TELNYX_FROM`: the sender of the messages that give none (a Telnyx number, a sender id). */
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_TELNYX_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */

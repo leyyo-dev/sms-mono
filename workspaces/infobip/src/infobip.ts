@@ -17,6 +17,9 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -25,6 +28,16 @@ import {
   HttpClientTimeoutError,
 } from '@leyyo/http';
 import { SmsInfobipConfig, type SmsInfobipOptions } from './config/infobip.config.ts';
+
+/** The status groups of Infobip's delivery reports. */
+const INFOBIP_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  ACCEPTED: 'queued',
+  PENDING: 'sent',
+  DELIVERED: 'delivered',
+  UNDELIVERABLE: 'failed',
+  EXPIRED: 'expired',
+  REJECTED: 'rejected',
+};
 
 /** The setup of `SmsInfobip`: `.configure(...)`, `.attach()`. */
 export class SmsInfobipSetup extends SmsSetup<SmsInfobip, SmsInfobipOptions> {}
@@ -109,6 +122,46 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('infobip', name, settings, undefined, hooks);
+  }
+  /**
+   * The delivery reports of a v3 webhook (`{ results: [...] }`, JSON): checked by the secret of its
+   * address (`reportSecret`, the query parameter `secret`), since Infobip signs no report.
+   * @see https://www.infobip.com/docs/api/channels/sms/logs-and-status-reports/receive-outbound-sms-message-report-v3
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const results = this.reportJsonOf(wire)['results'];
+    if (!Array.isArray(results)) {
+      throw this.refuseReport('a body without results');
+    }
+    return results.flatMap((r: unknown): SmsReport[] => {
+      const item = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      const status = (item['status'] ?? {}) as Record<string, unknown>;
+      const error = (item['error'] ?? {}) as Record<string, unknown>;
+      const messageId = item['messageId'];
+      const group = typeof status['groupName'] === 'string' ? status['groupName'] : '';
+      if (typeof messageId !== 'string' || messageId === '') {
+        return [];
+      }
+      const to = item['to'];
+      const reason =
+        error['groupName'] !== 'OK' && typeof error['name'] === 'string'
+          ? error['name']
+          : undefined;
+      const done = typeof item['doneAt'] === 'string' ? new Date(item['doneAt']) : undefined;
+      return [
+        {
+          messageId,
+          ...(typeof to === 'string' && to !== ''
+            ? { to: to.startsWith('+') ? to : `+${to}` }
+            : {}),
+          status: INFOBIP_STATUSES[group] ?? 'unknown',
+          providerStatus: typeof status['name'] === 'string' ? status['name'] : group,
+          ...(reason === undefined ? {} : { reason }),
+          ...(done === undefined || Number.isNaN(done.getTime()) ? {} : { at: done.toISOString() }),
+        },
+      ];
+    });
   }
 
   /**

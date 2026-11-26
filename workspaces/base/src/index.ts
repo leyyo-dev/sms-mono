@@ -17,6 +17,10 @@ export { SmsInvalidNumberError } from './sms-invalid-number.error.ts';
 export { SmsProviderError } from './sms-provider.error.ts';
 export { SmsQuotaError } from './sms-quota.error.ts';
 export { SmsRejectedError } from './sms-rejected.error.ts';
+export { SmsReportSignatureError } from './sms-report-signature.error.ts';
+export type { SmsNotification, SmsReport, WireReport } from './report.ts';
+export type { SmsReportStatus } from './sms-report-status.ts';
+export { SmsReportStatusItems } from './sms-report-status.ts';
 export { SmsTimeoutError } from './sms-timeout.error.ts';
 export { SmsUnavailableError } from './sms-unavailable.error.ts';
 export type {

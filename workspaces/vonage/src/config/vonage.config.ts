@@ -30,6 +30,11 @@ export interface SmsVonageOptions extends SmsOptions {
   readonly contentId?: string | undefined;
   /** The address of the API; `https://rest.nexmo.com` when missing (a proxy, a test server). */
   readonly baseUrl?: string | undefined;
+  /**
+   * The secret of the address the provider posts the delivery reports to: the query parameter
+   * `secret` of that address, checked by `report` (the provider signs no report).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -56,6 +61,8 @@ export class SmsVonageConfig implements SmsVonageOptions {
   @Field('leyyo.core.PlainText | undefined') contentId: string | undefined;
   /** `SMS_VONAGE_BASE_URL`: the address of the API; `https://rest.nexmo.com` when missing. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  /** `SMS_VONAGE_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
   /** `SMS_VONAGE_FROM`: the sender of the messages that give none (a Vonage number, a sender id). */
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_VONAGE_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */

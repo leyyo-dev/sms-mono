@@ -87,6 +87,14 @@ and digits stops the connect (`leyyo.sms.plivo.invalid-account`), as do an empty
   parts, so `segments` is the base's count.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads Plivo's message status callbacks (`statusUrl`): `X-Plivo-Signature-V2` (or
+`-Ma-V2`), the base64 HMAC-SHA256 keyed with the Auth Token of the address without its query
+(`statusUrl` of the options, else the address of the notification) followed by
+`X-Plivo-Signature-V2-Nonce`. `Status` `queued`, `sent`, `delivered` (and `read`), `undelivered`
+and `failed` map as their names say; `ErrorCode` other than `000` is the reason.
+
 ## Errors
 
 Plivo's error answer is `{ api_id, error }`, a text without a code. The driver reads the status,

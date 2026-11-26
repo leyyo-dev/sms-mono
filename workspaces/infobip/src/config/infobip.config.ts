@@ -21,6 +21,11 @@ export interface SmsInfobipOptions extends SmsOptions {
   readonly entityId?: string | undefined;
   /** `options.platform.applicationId`: the application of the messages (CPaaS X). */
   readonly applicationId?: string | undefined;
+  /**
+   * The secret of the address the provider posts the delivery reports to: the query parameter
+   * `secret` of that address, checked by `report` (the provider signs no report).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -41,6 +46,8 @@ export class SmsInfobipConfig implements SmsInfobipOptions {
   @Field('leyyo.core.PlainText | undefined') entityId: string | undefined;
   /** `SMS_INFOBIP_APPLICATION_ID`: the application of the messages. */
   @Field('leyyo.core.PlainText | undefined') applicationId: string | undefined;
+  /** `SMS_INFOBIP_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
   /** `SMS_INFOBIP_FROM`: the sender of the messages that give none (a sender id, a number). */
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_INFOBIP_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */

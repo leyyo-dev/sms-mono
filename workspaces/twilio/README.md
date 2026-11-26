@@ -84,6 +84,16 @@ baggage. `connectTimeoutMs` is not used: opening makes no call.
   sender; then the base's count is used).
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads Twilio's status callbacks (`statusCallback`): `X-Twilio-Signature`, the base64
+HMAC-SHA1 keyed with the Auth Token of the address Twilio called (`statusCallback` of the options,
+else the address of the notification) and every field sorted by name, each name followed by its
+value. It needs the Auth Token (`leyyo.sms.twilio.report-setup` without it or an address).
+`MessageStatus` `queued`, `sending`, `accepted`, `scheduled` are `queued`, `sent` is `sent`,
+`delivered` and `read` are `delivered`, `undelivered`, `failed` and `canceled` are `failed` with
+`ErrorCode` as the reason; inbound statuses give no report.
+
 ## Errors
 
 The `code` of Twilio's answer first, then the status (`classOfStatus` of the base):

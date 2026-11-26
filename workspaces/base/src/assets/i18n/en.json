@@ -3,6 +3,15 @@
     "gsm-7": "GSM 7-bit",
     "ucs-2": "UCS-2"
   },
+  "leyyo.sms.SmsReportStatus": {
+    "queued": "Queued",
+    "sent": "Sent",
+    "delivered": "Delivered",
+    "failed": "Failed",
+    "expired": "Expired",
+    "rejected": "Rejected",
+    "unknown": "Unknown"
+  },
   "leyyo.sms.SmsSenderKind": {
     "alphanumeric": "Alphanumeric sender id",
     "phone": "Phone number",
@@ -16,6 +25,7 @@
     "SmsRejectedError": "SMS connection {{connection}} was refused the message by the provider ({{op}})",
     "SmsInvalidNumberError": "SMS connection {{connection}} was told a number cannot get an SMS ({{op}})",
     "SmsInvalidError": "SMS message for {{connection}} is invalid ({{field}})",
-    "SmsProviderError": "SMS connection {{connection}} failed ({{op}})"
+    "SmsProviderError": "SMS connection {{connection}} failed ({{op}})",
+    "SmsReportSignatureError": "Delivery report for {{connection}} could not be verified ({{reason}})"
   }
 }

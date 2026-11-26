@@ -15,6 +15,9 @@ import {
   type SmsHook,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -34,6 +37,20 @@ import {
   type SmsSinchOptions,
   type SmsSinchRegion,
 } from './config/sinch.config.ts';
+
+/** The statuses of Sinch's recipient delivery reports. */
+const SINCH_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  Queued: 'queued',
+  Dispatched: 'sent',
+  Aborted: 'failed',
+  Cancelled: 'failed',
+  Failed: 'failed',
+  Deleted: 'failed',
+  Delivered: 'delivered',
+  Expired: 'expired',
+  Rejected: 'rejected',
+  Unknown: 'unknown',
+};
 
 /** The setup of `SmsSinch`: `.configure(...)`, `.attach()`. */
 export class SmsSinchSetup extends SmsSetup<SmsSinch, SmsSinchOptions> {}
@@ -97,6 +114,37 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('sinch', name, settings, undefined, hooks);
+  }
+  /**
+   * A recipient delivery report (`recipient_delivery_report_sms`, JSON): checked by the secret of
+   * its address (`reportSecret`, the query parameter `secret`), since Sinch signs no report. A
+   * batch report gives none.
+   * @see https://developers.sinch.com/docs/sms/api-reference/sms/delivery-reports/deliveryreport.md
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const body = this.reportJsonOf(wire);
+    const batchId = body['batch_id'];
+    const providerStatus = typeof body['status'] === 'string' ? body['status'] : '';
+    if (body['type'] !== 'recipient_delivery_report_sms' || typeof batchId !== 'string') {
+      return [];
+    }
+    const to = body['recipient'];
+    const code = body['code'];
+    const at = body['operator_status_at'] ?? body['at'];
+    const when = typeof at === 'string' ? new Date(at) : undefined;
+    return [
+      {
+        messageId: batchId,
+        ...(typeof to === 'string' && to !== '' ? { to: to.startsWith('+') ? to : `+${to}` } : {}),
+        status: SINCH_STATUSES[providerStatus] ?? 'unknown',
+        providerStatus,
+        ...(providerStatus !== 'Delivered' && (typeof code === 'number' || typeof code === 'string')
+          ? { reason: String(code) }
+          : {}),
+        ...(when === undefined || Number.isNaN(when.getTime()) ? {} : { at: when.toISOString() }),
+      },
+    ];
   }
 
   /**

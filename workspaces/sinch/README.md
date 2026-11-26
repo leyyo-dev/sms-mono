@@ -105,6 +105,15 @@ per region), `SMS_SINCH_BASE_URL` (the US one), `SMS_SINCH_OAUTH_BASE_URLS`
   go as written (not verified).
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the recipient delivery reports (`delivery_report: per_recipient` or
+`per_recipient_final`), checked by the secret of their address: give Sinch the callback address
+with `?secret=<reportSecret>` (`SMS_SINCH_REPORT_SECRET`), since Sinch signs no report. The
+`messageId` is the `batch_id` (as `send` answers); `Dispatched` is `sent`, `Aborted`, `Cancelled`
+and `Deleted` are `failed`; `code` is the reason, `operator_status_at` (else `at`) the time. A batch
+report gives none.
+
 ## Errors
 
 The `code` of Sinch's answer (`{ code, text }`) first, then the status (`classOfStatus` of the

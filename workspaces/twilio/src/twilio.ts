@@ -15,9 +15,13 @@ import {
   type SmsErrorClass,
   type SmsHook,
   type SmsRecipientResult,
+  type SmsReport,
+  type SmsReportStatus,
   type SmsSettings,
+  type WireReport,
   type WireSms,
 } from '@leyyo/sms';
+import { webhookHmac } from '@leyyo/webhook-signature';
 import {
   HttpClient,
   HttpClientCanceledError,
@@ -49,6 +53,24 @@ const MAX_SCHEDULE_MS = 35 * 24 * 60 * 60 * 1000;
 
 /** An SID of Twilio: two letters and 32 hex digits; it is a part of the URL. */
 const ACCOUNT_SID = /^AC[0-9a-fA-F]{32}$/;
+
+/**
+ * The statuses of Twilio's status callbacks (`MessageStatus`); the inbound ones (`receiving`,
+ * `received`) are no delivery reports.
+ */
+const REPORT_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  accepted: 'queued',
+  scheduled: 'queued',
+  queued: 'queued',
+  sending: 'queued',
+  sent: 'sent',
+  delivered: 'delivered',
+  read: 'delivered',
+  undelivered: 'failed',
+  failed: 'failed',
+  canceled: 'failed',
+  partially_delivered: 'failed',
+};
 
 /** Twilio's error codes (`code` of its answer) that say more than the status. */
 const CODES: Readonly<Partial<Record<number, SmsErrorClass>>> = {
@@ -160,6 +182,56 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
       });
       return this._resultOf(to, body);
     });
+  }
+
+  /**
+   * A status callback (a form): `X-Twilio-Signature` is the base64 HMAC-SHA1, keyed with the Auth
+   * Token, of the address Twilio called (`statusCallback` of the options, else the address of the
+   * notification) and every field, sorted by name, each name followed by its value; compared in
+   * constant time. Inbound statuses give no report.
+   * @see https://www.twilio.com/docs/usage/webhooks/webhooks-security
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    const { authToken, statusCallback } = this.resolved();
+    const url = statusCallback ?? wire.url;
+    if (authToken === undefined || authToken === '' || url === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.twilio.report-setup',
+        'Twilio status callbacks need the Auth Token and the callback address',
+        {
+          connection: this.name,
+          hint: 'Twilio signs a callback with the Auth Token over the address it called; both are needed to check it.',
+          fix: 'Set SMS_TWILIO_AUTH_TOKEN and SMS_TWILIO_STATUS_CALLBACK (or give the address of the notification).',
+        },
+      );
+    }
+    const fields = this.reportFormOf(wire);
+    const signed =
+      url +
+      Object.keys(fields)
+        .sort()
+        .map((k) => `${k}${fields[k] ?? ''}`)
+        .join('');
+    const expected = webhookHmac.hmac('sha1', authToken, signed, 'base64');
+    if (!webhookHmac.isEqual(expected, wire.headers['x-twilio-signature'])) {
+      throw this.refuseReport('X-Twilio-Signature does not match');
+    }
+    const providerStatus = fields['MessageStatus'] ?? fields['SmsStatus'] ?? '';
+    const messageId = fields['MessageSid'] ?? fields['SmsSid'];
+    const status = REPORT_STATUSES[providerStatus];
+    if (status === undefined || messageId === undefined) {
+      return [];
+    }
+    const errorCode = fields['ErrorCode'];
+    return [
+      {
+        messageId,
+        ...(fields['To'] === undefined ? {} : { to: fields['To'] }),
+        status,
+        providerStatus,
+        ...(errorCode === undefined || errorCode === '' ? {} : { reason: errorCode }),
+      },
+    ];
   }
 
   protected override errorReasonOf(e: unknown): string | undefined {

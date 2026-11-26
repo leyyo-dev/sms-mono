@@ -39,7 +39,8 @@
     "workspaces/iletimerkezi",
     "workspaces/verimor",
     "workspaces/mutlucell",
-    "workspaces/mobildev"
+    "workspaces/mobildev",
+    "workspaces/http"
   ],
   "engines": {
     "node": ">=24"

@@ -19,6 +19,7 @@ Workspaces (each versions on its own):
 | Folder                    | Package                   | What it has                                                                                                                                                |
 | ------------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `workspaces/base`         | `@leyyo/sms`              | `SmsBase`, the setup, pool, host, message checks (E.164, sender ids), `smsSegmentTool`, errors, metrics; `SmsMemory` and `smsSuite` under `/testing/suite` |
+| `workspaces/http`         | `@leyyo/sms-http`         | `@SmsReports`: a route of `@leyyo/server` that takes the verified delivery reports of a connection                                                         |
 | `workspaces/twilio`       | `@leyyo/sms-twilio`       | `SmsTwilio`: Twilio's Messages API through `HttpClient` of `@leyyo/http`, no SDK; one number per call                                                      |
 | `workspaces/vonage`       | `@leyyo/sms-vonage`       | `SmsVonage`: Vonage's SMS API through `HttpClient`, no SDK                                                                                                 |
 | `workspaces/plivo`        | `@leyyo/sms-plivo`        | `SmsPlivo`: Plivo's Message API through `HttpClient`, no SDK                                                                                               |

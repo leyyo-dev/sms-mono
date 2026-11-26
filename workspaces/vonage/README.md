@@ -101,6 +101,14 @@ the parts of a message (`message-count`, an id per part) and a status per part i
   `segments`. A non-zero status of any part fails that recipient with the class below.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the delivery receipts of the SMS API (a JSON body, or the query of a GET), checked
+by the secret of their address: give Vonage the callback address with `?secret=<reportSecret>`
+(`SMS_VONAGE_REPORT_SECRET`). Signed receipts (`sig`) come only on request to Vonage and are not
+checked yet. `msisdn` is the recipient; `accepted` and `buffered` are `sent`; a non-zero
+`err-code` is the reason; `message-timestamp` (UTC) is `at`.
+
 ## Errors
 
 The `status` of the answer first, then the HTTP status (`classOfStatus` of the base):

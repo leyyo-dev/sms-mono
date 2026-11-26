@@ -1,3 +1,4 @@
+import { createPublicKey, verify, type KeyObject } from 'node:crypto';
 import { BaseError, DeveloperError, type HookSet } from '@leyyo/core';
 import {
   SMS_CALL_TIMEOUT_MS,
@@ -17,7 +18,11 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
+import { webhookHmac } from '@leyyo/webhook-signature';
 import {
   HttpClient,
   HttpClientCanceledError,
@@ -29,6 +34,23 @@ import {
   SmsTelnyxConfig,
   type SmsTelnyxOptions,
 } from './config/telnyx.config.ts';
+
+/** The statuses of the recipients of Telnyx's messaging webhooks. */
+const TELNYX_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  queued: 'queued',
+  sending: 'queued',
+  sent: 'sent',
+  delivered: 'delivered',
+  sending_failed: 'failed',
+  delivery_failed: 'failed',
+  delivery_unconfirmed: 'unknown',
+};
+
+/** How far `telnyx-timestamp` may be from now: 5 minutes. */
+const TELNYX_TOLERANCE_MS = 300_000;
+
+/** The DER of an SPKI ed25519 public key before its 32 bytes (RFC 8410). */
+const SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
 
 /** The setup of `SmsTelnyx`: `.configure(...)`, `.attach()`. */
 export class SmsTelnyxSetup extends SmsSetup<SmsTelnyx, SmsTelnyxOptions> {}
@@ -147,6 +169,89 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('telnyx', name, settings, undefined, hooks);
+  }
+  /**
+   * A messaging webhook (`message.sent`, `message.finalized`, JSON): `telnyx-signature-ed25519` is
+   * the base64 ed25519 signature of `{telnyx-timestamp}|{body}` under the account's public key
+   * (`publicKey`), and the timestamp is within 5 minutes. One report per recipient (`to[]`);
+   * other events give none.
+   * @see https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    const key = this._publicKey();
+    const timestamp = wire.headers['telnyx-timestamp'];
+    const signature = wire.headers['telnyx-signature-ed25519'];
+    if (timestamp === undefined || signature === undefined) {
+      throw this.refuseReport('no telnyx-signature-ed25519 or telnyx-timestamp');
+    }
+    if (!webhookHmac.isFresh(timestamp, TELNYX_TOLERANCE_MS)) {
+      throw this.refuseReport('telnyx-timestamp is outside 5 minutes');
+    }
+    const signed = Buffer.concat([Buffer.from(`${timestamp}|`, 'utf8'), wire.bytes]);
+    if (
+      !/^[A-Za-z0-9+/]+={0,2}$/.test(signature) ||
+      !verify(null, signed, key, Buffer.from(signature, 'base64'))
+    ) {
+      throw this.refuseReport('telnyx-signature-ed25519 does not match');
+    }
+    const data = (this.reportJsonOf(wire)['data'] ?? {}) as Record<string, unknown>;
+    const event = data['event_type'];
+    const payload = (data['payload'] ?? {}) as Record<string, unknown>;
+    const messageId = payload['id'];
+    if (
+      (event !== 'message.sent' && event !== 'message.finalized') ||
+      typeof messageId !== 'string'
+    ) {
+      return [];
+    }
+    const errors = Array.isArray(payload['errors'])
+      ? (payload['errors'] as Record<string, unknown>[])
+      : [];
+    const code = errors[0]?.['code'];
+    const at = typeof data['occurred_at'] === 'string' ? new Date(data['occurred_at']) : undefined;
+    const recipients = Array.isArray(payload['to'])
+      ? (payload['to'] as Record<string, unknown>[])
+      : [];
+    return recipients.flatMap((r): SmsReport[] => {
+      const providerStatus = typeof r['status'] === 'string' ? r['status'] : '';
+      const to = r['phone_number'];
+      return [
+        {
+          messageId,
+          ...(typeof to === 'string' && to !== '' ? { to } : {}),
+          status: TELNYX_STATUSES[providerStatus] ?? 'unknown',
+          providerStatus,
+          ...(typeof code === 'string' || typeof code === 'number' ? { reason: String(code) } : {}),
+          ...(at === undefined || Number.isNaN(at.getTime()) ? {} : { at: at.toISOString() }),
+        },
+      ];
+    });
+  }
+
+  /**
+   * The public key of the options: 32 raw bytes or an SPKI DER, in base64.
+   * @throws {DeveloperError} `leyyo.sms.telnyx.no-public-key` without one or for one that cannot be read.
+   */
+  private _publicKey(): KeyObject {
+    const given = this.resolved().publicKey;
+    const bytes = given === undefined ? undefined : Buffer.from(given, 'base64');
+    try {
+      if (bytes !== undefined && bytes.length > 0) {
+        const der = bytes.length === 32 ? Buffer.concat([SPKI_PREFIX, bytes]) : bytes;
+        return createPublicKey({ key: der, format: 'der', type: 'spki' });
+      }
+    } catch {
+      // Not a key; the developer error below.
+    }
+    throw new DeveloperError(
+      'leyyo.sms.telnyx.no-public-key',
+      'Telnyx webhooks need the public key of the account',
+      {
+        connection: this.name,
+        hint: 'Telnyx signs its webhooks with ed25519; the public key of the account checks them.',
+        fix: 'Set SMS_TELNYX_PUBLIC_KEY to the public key of Mission Control (Keys & Credentials), base64.',
+      },
+    );
   }
 
   /**

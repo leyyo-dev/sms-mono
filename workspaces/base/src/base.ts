@@ -18,6 +18,9 @@ import { SmsRejectedError } from './sms-rejected.error.ts';
 import { SmsTimeoutError } from './sms-timeout.error.ts';
 import { SmsUnavailableError } from './sms-unavailable.error.ts';
 import { smsHooks, type SmsHook } from './hooks.ts';
+import { webhookHmac } from '@leyyo/webhook-signature';
+import type { SmsNotification, SmsReport, WireReport } from './report.ts';
+import { SmsReportSignatureError } from './sms-report-signature.error.ts';
 import type {
   SmsDelivery,
   SmsMessage,
@@ -447,6 +450,110 @@ export abstract class SmsBase<
    * a driver passes it on to its client.
    */
   protected abstract deliver(native: N, wire: WireSms, signal: AbortSignal): Promise<SmsDelivery>;
+
+  /**
+   * The reports of a delivery report of the provider, after its signature (or the secret of its
+   * address) was checked; a driver without delivery reports leaves it out. It throws
+   * `refuseReport(reason)` for one that cannot be verified.
+   */
+  protected reportsOf?(wire: WireReport): readonly SmsReport[] | Promise<readonly SmsReport[]>;
+
+  /**
+   * Reads a delivery report (the provider's webhook): checks its signature, or the secret of the
+   * address it came to, then answers one `SmsReport` per message and recipient in it, the same for
+   * every provider. Needs no open connection, only the options. A report may come twice, and out of
+   * order; act on the latest `at` of a `messageId`.
+   * @throws {SmsReportSignatureError} (401) for a report that cannot be verified, a body that cannot
+   * be read included; {DeveloperError} `leyyo.sms.report.unsupported` for a driver without
+   * delivery reports.
+   */
+  async report(notification: SmsNotification): Promise<readonly SmsReport[]> {
+    if (this.reportsOf === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.report.unsupported',
+        `The ${this.tech} driver reads no delivery reports`,
+        {
+          connection: this.name,
+          hint: 'Delivery reports are read by the drivers whose README has a "Delivery reports" section.',
+          fix: 'Point the delivery reports of this provider elsewhere, or read them by hand.',
+        },
+      );
+    }
+    const headers: Record<string, string> = {};
+    for (const [name, value] of Object.entries(notification.headers)) {
+      const first = typeof value === 'string' ? value : value?.[0];
+      if (first !== undefined) {
+        headers[name.toLowerCase()] = first;
+      }
+    }
+    const bytes =
+      typeof notification.body === 'string'
+        ? new TextEncoder().encode(notification.body)
+        : notification.body;
+    return this.reportsOf({
+      url: notification.url,
+      headers,
+      body:
+        typeof notification.body === 'string' ? notification.body : new TextDecoder().decode(bytes),
+      bytes,
+    });
+  }
+
+  /** The error of a delivery report that cannot be verified, for `reportsOf`. */
+  protected refuseReport(reason: string): SmsReportSignatureError {
+    return new SmsReportSignatureError({ connection: this.name, reason });
+  }
+
+  /**
+   * The fields of a form body (`application/x-www-form-urlencoded`), each once (the first value).
+   */
+  protected reportFormOf(wire: WireReport): Readonly<Record<string, string>> {
+    const fields: Record<string, string> = {};
+    for (const [key, value] of new URLSearchParams(wire.body)) {
+      if (!Object.hasOwn(fields, key)) {
+        fields[key] = value;
+      }
+    }
+    return fields;
+  }
+
+  /** The JSON body as an object; `refuseReport` for anything else. */
+  protected reportJsonOf(wire: WireReport): Readonly<Record<string, unknown>> {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(wire.body);
+    } catch {
+      throw this.refuseReport('a body that is no JSON');
+    }
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+      throw this.refuseReport('a body that is no JSON object');
+    }
+    return parsed as Readonly<Record<string, unknown>>;
+  }
+
+  /**
+   * Checks the secret of the address of a provider that signs nothing (Infobip, Sinch): the
+   * query parameter `secret` of the callback address equals `expected`, in constant time.
+   * @throws {SmsReportSignatureError} for another or none; {DeveloperError}
+   * `leyyo.sms.report.no-secret` when the options give no secret.
+   */
+  protected checkReportSecret(wire: WireReport, expected: string | undefined): void {
+    if (expected === undefined || expected === '') {
+      throw new DeveloperError(
+        'leyyo.sms.report.no-secret',
+        `Delivery reports of ${this.tech} need a secret in their address`,
+        {
+          connection: this.name,
+          hint: 'The provider signs no delivery report; a secret in the callback address keeps forged reports out.',
+          fix: 'Set reportSecret of the connection and give the provider the callback address with ?secret=<the same value>.',
+        },
+      );
+    }
+    const query = wire.url === undefined ? undefined : new URL(wire.url, 'http://report.invalid');
+    if (!webhookHmac.isEqual(expected, query?.searchParams.get('secret') ?? undefined)) {
+      throw this.refuseReport('the secret of the address does not match');
+    }
+  }
 
   /**
    * For a provider that takes one recipient per call: runs `one` for every recipient,

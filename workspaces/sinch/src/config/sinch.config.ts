@@ -62,6 +62,11 @@ export interface SmsSinchOptions extends SmsOptions {
   readonly baseUrl?: string | undefined;
   /** The token endpoint of OAuth 2.0; `https://auth.sinch.com/oauth2/token` when missing. */
   readonly tokenUrl?: string | undefined;
+  /**
+   * The secret of the address the provider posts the delivery reports to: the query parameter
+   * `secret` of that address, checked by `report` (the provider signs no report).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -92,6 +97,8 @@ export class SmsSinchConfig implements SmsSinchOptions {
   @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
   /** `SMS_SINCH_TOKEN_URL`: the token endpoint of OAuth 2.0; Sinch's when missing. */
   @Field('leyyo.core.PlainText | undefined') @Sealed() tokenUrl: string | undefined;
+  /** `SMS_SINCH_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
   /** `SMS_SINCH_FROM`: the sender of the messages that give none (a number of the plan, a sender id). */
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_SINCH_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */

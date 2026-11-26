@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-twilio",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "The Twilio driver of the Leyyo SMS senders: its Messages API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -56,14 +56,16 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.73",
+    "@leyyo/http": "^2.0.21",
     "@leyyo/sms": "^0.1.0",
-    "@leyyo/http": "^2.0.21"
+    "@leyyo/webhook-signature": "^0.1.4"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.73",
-    "@leyyo/sms": "*",
     "@leyyo/http": "^2.0.21",
     "@leyyo/http-fetch": "^2.0.12",
-    "@leyyo/test": "^2.0.25"
+    "@leyyo/sms": "*",
+    "@leyyo/test": "^2.0.25",
+    "@leyyo/webhook-signature": "^0.1.4"
   }
 }
