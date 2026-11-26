@@ -29,6 +29,15 @@ dataSourceContractSuite<SmsBase>(9, {
       );
     }
   },
+  drop: (connection, isDropped) => {
+    if (connection instanceof SmsMemory) {
+      connection.$testDrop(
+        isDropped
+          ? new SmsUnavailableError({ connection: connection.name, op: 'ping' })
+          : undefined,
+      );
+    }
+  },
   inject: (name) => InjectSms(name),
   // Health checks and metrics through the core contracts, read from testTool.infra().
   infra: true,

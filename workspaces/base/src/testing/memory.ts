@@ -30,8 +30,9 @@ export class SmsMemorySetup extends SmsSetup<SmsMemory, SmsMemoryOptions> {}
  * to send in `sent`, as drivers get it (checked, every number in E.164, the text counted), answers
  * `memory-<n>` as the id (`memory-<n>.<i>` for the recipient at `i`) and every recipient as
  * accepted, with the parts of the base's count, but the numbers of `refuseNumbers`.
- * `failNext(e)` makes the next send fail, `failOpen(e)` every open until it is cleared. It has no
- * config: `.configure(...)` takes only options (`leyyo.sms.no-config` otherwise).
+ * `failNext(e)` makes the next send fail, `failOpen(e)` every open until it is cleared,
+ * `$testDrop(e)` (only for tests) the pings and sends of the open connection. It has no config:
+ * `.configure(...)` takes only options (`leyyo.sms.no-config` otherwise).
  */
 export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
   private readonly _sent: SmsMemoryMessage[] = [];
@@ -39,6 +40,7 @@ export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
   private _count = 0;
   private _next: Error | undefined;
   private _openError: Error | undefined;
+  private _dropError: Error | undefined;
 
   /** The setup of a memory connection; `main` without a name. */
   static create(name?: string): SmsMemorySetup {
@@ -102,6 +104,15 @@ export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
     this._openError = error;
   }
 
+  /**
+   * Only for tests: makes the pings and sends of the open connection fail with `error`, as a
+   * provider cut off after it opened would (`SmsUnavailableError`); `undefined` lets it answer again.
+   * The connection stays open.
+   */
+  $testDrop(error: Error | undefined): void {
+    this._dropError = error;
+  }
+
   protected open(): Promise<SmsMemoryMessage[]> {
     return this._openError === undefined
       ? Promise.resolve(this._sent)
@@ -112,7 +123,16 @@ export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
     return Promise.resolve();
   }
 
+  protected override pingServer(native: SmsMemoryMessage[], signal: AbortSignal): Promise<void> {
+    return this._dropError === undefined
+      ? super.pingServer(native, signal)
+      : Promise.reject(this._dropError);
+  }
+
   protected deliver(native: SmsMemoryMessage[], wire: WireSms): Promise<SmsDelivery> {
+    if (this._dropError !== undefined) {
+      return Promise.reject(this._dropError);
+    }
     const next = this._next;
     if (next !== undefined) {
       this._next = undefined;

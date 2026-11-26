@@ -63,29 +63,9 @@ export class SmsHost {
           name,
           critical: false,
           ...this._connectionOf(connection.name),
-          check: (signal) => this._ping(() => connection.ping(), signal),
+          check: () => connection.ping(),
         });
       }
-    }
-  }
-
-  /**
-   * The ping of a health check, given up at once with the signal's reason when the health package
-   * aborts the signal (the check ran out of time), instead of waiting for the server.
-   */
-  private async _ping(ping: () => Promise<unknown>, signal: AbortSignal): Promise<void> {
-    signal.throwIfAborted();
-    let abort = (): void => undefined;
-    const aborted = new Promise<never>((_resolve, reject) => {
-      abort = () => {
-        reject(signal.reason as Error);
-      };
-      signal.addEventListener('abort', abort, { once: true });
-    });
-    try {
-      await Promise.race([ping(), aborted]);
-    } finally {
-      signal.removeEventListener('abort', abort);
     }
   }
 

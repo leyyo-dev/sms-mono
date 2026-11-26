@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-plivo",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "The Plivo driver of the Leyyo SMS senders: its Message API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -65,7 +65,7 @@
     "@leyyo/http": "^2.0.21",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",
-    "@leyyo/test": "^2.0.25",
+    "@leyyo/test": "^2.0.27",
     "@leyyo/webhook-signature": "^0.1.4"
   }
 }

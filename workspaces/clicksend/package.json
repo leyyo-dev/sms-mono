@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-clicksend",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "The ClickSend driver of the Leyyo SMS senders: its REST API v3 through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -64,6 +64,6 @@
     "@leyyo/sms": "*",
     "@leyyo/http": "^2.0.21",
     "@leyyo/http-fetch": "^2.0.12",
-    "@leyyo/test": "^2.0.25"
+    "@leyyo/test": "^2.0.27"
   }
 }

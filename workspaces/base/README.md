@@ -263,7 +263,8 @@ sms.clear();
 ```
 
 It has no config: `.configure(...)` takes options only. `failOpen(error)` makes it fail to open
-until it is given `undefined`. A driver runs `smsSuite(file, async () => ({ sms, ... }))` with its
+until it is given `undefined`; `$testDrop(error)` (only for tests) makes the pings and sends of the
+open connection fail, as a provider cut off after it opened, until it is given `undefined`. A driver runs `smsSuite(file, async () => ({ sms, ... }))` with its
 own connection; `recipients`, `failNext`, `deliveries`, `template` and `refuses` are optional.
 
 Relied on: ITU-T E.164 (the number plan), 3GPP TS 23.038 (the GSM 7-bit default alphabet and its
