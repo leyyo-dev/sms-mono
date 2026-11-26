@@ -10,6 +10,8 @@ describe('package', () => {
   test('[sms-t106] loads its testing entry', async () => {
     const testing = await import('@leyyo/sms/testing');
     assert.equal(typeof testing.SmsMemory.create, 'function');
-    assert.equal(typeof testing.smsSuite, 'function');
+    assert.equal('smsSuite' in testing, false, 'the testing entry loads without Vitest');
+    const suite = await import('@leyyo/sms/testing/suite');
+    assert.equal(typeof suite.smsSuite, 'function');
   });
 });

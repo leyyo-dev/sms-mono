@@ -11,7 +11,8 @@ import {
   SmsUnavailableError,
   smses,
 } from '@leyyo/sms';
-import { SmsMemory, smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { SmsMemory } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 
 /** The errors a memory connection fails with, as a test of a caller would give them. */
 const ERRORS: Readonly<Record<SmsSuiteFailure, () => Error>> = {

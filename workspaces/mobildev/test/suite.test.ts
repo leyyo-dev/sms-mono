@@ -1,5 +1,5 @@
 import { SmsMobildev } from '@leyyo/sms-mobildev';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { KEYS, RECIPIENTS, sentOf, textOf } from './mobildev-api.ts';
 

@@ -1,5 +1,5 @@
 import { SmsTwilio } from '@leyyo/sms-twilio';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, KEYS, sentOf } from './twilio-api.ts';
 

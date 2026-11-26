@@ -49,7 +49,7 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 - Metrics: `sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}`
   and `sms_segments_total{connection}`.
 - `SmsMemory` (`prv.6.8`) keeps what it was asked to send and can refuse numbers, fail the next
-  send or every open; `smsSuite` under `/testing` is the behaviour every driver must pass.
+  send or every open; `smsSuite` under `/testing/suite` is the behaviour every driver must pass.
 
 ## Decisions
 

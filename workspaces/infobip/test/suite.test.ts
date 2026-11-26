@@ -1,5 +1,5 @@
 import { SmsInfobip } from '@leyyo/sms-infobip';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, KEYS, sentOf, serviceErrorOf } from './infobip-api.ts';
 

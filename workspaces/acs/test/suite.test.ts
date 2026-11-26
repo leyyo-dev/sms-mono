@@ -1,5 +1,5 @@
 import { SmsAcs } from '@leyyo/sms-acs';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { acsErrorOf, answerOf, connectionStringOf, itemOf, sentOf } from './acs-api.ts';
 

@@ -1,5 +1,5 @@
 import { SmsClicksend } from '@leyyo/sms-clicksend';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, KEYS, sentOf } from './clicksend-api.ts';
 

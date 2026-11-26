@@ -1,5 +1,5 @@
 import { SmsNetgsm } from '@leyyo/sms-netgsm';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { answerOf, errorOf, KEYS } from './netgsm-api.ts';
 

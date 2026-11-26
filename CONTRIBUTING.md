@@ -57,7 +57,8 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
   (`import { strict as assert } from 'node:assert'`), and `testMatch` of `@leyyo/core/testing`
   where it has no form. Never Vitest's `expect`.
 - Test runs are quiet: test workers write nothing to stdout (`vitest.setup.ts`).
-- The base ships `SmsMemory` (`prv.6.8`, `prv.6.11`) and `smsSuite` under its `/testing` export;
+- The base ships `SmsMemory` (`prv.6.8`, `prv.6.11`) under its `/testing` export and `smsSuite` under
+  `/testing/suite`;
   the contract of the area runs through `SmsMemory` (`dataSourceContractSuite` of `@leyyo/test`).
   Every driver runs `smsSuite` against a fake of its provider on a local HTTP server
   (`vitestKit.useHttpServer` of `@leyyo/test`, `test/fake-api.ts`), giving the fields it refuses

@@ -209,7 +209,7 @@ marks it down the same way; the other classes fail that send only.
 ## Testing without a provider
 
 `@leyyo/sms/testing` has `SmsMemory`, a connection that sends nothing and keeps what it was asked
-to send, and `smsSuite`, the behaviour every driver must have:
+to send, and `smsSuite` (of `@leyyo/sms/testing/suite`), the behaviour every driver must have:
 
 ```ts
 import { SmsMemory } from '@leyyo/sms/testing';
