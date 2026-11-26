@@ -17,6 +17,8 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -168,6 +170,46 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('alibaba', name, settings, undefined, hooks);
+  }
+  /**
+   * The delivery receipts of an HTTP batch push (`SmsReport`, a JSON array), checked by the secret
+   * of its address (`reportSecret`, the query parameter `secret`), since Alibaba signs no push. The
+   * `messageId` is `biz_id` (the `BizId` of a send). Its times have no documented time zone, so
+   * they are left out.
+   * @see https://help.aliyun.com/zh/sms/developer-reference/smsreport-http
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    let items: unknown;
+    try {
+      items = JSON.parse(wire.body);
+    } catch {
+      throw this.refuseReport('a body that is no JSON');
+    }
+    if (!Array.isArray(items)) {
+      throw this.refuseReport('a body that is no list of receipts');
+    }
+    return items.flatMap((r: unknown): SmsReport[] => {
+      const item = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      const bizId = item['biz_id'];
+      if (typeof bizId !== 'string' || bizId === '') {
+        return [];
+      }
+      const phone = item['phone_number'];
+      const code = typeof item['err_code'] === 'string' ? item['err_code'] : '';
+      const isOk = item['success'] === true;
+      return [
+        {
+          messageId: bizId,
+          ...(typeof phone === 'string' && /^\d+$/.test(phone)
+            ? { to: phone.length === 11 && phone.startsWith('1') ? `+86${phone}` : `+${phone}` }
+            : {}),
+          status: isOk ? 'delivered' : 'failed',
+          providerStatus: code,
+          ...(isOk || code === '' ? {} : { reason: code }),
+        },
+      ];
+    });
   }
 
   /** Creates the clients; makes no call (a key allowed only to send may read nothing else). */

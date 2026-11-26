@@ -99,6 +99,16 @@ in the account's SMS settings (else 401). The client sends no correlation id, no
   shift table of GSM-7 (155 characters a part): Verimor may bill fewer parts than counted.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the push of delivery reports set in OİM (a JSON array), checked by the secret of its
+address: set the push address with `?secret=<reportSecret>` (`SMS_VERIMOR_REPORT_SECRET`), since
+Verimor signs no push. The `messageId` is `campaign_id` (the campaign id of a send); `SENDING` and
+`WAITING` are `queued`, `SENT` `sent` (the operator gives no report), `NOT_DELIVERED` and
+`SEND_ERROR` `failed`, the refusals (`REJECTED`, `NOT_ALLOWED_BY_IYS`, ...) `rejected`; `gsm_error`
+is the reason. The times have no documented time zone and are left out. Verimor tries a push
+again 3 times, 5 minutes apart, until it gets 200.
+
 ## Errors
 
 The error text of the answer (its first word) first, then the status (`classOfStatus` of the

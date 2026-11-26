@@ -102,6 +102,15 @@ correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no 
   of that code. The gateway answers a wrong key or signature with a 4xx and its `Code`.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the HTTP batch push of delivery receipts (`SmsReport`, a JSON array), checked by
+the secret of its address: give Alibaba the push address with `?secret=<reportSecret>`
+(`SMS_ALIBABA_REPORT_SECRET`), since Alibaba signs no push. The `messageId` is `biz_id` (the
+`BizId` of a send); `success` decides `delivered` or `failed`, `err_code` is the reason. The times
+of a receipt have no documented time zone and are left out. Alibaba expects the answer
+`{"code":0}`; a route answers it itself.
+
 ## Errors
 
 The codes of `SendSms` (`isv.X`, `isp.X`) and of `SendMessageToGlobe` (the same `X` alone) are

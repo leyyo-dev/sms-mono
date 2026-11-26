@@ -16,6 +16,9 @@ import {
   type SmsHook,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -28,6 +31,13 @@ import {
   SmsIletimerkeziConfig,
   type SmsIletimerkeziOptions,
 } from './config/iletimerkezi.config.ts';
+
+/** The statuses of İleti Merkezi's webhook reports. */
+const ILETIMERKEZI_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  accepted: 'sent',
+  delivered: 'delivered',
+  undelivered: 'failed',
+};
 
 /** The setup of `SmsIletimerkezi`: `.configure(...)`, `.attach()`. */
 export class SmsIletimerkeziSetup extends SmsSetup<SmsIletimerkezi, SmsIletimerkeziOptions> {}
@@ -114,6 +124,36 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('iletimerkezi', name, settings, undefined, hooks);
+  }
+  /**
+   * A webhook report (`{ "report": { id, packet_id, status, to } }`, JSON), checked by the secret
+   * of its address (`reportSecret`, the query parameter `secret`), since İleti Merkezi signs none.
+   * The `messageId` is `packet_id` (the order id of a send); `accepted` is `sent`, `undelivered`
+   * `failed`.
+   * @see https://www.toplusmsapi.com/sms/rapor/liste/webhook
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const report = this.reportJsonOf(wire)['report'];
+    if (typeof report !== 'object' || report === null) {
+      throw this.refuseReport('a body without a report');
+    }
+    const fields = report as Record<string, unknown>;
+    const packet = fields['packet_id'];
+    const messageId = typeof packet === 'number' ? String(packet) : packet;
+    const providerStatus = typeof fields['status'] === 'string' ? fields['status'] : '';
+    if (typeof messageId !== 'string' || messageId === '') {
+      return [];
+    }
+    const to = fields['to'];
+    return [
+      {
+        messageId,
+        ...(typeof to === 'string' && to !== '' ? { to: to.startsWith('+') ? to : `+${to}` } : {}),
+        status: ILETIMERKEZI_STATUSES[providerStatus] ?? 'unknown',
+        providerStatus,
+      },
+    ];
   }
 
   /**

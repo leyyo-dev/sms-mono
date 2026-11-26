@@ -17,6 +17,9 @@ import {
   type SmsHook,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -30,6 +33,26 @@ import {
   type SmsVerimorDatacoding,
   type SmsVerimorOptions,
 } from './config/verimor.config.ts';
+
+/** The statuses of Verimor's delivery reports. */
+const VERIMOR_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  SENDING: 'queued',
+  WAITING: 'queued',
+  SENT: 'sent',
+  DELIVERED: 'delivered',
+  NOT_DELIVERED: 'failed',
+  SEND_ERROR: 'failed',
+  EXPIRED: 'expired',
+  REJECTED: 'rejected',
+  INVALID_DESTINATION_ADDRESS: 'rejected',
+  DOUBLE_SEND_ERROR: 'rejected',
+  BLACKLISTED_DESTINATION_ADDRESS: 'rejected',
+  NOT_ALLOWED_BY_IYS: 'rejected',
+  MISSING_TARIFF: 'rejected',
+  ROUTE_NOT_AVAILABLE: 'rejected',
+  NETWORK_NOTCOVERED: 'rejected',
+  INTERNATIONAL_DENIED: 'rejected',
+};
 
 /** The setup of `SmsVerimor`: `.configure(...)`, `.attach()`. */
 export class SmsVerimorSetup extends SmsSetup<SmsVerimor, SmsVerimorOptions> {}
@@ -127,6 +150,50 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('verimor', name, settings, undefined, hooks);
+  }
+  /**
+   * A push of delivery reports (a JSON array), checked by the secret of its address
+   * (`reportSecret`, the query parameter `secret`), since Verimor signs no push. The `messageId` is
+   * `campaign_id` (the campaign id of a send); `gsm_error` is the reason. Its times have no
+   * documented time zone, so they are left out.
+   * @see https://github.com/verimor/SMS-API/blob/master/user_guide.md
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    let items: unknown;
+    try {
+      items = JSON.parse(wire.body);
+    } catch {
+      throw this.refuseReport('a body that is no JSON');
+    }
+    if (!Array.isArray(items)) {
+      throw this.refuseReport('a body that is no list of reports');
+    }
+    return items.flatMap((r: unknown): SmsReport[] => {
+      const item = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      const campaign = item['campaign_id'];
+      const messageId = typeof campaign === 'number' ? String(campaign) : campaign;
+      const providerStatus = typeof item['status'] === 'string' ? item['status'] : '';
+      if (item['type'] !== 'outbound' || typeof messageId !== 'string' || messageId === '') {
+        return [];
+      }
+      const status = VERIMOR_STATUSES[providerStatus] ?? 'unknown';
+      const dest = item['dest'];
+      const error = item['gsm_error'];
+      const reason =
+        typeof error === 'string' && error !== '' && error !== '0' ? error : providerStatus;
+      return [
+        {
+          messageId,
+          ...(typeof dest === 'string' && dest !== ''
+            ? { to: dest.startsWith('+') ? dest : `+${dest}` }
+            : {}),
+          status,
+          providerStatus,
+          ...(status === 'delivered' || status === 'sent' || status === 'queued' ? {} : { reason }),
+        },
+      ];
+    });
   }
 
   /**

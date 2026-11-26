@@ -100,6 +100,15 @@ channel number is no sender id of the base (at most 11 characters), so it is `ch
   is thrown.
 - No retries (`docs/design.md`); the signal of the send aborts the request.
 
+## Delivery reports
+
+`report` reads the status reports pushed to `statusCallback` (a form body), checked by the secret of
+its address: set `statusCallback` with `?secret=<reportSecret>` (`SMS_HUAWEI_REPORT_SECRET`), since
+Huawei pushes reports unauthenticated unless AK/SK pushing is set up. `DELIVRD` is `delivered`,
+`ACCEPTD` `sent`, `EXPIRED` `expired`, `REJECTD`, `MILIMIT`, `LIMIT`, `KEYWORD` and `BLACK`
+`rejected`, `UNKNOWN` `unknown`, any other code `failed` with `orgCode` (or the code) as the
+reason; `updateTime` (UTC) is the time.
+
 ## Errors
 
 The `code` of an error answer (for `E000510`, the status of the first number), then the status

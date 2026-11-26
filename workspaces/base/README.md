@@ -167,14 +167,18 @@ a `messageId`.
 | `rejected`  | refused by the provider or the operator |
 | `unknown`   | no receipt that tells                   |
 
-| Driver  | Checked by                                                         |
-| ------- | ------------------------------------------------------------------ |
-| Twilio  | `X-Twilio-Signature` (HMAC-SHA1 of the address and the fields)     |
-| Plivo   | `X-Plivo-Signature-V2` (HMAC-SHA256 of the address and the nonce)  |
-| Telnyx  | `telnyx-signature-ed25519` (ed25519 of the timestamp and the body) |
-| Vonage  | the secret of the address (`reportSecret`, `?secret=`)             |
-| Infobip | the secret of the address (`reportSecret`, `?secret=`)             |
-| Sinch   | the secret of the address (`reportSecret`, `?secret=`)             |
+| Driver        | Checked by                                                         |
+| ------------- | ------------------------------------------------------------------ |
+| Twilio        | `X-Twilio-Signature` (HMAC-SHA1 of the address and the fields)     |
+| Plivo         | `X-Plivo-Signature-V2` (HMAC-SHA256 of the address and the nonce)  |
+| Telnyx        | `telnyx-signature-ed25519` (ed25519 of the timestamp and the body) |
+| Vonage        | the secret of the address (`reportSecret`, `?secret=`)             |
+| Infobip       | the secret of the address (`reportSecret`, `?secret=`)             |
+| Sinch         | the secret of the address (`reportSecret`, `?secret=`)             |
+| Alibaba       | the secret of the address (`reportSecret`, `?secret=`)             |
+| Huawei        | the secret of the address (`reportSecret`, `?secret=`)             |
+| İleti Merkezi | the secret of the address (`reportSecret`, `?secret=`)             |
+| Verimor       | the secret of the address (`reportSecret`, `?secret=`)             |
 
 On a route of `@leyyo/server`, `@SmsReports('twilio')` of `@leyyo/sms-http` does it and gives the
 reports to the handler (`ctx.get(SMS_REPORTS)`). A driver writes `reportsOf(wire)` with the helpers

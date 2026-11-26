@@ -28,6 +28,11 @@ export interface SmsIletimerkeziOptions extends SmsOptions {
   readonly iysList?: SmsIletimerkeziIysList | undefined;
   /** The address of the API; `https://api.iletimerkezi.com` when missing (a proxy, a test). */
   readonly baseUrl?: string | undefined;
+  /**
+   * The secret of the address the provider posts the delivery reports to: the query parameter
+   * `secret` of that address, checked by `report` (the provider signs no report).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -50,4 +55,6 @@ export class SmsIletimerkeziConfig implements SmsIletimerkeziOptions {
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_ILETIMERKEZI_CALL_TIMEOUT_MS`: how long one send or ping may take; 1 minute when missing, `0` for no limit. */
   @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  /** `SMS_ILETIMERKEZI_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
 }

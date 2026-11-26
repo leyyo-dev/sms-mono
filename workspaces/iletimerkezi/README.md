@@ -97,6 +97,14 @@ not computed. The client sends no correlation id, no baggage and no `Authorizati
   the API.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the webhook of the panel (Ayarlar → API → Webhook; `{ "report": { ... } }`, JSON),
+checked by the secret of its address: set the webhook address with `?secret=<reportSecret>`
+(`SMS_ILETIMERKEZI_REPORT_SECRET`), since İleti Merkezi signs no report. The `messageId` is
+`packet_id` (the order id of a send); `accepted` is `sent`, `delivered` `delivered`,
+`undelivered` `failed`.
+
 ## Errors
 
 `response.status.code` first (in an error status or in a 200), then the HTTP status

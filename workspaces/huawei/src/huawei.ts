@@ -17,6 +17,9 @@ import {
   type SmsSettings,
   type SmsTemplate,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -30,6 +33,19 @@ import {
   SmsHuaweiConfig,
   type SmsHuaweiOptions,
 } from './config/huawei.config.ts';
+
+/** The statuses of Huawei's status reports; any other code is a failure. */
+const HUAWEI_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  DELIVRD: 'delivered',
+  ACCEPTD: 'sent',
+  EXPIRED: 'expired',
+  UNKNOWN: 'unknown',
+  REJECTD: 'rejected',
+  MILIMIT: 'rejected',
+  LIMIT: 'rejected',
+  KEYWORD: 'rejected',
+  BLACK: 'rejected',
+};
 
 /** The setup of `SmsHuawei`: `.configure(...)`, `.attach()`. */
 export class SmsHuaweiSetup extends SmsSetup<SmsHuawei, SmsHuaweiOptions> {}
@@ -112,6 +128,37 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('huawei', name, settings, undefined, hooks);
+  }
+  /**
+   * A status report (a form body), checked by the secret of its address (`reportSecret`, the query
+   * parameter `secret`): Huawei pushes reports unauthenticated unless AK/SK pushing is set up.
+   * `status` `DELIVRD` is `delivered`, `ACCEPTD` `sent`, `EXPIRED` `expired`, `REJECTD` and the
+   * platform's limits and blocks `rejected`, `UNKNOWN` `unknown`, any other code `failed` with the
+   * code (or `orgCode`) as the reason; `updateTime` (UTC) is the time.
+   * @see https://support.huaweicloud.com/intl/en-us/api-msgsms/sms_05_0003.html
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const fields = this.reportFormOf(wire);
+    const messageId = fields['smsMsgId'];
+    const providerStatus = fields['status'] ?? '';
+    if (messageId === undefined || messageId === '') {
+      return [];
+    }
+    const status = HUAWEI_STATUSES[providerStatus] ?? 'failed';
+    const to = fields['to'];
+    const at = fields['updateTime'] === undefined ? undefined : new Date(fields['updateTime']);
+    const reason = fields['orgCode'] ?? providerStatus;
+    return [
+      {
+        messageId,
+        ...(to === undefined || to === '' ? {} : { to: to.startsWith('+') ? to : `+${to}` }),
+        status,
+        providerStatus,
+        ...(status === 'delivered' || status === 'sent' ? {} : { reason }),
+        ...(at === undefined || Number.isNaN(at.getTime()) ? {} : { at: at.toISOString() }),
+      },
+    ];
   }
 
   /** Creates the client; makes no call (MSGSMS has no call every application may make). */
