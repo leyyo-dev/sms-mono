@@ -19,11 +19,11 @@ import {
   type WireSms,
 } from '@leyyo/sms';
 import { awsCredentials } from '@leyyo/cloud-aws';
-import {
+import type * as Pinpoint from '@aws-sdk/client-pinpoint-sms-voice-v2';
+import type {
   PinpointSMSVoiceV2Client,
-  SendTextMessageCommand,
-  type PinpointSMSVoiceV2ClientConfig,
-  type SendTextMessageCommandInput,
+  PinpointSMSVoiceV2ClientConfig,
+  SendTextMessageCommandInput,
 } from '@aws-sdk/client-pinpoint-sms-voice-v2';
 import { SmsAwsConfig, type SmsAwsOptions } from './config/aws.config.ts';
 
@@ -136,6 +136,8 @@ const NAMES: Readonly<Record<string, SmsErrorClass>> = {
 export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
   /** The SDK's config of `.native(...)`. */
   private readonly _options: SmsAwsNative;
+  /** The module of the SDK, loaded by the first open: importing the driver loads no SDK. */
+  private _sdk: typeof Pinpoint | undefined;
 
   /** The setup of an AWS End User Messaging SMS connection; `main` without a name. */
   static create(name?: string): SmsAwsSetup {
@@ -156,27 +158,39 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
     this._options = library ?? {};
   }
 
-  protected open(): Promise<PinpointSMSVoiceV2Client> {
+  protected async open(): Promise<PinpointSMSVoiceV2Client> {
     const options = this.resolved();
     const { region, endpoint } = options;
     const credentials = awsCredentials.sdkProviderOf(options);
     this.warnOwned(this._options, credentials === undefined ? OWNED : [...OWNED, 'credentials']);
     const connectMs = options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS;
     const callMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
-    return Promise.resolve(
-      new PinpointSMSVoiceV2Client({
-        ...this._options,
-        ...(region === undefined ? {} : { region }),
-        ...(endpoint === undefined ? {} : { endpoint }),
-        ...(credentials === undefined ? {} : { credentials }),
-        // A send that failed may have been delivered: sending again is the caller's choice.
-        maxAttempts: 1,
-        requestHandler: {
-          ...(connectMs === 0 ? {} : { connectionTimeout: connectMs }),
-          ...(callMs === 0 ? {} : { requestTimeout: callMs }),
-        },
-      }),
-    );
+    // Loaded on the first open: an application whose connection never opens never loads the SDK.
+    this._sdk ??= await import('@aws-sdk/client-pinpoint-sms-voice-v2');
+    const { PinpointSMSVoiceV2Client } = this._sdk;
+    return new PinpointSMSVoiceV2Client({
+      ...this._options,
+      ...(region === undefined ? {} : { region }),
+      ...(endpoint === undefined ? {} : { endpoint }),
+      ...(credentials === undefined ? {} : { credentials }),
+      // A send that failed may have been delivered: sending again is the caller's choice.
+      maxAttempts: 1,
+      requestHandler: {
+        ...(connectMs === 0 ? {} : { connectionTimeout: connectMs }),
+        ...(callMs === 0 ? {} : { requestTimeout: callMs }),
+      },
+    });
+  }
+
+  /**
+   * The module of the SDK, loaded by the open.
+   * @throws {SmsUnavailableError} before the first open.
+   */
+  private _loaded(): typeof Pinpoint {
+    if (this._sdk === undefined) {
+      throw new SmsUnavailableError({ connection: this.name, op: 'send' });
+    }
+    return this._sdk;
   }
 
   protected disconnect(native: PinpointSMSVoiceV2Client): Promise<void> {
@@ -191,6 +205,7 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
   ): Promise<SmsDelivery> {
     this._check(wire);
     const input = this._inputOf(wire);
+    const { SendTextMessageCommand } = this._loaded();
     return this.deliverEach(wire, signal, async (to, each) => {
       const answer = await native.send(
         new SendTextMessageCommand({ ...input, DestinationPhoneNumber: to }),

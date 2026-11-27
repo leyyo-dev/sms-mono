@@ -37,4 +37,9 @@ export class SmsClicksendConfig implements SmsClicksendOptions {
   @Field('leyyo.core.PlainText | undefined') from: string | undefined;
   /** `SMS_CLICKSEND_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
   @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  /**
+   * `SMS_CLICKSEND_EAGER`: the connection opens at start; off when missing (it opens on its first send).
+   * `SMS_EAGER` wins over it.
+   */
+  @Field('boolean | undefined') eager: boolean | undefined;
 }

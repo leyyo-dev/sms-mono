@@ -1,11 +1,14 @@
 import {
   BaseError,
+  config,
+  type ConnectionDirection,
   connections,
   DeveloperError,
   logger,
   networkErrors,
   sourceHookTool,
   sourceSettings,
+  type Connection,
   type HookSet,
   type SourceSettings,
 } from '@leyyo/core';
@@ -18,6 +21,7 @@ import { SmsRejectedError } from './sms-rejected.error.ts';
 import { SmsTimeoutError } from './sms-timeout.error.ts';
 import { SmsUnavailableError } from './sms-unavailable.error.ts';
 import { smsHooks, type SmsHook } from './hooks.ts';
+import { SmsConfig } from './config/sms.config.ts';
 import { webhookHmac } from '@leyyo/webhook-signature';
 import type { SmsNotification, SmsReport, WireReport } from './report.ts';
 import { SmsReportSignatureError } from './sms-report-signature.error.ts';
@@ -102,6 +106,12 @@ export interface SmsOptions {
    * provider may still deliver the message.
    */
   readonly callTimeoutMs?: number | undefined;
+  /**
+   * Whether the connection opens at start. Off by default: it opens on its first send (or `ping`,
+   * `connect`), so its client is made, its library loaded and a wrong secret shown only then. Its
+   * config is still read and checked at start. `SMS_EAGER` wins over it.
+   */
+  readonly eager?: boolean | undefined;
 }
 
 /**
@@ -119,6 +129,17 @@ export interface SmsBaseLeyyo<O> {
   options(): O;
   /** What `.native(...)` gave the driver; `undefined` without it. */
   readonly library: unknown;
+  /**
+   * Whether the connection opens at start: `SMS_EAGER`, else its own `eager`. Reads its options
+   * (after the config load).
+   */
+  isEager(): boolean;
+  /**
+   * Reads the options and checks their sender, without opening: `SmsHost` calls it at start, so a
+   * wrong config stops the start also for a connection that opens on its first send.
+   * @throws {ConfigLoadError}, {DeveloperError} `leyyo.sms.wrong-from`.
+   */
+  check(): void;
 }
 
 const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -128,7 +149,8 @@ const NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
  * the messaging service of a cloud (AWS End User Messaging, Azure Communication Services). `send` checks the message and turns it into a `WireSms` before
  * the driver gets it, so every driver gets the same input and no invalid message reaches a
  * provider; the base gives every driver the same setup, lifecycle, health check, call limit,
- * metrics and error mapping. The lifecycle opens it at bootstrap and closes it at shutdown.
+ * metrics and error mapping. It opens on its first send (at bootstrap when it is eager) and the
+ * lifecycle closes it at shutdown.
  */
 export abstract class SmsBase<
   N = unknown,
@@ -155,6 +177,15 @@ export abstract class SmsBase<
     const setup = this.create(name);
     return { configure: (value) => setup.configure(value) };
   }
+
+  /**
+   * What the driver does with its provider: `outbound` for an SMS connection (it only sends; the
+   * delivery reports come through the HTTP server, not through the connection). Read by `SmsHost`
+   * to decide when the connection opens (`connections.start` of `@leyyo/core`): at start only when
+   * it is eager, else on its first send. Something inbound mounted on it is a developer error at
+   * start.
+   */
+  static direction: ConnectionDirection = 'outbound';
 
   /** The name of the connection, unique among the SMS connections of the process. */
   readonly name: string;
@@ -213,7 +244,14 @@ export abstract class SmsBase<
    * @internal
    */
   get $leyyo(): SmsBaseLeyyo<O> {
-    this._smsLeyyo ??= { options: () => this.resolved(), library: this._smsLibrary };
+    this._smsLeyyo ??= {
+      options: () => this.resolved(),
+      library: this._smsLibrary,
+      isEager: () => this._areaSettings()?.eager ?? this.resolved().eager === true,
+      check: () => {
+        this._checkedFrom();
+      },
+    };
     return this._smsLeyyo;
   }
 
@@ -229,12 +267,17 @@ export abstract class SmsBase<
         'The native client exists once the connection is open',
         {
           connection: this.name,
-          hint: 'The client of the library is made when the connection opens: at bootstrap, or by connect().',
-          fix: 'Read native after the application started (in a handler or an @OnReady hook), or await connection.connect() first.',
+          hint: 'The client of the library is made when the connection opens: on its first send, at bootstrap for an eager one, or by connect().',
+          fix: 'Await connection.connect() before reading native, read it after a send, or open the connection at start with .configure({ eager: true }) (SMS_EAGER=true).',
         },
       );
     }
     return this._native;
+  }
+
+  /** What the driver does with its provider: the `static direction` of its class. */
+  get direction(): ConnectionDirection {
+    return (this.constructor as { direction?: ConnectionDirection }).direction ?? 'outbound';
   }
 
   /** Whether the connection is open. */
@@ -252,12 +295,18 @@ export abstract class SmsBase<
    * provider refused every recipient; the other error classes, mapped from the library's error.
    */
   send(message: SmsMessage): Promise<SmsSent> {
-    return this._measure(async () => {
+    return this._measure(async (connection) => {
+      // A connection left for its first use opens on it, after the message is checked.
+      const isOpening = connection !== undefined && !this.isConnected;
       const wire = wireBuilder.build(message, {
         name: this.name,
-        from: this._smsFrom,
+        from: isOpening ? this._checkedFrom() : this._smsFrom,
         senderChars: this.senderChars,
       });
+      if (isOpening) {
+        // Concurrent first sends share one open.
+        await connection.ensureOpen();
+      }
       const native = this.getOpenNative('send');
       const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
       return this._sentOf(wire, delivery);
@@ -265,8 +314,9 @@ export abstract class SmsBase<
   }
 
   /**
-   * Opens the connection; the lifecycle calls it at bootstrap, after the config is loaded. Does
-   * nothing when it is open; a call while one opens waits for that one.
+   * Opens the connection: `SmsHost` calls it at bootstrap for an eager one, else its first send
+   * does, after the config is loaded. Does nothing when it is open; a call while one opens waits
+   * for that one.
    * @throws {DeveloperError} `leyyo.sms.wrong-from` for a `from` of the options that is no
    * sender id, phone number or short code; {SmsUnavailableError} and the other error classes, mapped from the library's error.
    */
@@ -275,7 +325,7 @@ export abstract class SmsBase<
       return;
     }
     // A missing or wrong config is the config's error, never one of the provider.
-    this._smsFrom = this._fromOf(this.resolved().from);
+    this._smsFrom = this._checkedFrom();
     // One open at a time: concurrent calls share it, so the driver never opens two clients.
     const connecting = (this._smsConnecting ??= this._smsConnect());
     try {
@@ -318,12 +368,17 @@ export abstract class SmsBase<
   /**
    * The health check: the driver's cheapest call that proves the provider answers, within
    * `callTimeoutMs`; a driver without one only checks that the connection is open.
+   * A connection left for its first use opens first (the health check does not run it then).
    * @throws {SmsUnavailableError} when the connection is not open, and the other error classes,
    * mapped from the library's error.
    */
   async ping(): Promise<void> {
     const connection = connections.find('sms', this.name);
     try {
+      // A connection left for its first use opens here; concurrent first pings share one open.
+      if (connection !== undefined && !this.isConnected) {
+        await connection.ensureOpen();
+      }
       const native = this.getOpenNative('ping');
       await this._within('ping', (signal) => this.pingServer(native, signal));
       connection?.report();
@@ -440,7 +495,12 @@ export abstract class SmsBase<
     return Promise.resolve(native).then(() => undefined);
   }
 
-  /** Creates the client of the library and connects; reads the options. */
+  /**
+   * Creates the client of the library and connects; reads the options. `connect` calls it, on the
+   * first send unless the connection is eager. A driver loads a heavy library here
+   * (`await import(...)`, types with `import type`), so an application whose connection never
+   * opens never loads it.
+   */
   protected abstract open(): Promise<N>;
   /** Closes the client of the library. */
   protected abstract disconnect(native: N): Promise<void>;
@@ -613,6 +673,19 @@ export abstract class SmsBase<
     return undefined;
   }
 
+  /**
+   * The sender of the options, checked.
+   * @throws {ConfigLoadError}, {DeveloperError} `leyyo.sms.wrong-from`.
+   */
+  private _checkedFrom(): WireSender | undefined {
+    return this._fromOf(this.resolved().from);
+  }
+
+  /** `SMS_EAGER`, once the config is loaded. */
+  private _areaSettings(): SmsConfig | undefined {
+    return config.isLoaded ? config.get(SmsConfig) : undefined;
+  }
+
   /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
   private async _smsConnect(): Promise<void> {
     try {
@@ -691,13 +764,15 @@ export abstract class SmsBase<
    * Runs a send: fails at once while an optional connection is known to be down (uncounted), maps the
    * library's errors, tells the connection the result and counts it in `smsMetrics`.
    */
-  private async _measure(work: () => Promise<SmsSent>): Promise<SmsSent> {
+  private async _measure(
+    work: (connection: Connection | undefined) => Promise<SmsSent>,
+  ): Promise<SmsSent> {
     const connection = connections.find('sms', this.name);
     // Down: fails at once, before the message is even checked.
     connection?.assertUp();
     const startedAt = performance.now();
     try {
-      const sent = await work();
+      const sent = await work(connection);
       const outcome = sent.refused.length === 0 ? 'ok' : 'partial';
       smsMetrics.measured(this.name, outcome, (performance.now() - startedAt) / 1000);
       connection?.report();

@@ -38,6 +38,7 @@ export { SmsEncodingItems } from './sms-encoding.ts';
 export type { SmsSenderKind } from './sms-sender-kind.ts';
 export { SmsSenderKindItems } from './sms-sender-kind.ts';
 export { smsSegmentTool, type SmsSegmentTool } from './sms-segment.tool.ts';
+export { SMS_CONFIG, SmsConfig } from './config/sms.config.ts';
 export { SmsHost } from './host.ts';
 export type { SmsHook } from './hooks.ts';
 export { InjectSms } from './inject.ts';

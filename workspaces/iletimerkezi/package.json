@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-iletimerkezi",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "The İletimerkezi driver of the Leyyo SMS senders: its REST API through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -56,12 +56,12 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.73",
+    "@leyyo/core": "^2.0.112",
     "@leyyo/sms": "^0.1.0",
     "@leyyo/http": "^2.0.21"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.73",
+    "@leyyo/core": "^2.0.112",
     "@leyyo/sms": "*",
     "@leyyo/http": "^2.0.21",
     "@leyyo/http-fetch": "^2.0.12",

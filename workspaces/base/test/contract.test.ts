@@ -15,7 +15,9 @@ dataSourceContractSuite<SmsBase>(9, {
   area: 'sms',
   tech: 'memory',
   pool: smses,
-  setup: (name) => SmsMemory.create(name).configure({ from: 'Velo' }),
+  // The contract opens every connection at bootstrap: eager, as before connections opened on
+  // their first send (dsr.3.8); the lazy open is covered by sms-t291 and the tests after it.
+  setup: (name) => SmsMemory.create(name).configure({ from: 'Velo', eager: true }),
   bare: (name) => SmsMemory.create(name),
   host: () => new SmsHost(),
   operate: (connection) => connection.send({ to: '+12025550142', text: 'Hi' }),

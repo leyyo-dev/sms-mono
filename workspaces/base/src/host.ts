@@ -4,14 +4,17 @@ import {
   healthChecks,
   Injectable,
   type Connection,
+  type ConnectionSpec,
   OnBootstrap,
   OnShutdown,
 } from '@leyyo/core';
 import { SmsUnavailableError } from './sms-unavailable.error.ts';
+import type { SmsBase } from './base.ts';
 import { smses } from './pool.ts';
 
 /**
- * Puts the SMS connections into the lifecycle: they open at bootstrap and close at shutdown.
+ * Puts the SMS connections into the lifecycle: an eager one opens at bootstrap, any other on its
+ * first send; all close at shutdown.
  * Every connection gets a non-critical health check, `sms-<name>`, in `healthChecks` of
  * `@leyyo/core`, and `smsMetrics` measures the sends through `metricFactory`; both report
  * once the application plugs in its infra package. Joins the application when the package is
@@ -20,23 +23,25 @@ import { smses } from './pool.ts';
 @Injectable()
 export class SmsHost {
   /**
-   * Attaches the setups left without `.attach()`, then opens every connection; a required one that
-   * fails stops the start, an optional one (`.optional()`) is tried again in the background.
+   * Attaches the setups left without `.attach()`, reads the config of every connection (a wrong
+   * config stops the start, opened or not), then opens the eager ones
+   * (`.configure({ eager: true })`, `SMS_<DRIVER>_EAGER`, `SMS_EAGER`). Any other opens on its first
+   * send (its driver makes its client then), and its health check is `UP` (idle) until then. A
+   * required connection that fails to open stops the start, an optional one (`.optional()`) is
+   * tried again in the background.
+   * @throws {ConfigLoadError}, {DeveloperError} `leyyo.sms.wrong-from`, and what an eager open throws.
    */
   @OnBootstrap()
   async connect(): Promise<void> {
     smses.$leyyo.verify();
-    await Promise.all(
-      smses.list().map((d) =>
-        connections.open({
-          area: 'sms',
-          name: d.name,
-          open: () => d.connect(),
-          probe: () => connections.probe(d),
-          unavailable: () => new SmsUnavailableError({ connection: d.name, op: 'down' }),
-        }),
-      ),
-    );
+    const list = smses.list();
+    // Read and checked at start, also for a connection that opens later.
+    list.forEach((d) => {
+      d.$leyyo.check();
+    });
+    const specs = list.map((d) => this._specOf(d));
+    specs.forEach((s) => connections.register(s));
+    await Promise.all(specs.map((s) => connections.start(s)));
     this._registerChecks();
   }
 
@@ -54,6 +59,19 @@ export class SmsHost {
     );
   }
 
+  /** How `connections` opens a connection, and when (its direction, whether it is eager). */
+  private _specOf(connection: SmsBase): ConnectionSpec {
+    return {
+      area: 'sms',
+      name: connection.name,
+      open: () => connection.connect(),
+      probe: () => connections.probe(connection),
+      unavailable: () => new SmsUnavailableError({ connection: connection.name, op: 'down' }),
+      direction: connection.direction,
+      isEager: connection.$leyyo.isEager(),
+    };
+  }
+
   /** A check per connection in `healthChecks` of `@leyyo/core`, once per process. */
   private _registerChecks(): void {
     for (const connection of smses.list()) {
@@ -69,7 +87,7 @@ export class SmsHost {
     }
   }
 
-  /** The state of a connection for its health check, once it was opened. */
+  /** The state of a connection for its health check (idle until its first send). */
   private _connectionOf(name: string): { connection?: Connection } {
     const connection = connections.find('sms', name);
     return connection === undefined ? {} : { connection };

@@ -67,6 +67,11 @@ export class SmsHuaweiConfig implements SmsHuaweiOptions {
   @Field('leyyo.core.PlainText | undefined') statusCallback: string | undefined;
   /** `SMS_HUAWEI_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
   @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  /**
+   * `SMS_HUAWEI_EAGER`: the connection opens at start; off when missing (it opens on its first send).
+   * `SMS_EAGER` wins over it.
+   */
+  @Field('boolean | undefined') eager: boolean | undefined;
   /** `SMS_HUAWEI_REPORT_SECRET`: the secret of the address of the delivery reports. */
   @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
 }

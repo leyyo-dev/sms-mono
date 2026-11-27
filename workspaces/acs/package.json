@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-acs",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "The Azure Communication Services SMS driver of the Leyyo SMS senders: its SMS API over HttpClient of @leyyo/http, the access key's HMAC-SHA256 by @leyyo/http-signers or an Entra ID token",
   "keywords": [
     "leyyo",
@@ -57,14 +57,14 @@
   },
   "peerDependencies": {
     "@leyyo/cloud-azure": "^0.1.0",
-    "@leyyo/core": "^2.0.73",
+    "@leyyo/core": "^2.0.112",
     "@leyyo/http": "^2.0.23",
     "@leyyo/http-signers": "^0.1.0",
     "@leyyo/sms": "^0.1.0"
   },
   "devDependencies": {
     "@leyyo/cloud-azure": "^0.1.0",
-    "@leyyo/core": "^2.0.73",
+    "@leyyo/core": "^2.0.112",
     "@leyyo/http": "^2.0.23",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/http-signers": "^0.1.0",
