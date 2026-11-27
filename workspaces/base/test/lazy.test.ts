@@ -20,8 +20,8 @@ describe('connections opened on their first send', () => {
   test('[sms-t291] a connection stays closed at start, healthy, and opens on its first send, once for concurrent ones, as on its first ping; nothing inbound may use it', async () => {
     config.load({ sources: [testTool.source()] });
     const infra = testTool.infra();
-    const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
-    const other = SmsMemory.named('pinged').configure({}).attach();
+    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
+    const other = SmsMemory.named('pinged').configure({ eager: false }).attach();
     assert.equal(sms.direction, 'outbound');
     const host = new SmsHost();
     await host.connect();
@@ -66,7 +66,7 @@ describe('connections opened on their first send', () => {
   test('[sms-t292] eager opens at start; SMS_EAGER wins over the option either way', async () => {
     config.load({ sources: [testTool.source()] });
     const eager = SmsMemory.named('eager').configure({ eager: true }).attach();
-    const lazy = SmsMemory.named('lazy').configure({}).attach();
+    const lazy = SmsMemory.named('lazy').configure({ eager: false }).attach();
     const host = new SmsHost();
     await host.connect();
     assert.equal(eager.isConnected, true);
@@ -87,7 +87,7 @@ describe('connections opened on their first send', () => {
     config.$testReset();
 
     config.load({ sources: [testTool.source({ SMS_EAGER: 'true' })] });
-    const forced = SmsMemory.named('forced').configure({}).attach();
+    const forced = SmsMemory.named('forced').configure({ eager: false }).attach();
     const onHost = new SmsHost();
     await onHost.connect();
     assert.equal(forced.isConnected, true);
@@ -102,7 +102,7 @@ describe('connections opened on their first send', () => {
     connections.$testReset();
     smses.$testReset();
 
-    const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
+    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
     const host = new SmsHost();
     await host.connect();
     try {
@@ -112,5 +112,36 @@ describe('connections opened on their first send', () => {
     } finally {
       await host.close();
     }
+  });
+
+  test('[sms-t296] a memory connection opens at start, so its native reads at once; eager: false or SMS_EAGER=false leave it for its first use', async () => {
+    config.load({ sources: [testTool.source()] });
+    const memory = SmsMemory.create('memory').configure({}).attach();
+    const lazy = SmsMemory.create('lazy').configure({ eager: false }).attach();
+    assert.equal(memory.$leyyo.isEager(), true);
+    assert.equal(lazy.$leyyo.isEager(), false);
+    const host = new SmsHost();
+    await host.connect();
+    try {
+      assert.equal(memory.isConnected, true);
+      assert.equal(connections.find('sms', 'memory')?.isIdle, false);
+      assert.deepEqual(memory.native, []);
+      assert.equal(lazy.isConnected, false);
+      assert.equal(
+        testTool.codeOf(() => lazy.native),
+        'leyyo.sms.not-open',
+      );
+    } finally {
+      await host.close();
+    }
+    connections.$testReset();
+    smses.$testReset();
+    config.$testReset();
+    await testResets.$testRun();
+
+    // The area's key still wins over the default of the memory driver.
+    config.load({ sources: [testTool.source({ SMS_EAGER: 'false' })] });
+    const held = SmsMemory.create('held').configure({}).attach();
+    assert.equal(held.$leyyo.isEager(), false);
   });
 });

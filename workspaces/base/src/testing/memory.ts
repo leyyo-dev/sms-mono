@@ -35,6 +35,9 @@ export class SmsMemorySetup extends SmsSetup<SmsMemory, SmsMemoryOptions> {}
  * `.configure(...)` takes only options (`leyyo.sms.no-config` otherwise).
  */
 export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
+  /** Opens at start unless `eager: false` (or the area's `_EAGER` key) says otherwise. */
+  static override defaultEager = true;
+
   private readonly _sent: SmsMemoryMessage[] = [];
   private readonly _refused = new Set<string>();
   private _count = 0;

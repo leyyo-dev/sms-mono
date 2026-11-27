@@ -51,7 +51,7 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 - Metrics: `sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}`
   and `sms_segments_total{connection}`.
 - `SmsMemory` (`prv.6.8`) keeps what it was asked to send and can refuse numbers, fail the next
-  send or every open; `smsSuite` under `/testing/suite` is the behaviour every driver must pass.
+  send or every open; it opens at start unless `eager: false`; `smsSuite` under `/testing/suite` is the behaviour every driver must pass.
 
 ## Decisions
 
@@ -165,7 +165,8 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
     nothing at start; a secret the provider refuses shows on the first send, as decision 12 says
     of the drivers without a free call. Its health check is `UP` with `{ connection: 'idle' }`
     until then. `eager` (`.configure({ eager: true })`, `SMS_<DRIVER>_EAGER`) opens it at
-    bootstrap, and `SMS_EAGER` sets it for every SMS connection, over both. An SMS connection is
+    bootstrap, and `SMS_EAGER` sets it for every SMS connection, over both; `SmsMemory` is eager
+    unless told otherwise (`static defaultEager`), as it loads nothing. An SMS connection is
     outbound (`static direction = 'outbound'`): delivery reports come through the HTTP server
     (`@leyyo/sms-http`), so there is no listener key, and an inbound user on it is
     `leyyo.core.connections.inbound-on-outbound`. AWS loads its SDK in `open`

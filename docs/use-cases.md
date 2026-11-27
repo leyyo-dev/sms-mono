@@ -328,5 +328,8 @@ SmsAws.named('alerts').configure(SMS_AWS_CONFIG); // SMS_AWS_ALERTS_EAGER=true: 
 - A provider that a process never calls makes no client, loads no SDK and delays no start.
 - A wrong config or sender still stops the start; only the open waits.
 - One key opens every provider at start for a deploy that wants them all checked there.
+- The memory connection of the tests (`SmsMemory`) opens at start, as it loads nothing: a test
+  reads its `native` right after the start. `eager: false` or `SMS_EAGER=false` leaves it for its
+  first send, to test the lazy path.
 
-**sms-u295** sms-t291, sms-t292, sms-t293, sms-t294
+**sms-u295** sms-t291, sms-t292, sms-t293, sms-t294, sms-t296

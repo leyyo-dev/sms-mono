@@ -65,6 +65,9 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
 - The base ships `SmsMemory` (`prv.6.8`, `prv.6.11`) under its `/testing` export and `smsSuite` under
   `/testing/suite`;
   the contract of the area runs through `SmsMemory` (`dataSourceContractSuite` of `@leyyo/test`).
+  `SmsMemory` sets `static defaultEager = true` (`false` on `SmsBase`), so it opens at start when
+  neither `eager` nor `SMS_EAGER` says otherwise; a driver that opens something real keeps
+  `false`.
   Every driver runs `smsSuite` against a fake of its provider on a local HTTP server
   (`vitestKit.useHttpServer` of `@leyyo/test`, `test/fake-api.ts`), giving the fields it refuses
   in `refuses` and a `template` when it refuses `text`. No test reaches the network.

@@ -107,9 +107,10 @@ export interface SmsOptions {
    */
   readonly callTimeoutMs?: number | undefined;
   /**
-   * Whether the connection opens at start. Off by default: it opens on its first send (or `ping`,
-   * `connect`), so its client is made, its library loaded and a wrong secret shown only then. Its
-   * config is still read and checked at start. `SMS_EAGER` wins over it.
+   * Whether the connection opens at start. Off by default (on for the memory driver): it opens on
+   * its first send (or `ping`, `connect`), so its client is made, its library loaded and a wrong
+   * secret shown only then. Its config is still read and checked at start. `SMS_EAGER` wins over
+   * it.
    */
   readonly eager?: boolean | undefined;
 }
@@ -187,6 +188,14 @@ export abstract class SmsBase<
    */
   static direction: ConnectionDirection = 'outbound';
 
+  /**
+   * Whether a connection of the driver opens at start when neither its own `eager` (option or
+   * key) nor the area's `_EAGER` key says: off, so it opens on its first use. A memory driver
+   * says `true`: it loads no library and opens nothing real, so its `native` reads right after
+   * the start; `eager: false` still makes it open on its first use.
+   */
+  static defaultEager = false;
+
   /** The name of the connection, unique among the SMS connections of the process. */
   readonly name: string;
   /** The driver, e.g. `twilio`. */
@@ -247,7 +256,10 @@ export abstract class SmsBase<
     this._smsLeyyo ??= {
       options: () => this.resolved(),
       library: this._smsLibrary,
-      isEager: () => this._areaSettings()?.eager ?? this.resolved().eager === true,
+      isEager: () =>
+        this._areaSettings()?.eager ??
+        (this.resolved().eager ?? (this.constructor as { defaultEager?: boolean }).defaultEager) ===
+          true,
       check: () => {
         this._checkedFrom();
       },

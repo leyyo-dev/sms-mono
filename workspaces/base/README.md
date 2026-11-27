@@ -47,14 +47,14 @@ class RentalNotifier {
 }
 ```
 
-| Member                                        | What it does                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `send(message)`                               | checks the message, sends it, answers `SmsSent` per recipient                              |
-| `connect()`, `close()`                        | opens (the first send or ping, or `SmsHost` at start for an eager one); closes at shutdown |
-| `ping()`                                      | the health check, the driver's cheapest call                                               |
-| `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes                                   |
-| `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                                               |
-| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)                                      |
+| Member                                        | What it does                                                                                                |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `send(message)`                               | checks the message, sends it, answers `SmsSent` per recipient                                               |
+| `connect()`, `close()`                        | opens (the first send or ping, or `SmsHost` at start for an eager one, `SmsMemory` too); closes at shutdown |
+| `ping()`                                      | the health check, the driver's cheapest call                                                                |
+| `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes                                                    |
+| `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                                                                |
+| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)                                                       |
 
 ## Messages
 
@@ -240,8 +240,14 @@ that first send. An eager connection opens at bootstrap instead:
 | `SMS_<DRIVER>_EAGER=true`     | the connection (`SMS_TWILIO_ALERTS_EAGER` for `alerts`) |
 | `SMS_EAGER=true` or `false`   | every SMS connection; wins over the two                 |
 
+`SmsMemory` of `@leyyo/sms/testing` is eager by default: it loads nothing and opens nothing real,
+so a test reads its `native` right after the start. `.configure({ eager: false })` leaves it for
+its first send, and `SMS_EAGER=false` still wins over both. A driver sets this in
+`static defaultEager` (`false` on `SmsBase`, `true` on `SmsMemory`); a connection's own `eager`
+wins over it.
+
 `SmsConfig` (`SMS_CONFIG`) is the config of `SMS_EAGER`. `await sms.connect()` opens one by hand.
-`.native` before the open throws `leyyo.sms.not-open`. An SMS connection is outbound
+`.native` before the open throws `leyyo.sms.not-open`, also on `SmsMemory` left lazy. An SMS connection is outbound
 (`SmsBase.direction`, `'outbound'`): it only sends, delivery reports come in through the HTTP
 server (`@leyyo/sms-http`), and an inbound user mounted on it is
 `leyyo.core.connections.inbound-on-outbound`. After shutdown a send fails with
@@ -279,7 +285,7 @@ to send, and `smsSuite` (of `@leyyo/sms/testing/suite`), the behaviour every dri
 import { SmsMemory } from '@leyyo/sms/testing';
 
 const sms = SmsMemory.create().configure({ from: 'Velo' }).attach();
-await sms.connect();
+// open at start (SmsHost); without the lifecycle the first send opens it
 await new RentalNotifier().ready({ id: 'R-1001', phone: '+12025550142' });
 sms.last?.text; // 'Rental R-1001 waits at the branch.'
 sms.sent; // every message, as drivers get it (WireSms), with its messageId (memory-1, ...)
