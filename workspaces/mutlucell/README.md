@@ -49,16 +49,17 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsMutlucell.configure(SMS_MUTLUCELL_CONFIG); // `main`, SMS_MUTLUCELL_*
 ```
 
-| Option             | `SMS_MUTLUCELL_*`    | Default                       | What it is                                                       |
-| ------------------ | -------------------- | ----------------------------- | ---------------------------------------------------------------- |
-| `username`         | `USERNAME`           | required                      | `ka`: the user name of the account                               |
-| `password`         | `PASSWORD`           | required                      | `pwd`: its password, or its API key when one was created         |
-| `charset`          | `CHARSET`            | from the text                 | `default`, `turkish` or `unicode` for every text                 |
-| `iysBrandCode`     | `IYS_BRAND_CODE`     | none                          | `brandCode`: the İYS brand code, for commercial messages         |
-| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | `BIREYSEL`                    | `TACIR` checks the merchants' consents (`brandCode="..._TACIR"`) |
-| `baseUrl`          | `BASE_URL`           | `https://smsgw.mutlucell.com` | the address of the gateway (a proxy, a test)                     |
-| `from`             | `FROM`               | none                          | `org`: the sender (originator) of the messages that give none    |
-| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                      | one send or ping; also the client's limit; `0` for none          |
+| Option             | `SMS_MUTLUCELL_*`    | Default                       | What it is                                                                    |
+| ------------------ | -------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
+| `username`         | `USERNAME`           | required                      | `ka`: the user name of the account                                            |
+| `password`         | `PASSWORD`           | required                      | `pwd`: its password, or its API key when one was created                      |
+| `charset`          | `CHARSET`            | from the text                 | `default`, `turkish` or `unicode` for every text                              |
+| `iysBrandCode`     | `IYS_BRAND_CODE`     | none                          | `brandCode`: the İYS brand code, for commercial messages                      |
+| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | `BIREYSEL`                    | `TACIR` checks the merchants' consents (`brandCode="..._TACIR"`)              |
+| `baseUrl`          | `BASE_URL`           | `https://smsgw.mutlucell.com` | the address of the gateway (a proxy, a test)                                  |
+| `from`             | `FROM`               | none                          | `org`: the sender (originator) of the messages that give none                 |
+| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                      | one send or ping; also the client's limit; `0` for none                       |
+| `eager`            | `EAGER`              | off                           | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `username`, `password`, `iysBrandCode` and `baseUrl` are sealed. An empty user name or password
 stops the connect (`leyyo.sms.mutlucell.missing-credentials`), as does a control character in

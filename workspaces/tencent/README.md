@@ -60,6 +60,7 @@ await sms.send({
 | `endpoint`      | `ENDPOINT`        | `https://sms.tencentcloudapi.com` | the API; `SMS_TENCENT_INTL_ENDPOINT` for an international account                         |
 | `from`          | `FROM`            | none                              | the sender id (`SenderId`) of the messages abroad that give none                          |
 | `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the client's limit; `0` for the provider's own                             |
+| `eager`         | `EAGER`           | off                               | open the connection at start, not on its first send; `SMS_EAGER` wins over it             |
 
 `secretId`, `secretKey`, `region`, `smsSdkAppId`, `signName` and `endpoint` are sealed.
 `SMS_TENCENT_ENDPOINT` is the Chinese site's address (`sms.tencentcloudapi.com`),

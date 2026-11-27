@@ -37,28 +37,29 @@ SmsAws.configure(SMS_AWS_CONFIG); // `main`, SMS_AWS_*
 //       .native({ logger: console }); // the SDK's own client config
 ```
 
-| Option                   | `SMS_AWS_*`                | Default                    | What it is                                                             |
-| ------------------------ | -------------------------- | -------------------------- | ---------------------------------------------------------------------- |
-| `region`                 | `REGION`                   | the SDK's (`AWS_REGION`)   | the AWS region of the account                                          |
-| `accessKeyId`            | `ACCESS_KEY_ID`            | the SDK's credential chain | the access key (secret)                                                |
-| `secretAccessKey`        | `SECRET_ACCESS_KEY`        | none                       | its secret; required with `accessKeyId`                                |
-| `sessionToken`           | `SESSION_TOKEN`            | none                       | the session token of temporary keys                                    |
-| `profile`                | `PROFILE`                  | none                       | a profile of `~/.aws/config`, SSO included                             |
-| `roleArn`                | `ROLE_ARN`                 | none                       | a role assumed with the base credentials                               |
-| `roleSessionName`        | `ROLE_SESSION_NAME`        | the SDK's                  | the session name of the role                                           |
-| `externalId`             | `EXTERNAL_ID`              | none                       | the external id the role's trust policy asks for                       |
-| `webIdentityTokenFile`   | `WEB_IDENTITY_TOKEN_FILE`  | none                       | a web identity token file, with `roleArn`                              |
-| `endpoint`               | `ENDPOINT`                 | the region's               | the address of the API (a VPC endpoint, a test)                        |
-| `originationIdentity`    | `ORIGINATION_IDENTITY`     | none (AWS picks one)       | the sender without a `from`: a number, sender id or pool, by id or ARN |
-| `messageType`            | `MESSAGE_TYPE`             | the account's              | `TRANSACTIONAL` or `PROMOTIONAL`                                       |
-| `configurationSetName`   | `CONFIGURATION_SET_NAME`   | none                       | the configuration set (name or ARN): event destinations, the `Context` |
-| `maxPrice`               | `MAX_PRICE`                | none                       | the most a message may cost, US dollars (`0.05`)                       |
-| `keyword`                | `KEYWORD`                  | none                       | the program name of a registered US short code                         |
-| `protectConfigurationId` | `PROTECT_CONFIGURATION_ID` | none                       | the protect configuration of every message                             |
-| `isDryRun`               | `IS_DRY_RUN`               | `false`                    | `DryRun`: AWS checks the messages, sends none, charges nothing         |
-| `from`                   | `FROM`                     | none                       | the sender of the messages that give none                              |
-| `connectTimeoutMs`       | `CONNECT_TIMEOUT_MS`       | 10 seconds                 | the connect of every request                                           |
-| `callTimeoutMs`          | `CALL_TIMEOUT_MS`          | 1 minute                   | one send; also the SDK's request limit; `0` for none                   |
+| Option                   | `SMS_AWS_*`                | Default                    | What it is                                                                    |
+| ------------------------ | -------------------------- | -------------------------- | ----------------------------------------------------------------------------- |
+| `region`                 | `REGION`                   | the SDK's (`AWS_REGION`)   | the AWS region of the account                                                 |
+| `accessKeyId`            | `ACCESS_KEY_ID`            | the SDK's credential chain | the access key (secret)                                                       |
+| `secretAccessKey`        | `SECRET_ACCESS_KEY`        | none                       | its secret; required with `accessKeyId`                                       |
+| `sessionToken`           | `SESSION_TOKEN`            | none                       | the session token of temporary keys                                           |
+| `profile`                | `PROFILE`                  | none                       | a profile of `~/.aws/config`, SSO included                                    |
+| `roleArn`                | `ROLE_ARN`                 | none                       | a role assumed with the base credentials                                      |
+| `roleSessionName`        | `ROLE_SESSION_NAME`        | the SDK's                  | the session name of the role                                                  |
+| `externalId`             | `EXTERNAL_ID`              | none                       | the external id the role's trust policy asks for                              |
+| `webIdentityTokenFile`   | `WEB_IDENTITY_TOKEN_FILE`  | none                       | a web identity token file, with `roleArn`                                     |
+| `endpoint`               | `ENDPOINT`                 | the region's               | the address of the API (a VPC endpoint, a test)                               |
+| `originationIdentity`    | `ORIGINATION_IDENTITY`     | none (AWS picks one)       | the sender without a `from`: a number, sender id or pool, by id or ARN        |
+| `messageType`            | `MESSAGE_TYPE`             | the account's              | `TRANSACTIONAL` or `PROMOTIONAL`                                              |
+| `configurationSetName`   | `CONFIGURATION_SET_NAME`   | none                       | the configuration set (name or ARN): event destinations, the `Context`        |
+| `maxPrice`               | `MAX_PRICE`                | none                       | the most a message may cost, US dollars (`0.05`)                              |
+| `keyword`                | `KEYWORD`                  | none                       | the program name of a registered US short code                                |
+| `protectConfigurationId` | `PROTECT_CONFIGURATION_ID` | none                       | the protect configuration of every message                                    |
+| `isDryRun`               | `IS_DRY_RUN`               | `false`                    | `DryRun`: AWS checks the messages, sends none, charges nothing                |
+| `from`                   | `FROM`                     | none                       | the sender of the messages that give none                                     |
+| `connectTimeoutMs`       | `CONNECT_TIMEOUT_MS`       | 10 seconds                 | the connect of every request                                                  |
+| `callTimeoutMs`          | `CALL_TIMEOUT_MS`          | 1 minute                   | one send; also the SDK's request limit; `0` for none                          |
+| `eager`                  | `EAGER`                    | off                        | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 The region and the credentials are those of `@leyyo/cloud-aws` (the region also from
 `AWS_REGION`); half a key pair, two sources or a role option without `roleArn` fail at connect
@@ -66,13 +67,17 @@ The region and the credentials are those of `@leyyo/cloud-aws` (the region also 
 `.native(...)` takes the SDK's client config (`PinpointSMSVoiceV2ClientConfig`: a credential
 provider, `logger`, `useFipsEndpoint`, ...); `region`, `endpoint`, `maxAttempts`, `requestHandler`
 and, when the options name a credential source, `credentials` are the driver's: given there, they
-are overridden and the start warns.
+are overridden and the open warns.
 
 ## How it sends
 
 - **Connect** makes no call (a sending-only IAM policy may allow nothing else), so a wrong key
   shows at the first send and `ping` only checks that the connection is open. `close` destroys
   the SDK's client.
+- **The SDK** is loaded by the first open (`await import(...)`): importing the driver or starting
+  the application loads none of it, so a process whose connection never sends never loads it; an
+  eager connection (`SMS_AWS_EAGER=true`) loads it at start. The package exports none of the SDK
+  (`SmsAwsNative` is the type of `.native(...)`).
 - **The SDK** tries every call once (`maxAttempts: 1`, `docs/design.md`); the send's
   `AbortSignal` is its `abortSignal`, `connectTimeoutMs` and `callTimeoutMs` its request handler's
   `connectionTimeout` and `requestTimeout`. The API speaks AWS JSON 1.0

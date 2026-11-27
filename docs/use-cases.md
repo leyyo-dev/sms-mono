@@ -243,13 +243,16 @@ exist, or no password for Netgsm. Nothing fails until the first customer asks fo
 
 **In NestJS.** The SDK client is built without a check; the first send finds the problem.
 
-**What Leyyo offers.** Every driver checks its credentials and options at connect and stops the
-start when one is missing or malformed. The health check of the Turkish operators reads the
-balance or the credits, so an emptied account shows on the dashboard.
+**What Leyyo offers.** The config and the sender of every connection are read and checked at
+start. Every driver checks its credentials and options when the connection opens and stops the
+open when one is missing or malformed. A connection opens on its first send; with
+`SMS_EAGER=true` every SMS connection opens at start, so these checks stop the start too. Once a
+connection is open, the health check of the Turkish operators reads the balance or the credits, so
+an emptied account shows on the dashboard.
 
 **What it brings.**
 
-- A broken setup fails the deploy's readiness, not a customer's sign-in.
+- With `SMS_EAGER=true` a broken setup fails the deploy, not a customer's sign-in.
 
 **sms-u32** sms-t142, sms-t163, sms-t174, sms-t206
 
@@ -296,3 +299,34 @@ attempt per send, one `SendTextMessage` per recipient.
 **sms-u34** sms-t66, sms-t76
 
 **sms-d272** sms-t77
+
+## SMS connections that open when first used (2026-11-27)
+
+**Situation.** A rental service sets up Netgsm, Twilio and AWS End User Messaging, but a worker
+sends only reminders through Netgsm and a test pod sends nothing. Every provider's client is still
+made at start, the AWS SDK is loaded into every process, and readiness waits for providers the
+process never calls.
+
+**In NestJS.** A provider written by hand builds its client in `onModuleInit` or in a factory;
+deferring it, and loading the SDK only then, is the application's own code, with its own guard
+against two first sends at once.
+
+**What Leyyo offers.** An SMS connection reads its config and checks its sender at start and opens
+on its first send or ping; concurrent first sends share one open, and a message that fails its
+checks never opens it. Its health check is `UP` with `{ connection: 'idle' }` until then.
+`@leyyo/sms-aws` loads the AWS SDK only when it opens. `.configure({ eager: true })` or
+`SMS_<DRIVER>_EAGER=true` opens one at start; `SMS_EAGER` decides for all of them.
+
+```ts
+SmsNetgsm.configure(SMS_NETGSM_CONFIG); // opens on its first send
+SmsAws.named('alerts').configure(SMS_AWS_CONFIG); // SMS_AWS_ALERTS_EAGER=true: opens at start
+// SMS_EAGER=true: every SMS connection opens at start, whatever the code says
+```
+
+**What it brings.**
+
+- A provider that a process never calls makes no client, loads no SDK and delays no start.
+- A wrong config or sender still stops the start; only the open waits.
+- One key opens every provider at start for a deploy that wants them all checked there.
+
+**sms-u295** sms-t291, sms-t292, sms-t293, sms-t294

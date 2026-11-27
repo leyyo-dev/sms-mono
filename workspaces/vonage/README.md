@@ -44,19 +44,20 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsVonage.configure(SMS_VONAGE_CONFIG); // `main`, SMS_VONAGE_*
 ```
 
-| Option            | `SMS_VONAGE_*`      | Default                  | What it is                                                   |
-| ----------------- | ------------------- | ------------------------ | ------------------------------------------------------------ |
-| `apiKey`          | `API_KEY`           | required                 | the API key of the account, the user of Basic                |
-| `apiSecret`       | `API_SECRET`        | required                 | the API secret, the password of Basic                        |
-| `callback`        | `CALLBACK`          | the dashboard's webhook  | where Vonage posts the delivery receipts (`callback`)        |
-| `statusReportReq` | `STATUS_REPORT_REQ` | Vonage's (`true`)        | whether Vonage sends delivery receipts (`status-report-req`) |
-| `messageClass`    | `MESSAGE_CLASS`     | none                     | the data coding scheme, 0 (flash) to 3 (`message-class`)     |
-| `accountRef`      | `ACCOUNT_REF`       | none                     | the sub-account the messages are billed to (`account-ref`)   |
-| `entityId`        | `ENTITY_ID`         | none                     | the regulatory entity id, e.g. India's DLT (`entity-id`)     |
-| `contentId`       | `CONTENT_ID`        | none                     | the regulatory content id, e.g. India's DLT (`content-id`)   |
-| `baseUrl`         | `BASE_URL`          | `https://rest.nexmo.com` | the address of the API (a proxy, a test)                     |
-| `from`            | `FROM`              | none                     | the sender of the messages that give none                    |
-| `callTimeoutMs`   | `CALL_TIMEOUT_MS`   | 1 minute                 | one send; also the client's limit; `0` for none              |
+| Option            | `SMS_VONAGE_*`      | Default                  | What it is                                                                    |
+| ----------------- | ------------------- | ------------------------ | ----------------------------------------------------------------------------- |
+| `apiKey`          | `API_KEY`           | required                 | the API key of the account, the user of Basic                                 |
+| `apiSecret`       | `API_SECRET`        | required                 | the API secret, the password of Basic                                         |
+| `callback`        | `CALLBACK`          | the dashboard's webhook  | where Vonage posts the delivery receipts (`callback`)                         |
+| `statusReportReq` | `STATUS_REPORT_REQ` | Vonage's (`true`)        | whether Vonage sends delivery receipts (`status-report-req`)                  |
+| `messageClass`    | `MESSAGE_CLASS`     | none                     | the data coding scheme, 0 (flash) to 3 (`message-class`)                      |
+| `accountRef`      | `ACCOUNT_REF`       | none                     | the sub-account the messages are billed to (`account-ref`)                    |
+| `entityId`        | `ENTITY_ID`         | none                     | the regulatory entity id, e.g. India's DLT (`entity-id`)                      |
+| `contentId`       | `CONTENT_ID`        | none                     | the regulatory content id, e.g. India's DLT (`content-id`)                    |
+| `baseUrl`         | `BASE_URL`          | `https://rest.nexmo.com` | the address of the API (a proxy, a test)                                      |
+| `from`            | `FROM`              | none                     | the sender of the messages that give none                                     |
+| `callTimeoutMs`   | `CALL_TIMEOUT_MS`   | 1 minute                 | one send; also the client's limit; `0` for none                               |
+| `eager`           | `EAGER`             | off                      | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `apiKey`, `apiSecret`, `accountRef`, `entityId` and `baseUrl` are sealed. An empty key or secret
 stops the connect (`leyyo.sms.vonage.missing-credentials`), as does a `messageClass` outside 0 to

@@ -46,16 +46,17 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsInfobip.configure(SMS_INFOBIP_CONFIG); // `main`, SMS_INFOBIP_*
 ```
 
-| Option          | `SMS_INFOBIP_*`   | Default            | What it is                                                    |
-| --------------- | ----------------- | ------------------ | ------------------------------------------------------------- |
-| `baseUrl`       | `BASE_URL`        | required           | the base URL of the account (`https://xxxxx.api.infobip.com`) |
-| `username`      | `USERNAME`        | required           | the username of an Infobip user, the user of Basic            |
-| `password`      | `PASSWORD`        | required           | the password of the user                                      |
-| `notifyUrl`     | `NOTIFY_URL`      | the subscription's | `webhooks.delivery.url`: where Infobip posts delivery reports |
-| `entityId`      | `ENTITY_ID`       | none               | `options.platform.entityId` (CPaaS X)                         |
-| `applicationId` | `APPLICATION_ID`  | none               | `options.platform.applicationId` (CPaaS X)                    |
-| `from`          | `FROM`            | none               | the sender of the messages that give none                     |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute           | one send; also the client's limit; `0` for none               |
+| Option          | `SMS_INFOBIP_*`   | Default            | What it is                                                                    |
+| --------------- | ----------------- | ------------------ | ----------------------------------------------------------------------------- |
+| `baseUrl`       | `BASE_URL`        | required           | the base URL of the account (`https://xxxxx.api.infobip.com`)                 |
+| `username`      | `USERNAME`        | required           | the username of an Infobip user, the user of Basic                            |
+| `password`      | `PASSWORD`        | required           | the password of the user                                                      |
+| `notifyUrl`     | `NOTIFY_URL`      | the subscription's | `webhooks.delivery.url`: where Infobip posts delivery reports                 |
+| `entityId`      | `ENTITY_ID`       | none               | `options.platform.entityId` (CPaaS X)                                         |
+| `applicationId` | `APPLICATION_ID`  | none               | `options.platform.applicationId` (CPaaS X)                                    |
+| `from`          | `FROM`            | none               | the sender of the messages that give none                                     |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute           | one send; also the client's limit; `0` for none                               |
+| `eager`         | `EAGER`           | off                | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `baseUrl`, `username` and `password` are sealed. Every account has its own base URL, so there is
 no default: without it the connect stops (`leyyo.sms.infobip.missing-base-url`), as it does

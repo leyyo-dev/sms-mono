@@ -60,6 +60,7 @@ await sms.send({
 | `signature`      | `SIGNATURE`       | none     | `signature`: the signature name of a general template (Chinese mainland only) |
 | `statusCallback` | `STATUS_CALLBACK` | none     | `statusCallback`: the address Huawei posts the status reports to              |
 | `callTimeoutMs`  | `CALL_TIMEOUT_MS` | 1 minute | one send; also the client's limit; `0` for the provider's own                 |
+| `eager`          | `EAGER`           | off      | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `appKey`, `appSecret`, `baseUrl`, `channel` and `signature` are sealed. The package exports
 `SMS_HUAWEI_SINGAPORE_BASE_URL` (`smsapi.ap-southeast-1.myhuaweicloud.com:443`, international

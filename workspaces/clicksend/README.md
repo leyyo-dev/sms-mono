@@ -44,14 +44,15 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsClicksend.configure(SMS_CLICKSEND_CONFIG); // `main`, SMS_CLICKSEND_*
 ```
 
-| Option          | `SMS_CLICKSEND_*` | Default                      | What it is                                             |
-| --------------- | ----------------- | ---------------------------- | ------------------------------------------------------ |
-| `username`      | `USERNAME`        | required                     | the API username, the user of Basic                    |
-| `apiKey`        | `API_KEY`         | required                     | the API key, the password of Basic                     |
-| `source`        | `SOURCE`          | none                         | `source` of every message: the name of the application |
-| `baseUrl`       | `BASE_URL`        | `https://rest.clicksend.com` | the address of the API (a proxy, a test)               |
-| `from`          | `FROM`            | none                         | the sender of the messages that give none              |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                     | one send; also the client's limit; `0` for none        |
+| Option          | `SMS_CLICKSEND_*` | Default                      | What it is                                                                    |
+| --------------- | ----------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| `username`      | `USERNAME`        | required                     | the API username, the user of Basic                                           |
+| `apiKey`        | `API_KEY`         | required                     | the API key, the password of Basic                                            |
+| `source`        | `SOURCE`          | none                         | `source` of every message: the name of the application                        |
+| `baseUrl`       | `BASE_URL`        | `https://rest.clicksend.com` | the address of the API (a proxy, a test)                                      |
+| `from`          | `FROM`            | none                         | the sender of the messages that give none                                     |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                     | one send; also the client's limit; `0` for none                               |
+| `eager`         | `EAGER`           | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `username`, `apiKey` and `baseUrl` are sealed. An empty `username` or `apiKey` stops the connect
 (`leyyo.sms.clicksend.missing-credentials`). The client sends no correlation id and no baggage.

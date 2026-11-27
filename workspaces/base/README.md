@@ -30,7 +30,7 @@ import { Injectable } from '@leyyo/core';
 import { InjectSms, type SmsBase } from '@leyyo/sms';
 import { SMS_TWILIO_CONFIG, SmsTwilio } from '@leyyo/sms-twilio';
 
-SmsTwilio.configure(SMS_TWILIO_CONFIG); // `main`, SMS_TWILIO_*, opens at bootstrap
+SmsTwilio.configure(SMS_TWILIO_CONFIG); // `main`, SMS_TWILIO_*, opens on its first send
 
 @Injectable()
 class RentalNotifier {
@@ -47,14 +47,14 @@ class RentalNotifier {
 }
 ```
 
-| Member                                        | What it does                                                  |
-| --------------------------------------------- | ------------------------------------------------------------- |
-| `send(message)`                               | checks the message, sends it, answers `SmsSent` per recipient |
-| `connect()`, `close()`                        | the lifecycle calls them (`SmsHost`)                          |
-| `ping()`                                      | the health check, the driver's cheapest call                  |
-| `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes      |
-| `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                  |
-| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)         |
+| Member                                        | What it does                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `send(message)`                               | checks the message, sends it, answers `SmsSent` per recipient                              |
+| `connect()`, `close()`                        | opens (the first send or ping, or `SmsHost` at start for an eager one); closes at shutdown |
+| `ping()`                                      | the health check, the driver's cheapest call                                               |
+| `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes                                   |
+| `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                                               |
+| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)                                      |
 
 ## Messages
 
@@ -186,7 +186,8 @@ reports to the handler (`ctx.get(SMS_REPORTS)`). A driver writes `reportsOf(wire
 
 ## Options and limits
 
-The options every driver shares: `from`, `connectTimeoutMs` (the driver's default) and
+The options every driver shares: `from`, `connectTimeoutMs` (the driver's default),
+`eager` (off: open the connection at start, not on its first send; see "Opening") and
 `callTimeoutMs`, how long one send or ping may take, `SMS_CALL_TIMEOUT_MS` (1 minute) by default,
 `0` for no limit. At the end of it the driver's `AbortSignal` aborts and the send fails with
 `SmsTimeoutError`; the provider may still deliver the message.
@@ -206,7 +207,8 @@ HTTP call (its URL, its status) reaches a caller.
 ## Writing a driver
 
 A driver extends `SmsBase<N, O, C>` and implements `open()` (makes the client: an `HttpClient` of
-`@leyyo/http`, a vendor SDK's client), `disconnect(native)`, `deliver(native, wire, signal)` and
+`@leyyo/http`, a vendor SDK's client, the SDK loaded there with `await import(...)` and its types
+with `import type`, so a connection that never opens never loads it), `disconnect(native)`, `deliver(native, wire, signal)` and
 `errorClassOf(e)`; `pingServer(native, signal)` is optional (nothing by default, for an API without
 a free call). `deliver` answers `SmsDelivery`: the `results` per recipient and the `batchId` when
 the provider gives one; `deliverEach(wire, signal, one)` runs a provider that takes one recipient
@@ -219,12 +221,36 @@ status after. `errorReasonOf(e)` (optional) gives the provider's code of the fai
 
 `smses.hook(...)` attaches a hook (`docs/hooks.md` of leyyo/common-mono): an `SmsHook` (`opened`,
 `closed`) or a `HookTransport` of `@leyyo/core`, whose `send` gets the channels `sms.opened` and
-`sms.closed`. `.hook(...)` of a setup attaches one for that connection only. A hook never fails
+`sms.closed`; `opened` comes with the open, so on the first send of a connection that is not
+eager. `.hook(...)` of a setup attaches one for that connection only. A hook never fails
 `connect` or `close`.
+
+## Opening
+
+At bootstrap `SmsHost` reads and checks the config and the `from` of every connection, so a
+missing or wrong value (`leyyo.sms.wrong-from`) stops the start whether the connection opens then
+or later. A connection opens (its driver makes its client, and loads its library where it has one)
+on its first send or ping; concurrent first sends share one open. A message that fails its checks
+never opens it. What the driver checks when it opens, or a secret the provider refuses, shows on
+that first send. An eager connection opens at bootstrap instead:
+
+| How                           | Scope                                                   |
+| ----------------------------- | ------------------------------------------------------- |
+| `.configure({ eager: true })` | the connection                                          |
+| `SMS_<DRIVER>_EAGER=true`     | the connection (`SMS_TWILIO_ALERTS_EAGER` for `alerts`) |
+| `SMS_EAGER=true` or `false`   | every SMS connection; wins over the two                 |
+
+`SmsConfig` (`SMS_CONFIG`) is the config of `SMS_EAGER`. `await sms.connect()` opens one by hand.
+`.native` before the open throws `leyyo.sms.not-open`. An SMS connection is outbound
+(`SmsBase.direction`, `'outbound'`): it only sends, delivery reports come in through the HTTP
+server (`@leyyo/sms-http`), and an inbound user mounted on it is
+`leyyo.core.connections.inbound-on-outbound`. After shutdown a send fails with
+`SmsUnavailableError` and never opens it again.
 
 ## Optional connections
 
-Every connection is required: one that cannot open at bootstrap stops the start. A connection
+Every connection is required: an eager one that cannot open at bootstrap stops the start, and one
+that cannot open on its first send fails that send, and its next send tries again. A connection
 the application can run without says so where it is defined:
 
 ```ts
@@ -238,7 +264,7 @@ marks it down the same way; the other classes fail that send only.
 ## Health and metrics
 
 `SmsHost` gives every connection a non-critical health check, `sms-<name>` (`ping()`), in
-`healthChecks` of `@leyyo/core`, and `smsMetrics` measures every send through `metricFactory`:
+`healthChecks` of `@leyyo/core`: `UP` with `{ connection: 'idle' }` until the connection opens, and `smsMetrics` measures every send through `metricFactory`:
 `sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}` and
 `sms_segments_total{connection}` (the parts of the accepted recipients). `outcome` is `ok`,
 `partial` (some recipients refused), `invalid`, `rejected`, `invalid-number`, `quota`, `timeout`,

@@ -49,16 +49,17 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsAlibaba.configure(SMS_ALIBABA_CONFIG); // `main`, SMS_ALIBABA_*
 ```
 
-| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                           |
-| ----------------- | -------------------- | -------------------------------- | -------------------------------------------------------------------- |
-| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                       |
-| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                         |
-| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account           |
-| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)   |
-| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                               |
-| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                           |
-| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without |
-| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                      |
+| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                                    |
+| ----------------- | -------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
+| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                                |
+| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                                  |
+| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account                    |
+| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)            |
+| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                                        |
+| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                                    |
+| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without          |
+| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                               |
+| `eager`           | `EAGER`              | off                              | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
 
 `accessKeyId`, `accessKeySecret`, `baseUrl` and `signName` are sealed. The package
 exports the addresses of the regions: `SMS_ALIBABA_BASE_URL` (`dysmsapi.aliyuncs.com`, the Chinese

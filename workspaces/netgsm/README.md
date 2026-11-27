@@ -60,6 +60,7 @@ SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
 | `baseUrl`       | `BASE_URL`        | `https://ext-api.netgsm.com.tr` | the address of the API; `SMS_NETGSM_SANDBOX_URL` for the sandbox                 |
 | `from`          | `FROM`            | none                            | the sender of the messages that give none                                        |
 | `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                        | one send, the login included; also the client's limit; `0` for none              |
+| `eager`         | `EAGER`           | off                             | open the connection at start, not on its first send; `SMS_EAGER` wins over it    |
 
 `username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
 (`leyyo.sms.netgsm.missing-credentials`). The client sends no correlation id and no baggage.

@@ -2,8 +2,8 @@
 
 SMS senders of the Leyyo platform: the HTTP APIs of SMS providers and the messaging services of
 the clouds, in the same shape as the other leyyo data-source repos (`dsr`) and as leyyo/email-mono:
-a named connection set up with `.configure(...)`, opened and closed by the lifecycle, in a pool and
-in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
+a named connection set up with `.configure(...)`, opened on its first send (at start when it is
+eager) and closed by the lifecycle, in a pool and in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
 
 ## Packages
 
@@ -41,7 +41,9 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
   optionally `pingServer`; `deliver` answers `SmsDelivery` (`results` per recipient, `batchId`).
   The base turns it into `SmsSent` (`messageId`, `results`, `accepted`, `refused`).
 - The options every driver shares: `from`, `connectTimeoutMs`, `callTimeoutMs` (1 minute, `0`
-  off). There is no config class in the base; each driver has its own (`SMS_{DRIVER}_*`).
+  off) and `eager` (off). Each driver has its own config class (`SMS_{DRIVER}_*`); the base has
+  `SmsConfig` (`SMS_CONFIG`) for the area's one key, `SMS_EAGER`, which wins over a connection's
+  `eager`.
 - Errors, one class each: `SmsUnavailableError` (503, the only one that marks an optional
   connection down), `SmsAuthenticationError` (500), `SmsQuotaError` (429), `SmsTimeoutError`
   (504), `SmsRejectedError` (422), `SmsInvalidNumberError` (422), `SmsInvalidError` (400) and
@@ -152,9 +154,22 @@ in DI, with a health check, metrics and mapped errors. Decided 2026-11-21.
     provider is known to take in `senderChars` (`.` for a header registered as `VELO A.S`), with
     the source in its README; a driver without a source lists nothing. The base checks the union,
     so a sender the provider would refuse fails before the call, and a `from` of the options at
-    connect. The application cannot widen the list: what a provider takes is the driver's
+    start. The application cannot widen the list: what a provider takes is the driver's
     knowledge. `smsSuite` sends one listed character through every driver and expects one that is
     not listed refused.
+18. **A connection opens on its first send** (2026-11-27, `dsr.3.8`): `SmsHost` reads the config
+    of every connection and checks its `from` at bootstrap, so a wrong value still stops the start,
+    but the connection opens (its driver makes its client and loads its library) only on its first
+    send or ping, through `connections` of `@leyyo/core`; concurrent first sends share one open,
+    and a message that fails its checks never opens it. A provider that a process never uses costs
+    nothing at start; a secret the provider refuses shows on the first send, as decision 12 says
+    of the drivers without a free call. Its health check is `UP` with `{ connection: 'idle' }`
+    until then. `eager` (`.configure({ eager: true })`, `SMS_<DRIVER>_EAGER`) opens it at
+    bootstrap, and `SMS_EAGER` sets it for every SMS connection, over both. An SMS connection is
+    outbound (`static direction = 'outbound'`): delivery reports come through the HTTP server
+    (`@leyyo/sms-http`), so there is no listener key, and an inbound user on it is
+    `leyyo.core.connections.inbound-on-outbound`. AWS loads its SDK in `open`
+    (`await import(...)`), so importing `@leyyo/sms-aws` loads none of it.
 
 ## Drivers
 

@@ -25,6 +25,11 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
   `.attach()`); its config `Sms{Driver}Config` (`SMS_{DRIVER}_*`, with `FROM` for the default
   sender) is on demand, its credentials and addresses sealed, its secrets `@Secret()`. A driver
   reads its options when it opens, never in its constructor.
+- A connection is `outbound` (`static direction` of `SmsBase`, `dsr.3.8`): the host reads and checks
+  its config at start but opens it on its first send, unless it is eager (`eager`,
+  `SMS_{DRIVER}_EAGER`, `SMS_EAGER`; the area key wins). A driver with a heavy library (the AWS SDK)
+  loads it in `open` with `await import(...)` (types with `import type`) and re-exports it only
+  from a `/sdk` entry, never from its main one.
 - The base checks and normalizes every message (`WireSms`) before a driver sees it; a driver never
   checks a message again. It implements `open`, `disconnect`, `deliver(native, wire, signal)`
   (answering `SmsDelivery`: a result per recipient, the batch id), `errorClassOf` and, when the
