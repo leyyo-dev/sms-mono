@@ -90,7 +90,7 @@ describe('memory connection', () => {
     const setup = SmsMemory.create().configure('leyyo.sms.memory.SmsMemoryConfig');
     assert.equal(
       testTool.codeOf(() => setup.attach()),
-      'leyyo.sms.no-config',
+      'leyyo.core.config.no-config',
     );
   });
 

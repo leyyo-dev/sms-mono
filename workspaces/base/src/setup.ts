@@ -35,7 +35,7 @@ export interface SmsSetupLeyyo<D extends SmsBase> {
   /**
    * Creates the connection without adding it to the pool, for a package that owns it: no
    * `attachGuard`, no name in `smses`; the package opens and closes it.
-   * @throws {DeveloperError} `leyyo.sms.missing-options`, `leyyo.sms.no-config`,
+   * @throws {DeveloperError} `leyyo.sms.missing-options`, `leyyo.core.config.no-config`,
    * `leyyo.core.setup.attached`.
    */
   build(): D;
@@ -140,7 +140,7 @@ export class SmsSetup<D extends SmsBase, O extends object, C extends object = O,
    * Creates the connection and adds it to the pool; it opens at bootstrap.
    * @throws {DeveloperError} `leyyo.core.pool.attach-in-construction`,
    * `leyyo.core.pool.attach-from-package` (`attachGuard`), `leyyo.sms.missing-options` without
-   * `.configure(...)`, `leyyo.sms.no-config`, `leyyo.core.setup.attached`,
+   * `.configure(...)`, `leyyo.core.config.no-config`, `leyyo.core.setup.attached`,
    * `leyyo.sms.duplicate-name` and the checks of the connection.
    */
   attach(): D {

@@ -32,7 +32,7 @@ export class SmsMemorySetup extends SmsSetup<SmsMemory, SmsMemoryOptions> {}
  * accepted, with the parts of the base's count, but the numbers of `refuseNumbers`.
  * `failNext(e)` makes the next send fail, `failOpen(e)` every open until it is cleared,
  * `$testDrop(e)` (only for tests) the pings and sends of the open connection. It has no config:
- * `.configure(...)` takes only options (`leyyo.sms.no-config` otherwise).
+ * `.configure(...)` takes only options (`leyyo.core.config.no-config` otherwise).
  */
 export class SmsMemory extends SmsBase<SmsMemoryMessage[]> {
   /** Opens at start unless `eager: false` (or the area's `_EAGER` key) says otherwise. */
