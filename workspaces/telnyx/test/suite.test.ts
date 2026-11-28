@@ -1,5 +1,5 @@
 import { SmsTelnyx } from '@leyyo/sms-telnyx';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms-testing';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, KEYS, sentOf } from './telnyx-api.ts';
 

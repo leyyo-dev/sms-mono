@@ -12,7 +12,7 @@ import {
   smses,
 } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms-testing';
 
 /** The errors a memory connection fails with, as a test of a caller would give them. */
 const ERRORS: Readonly<Record<SmsSuiteFailure, () => Error>> = {

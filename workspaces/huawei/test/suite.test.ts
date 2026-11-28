@@ -1,5 +1,5 @@
 import { SmsHuawei } from '@leyyo/sms-huawei';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms-testing';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { CHANNEL, errorOf, KEYS, sentOf, statusOf } from './huawei-api.ts';
 

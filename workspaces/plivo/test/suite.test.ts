@@ -1,5 +1,5 @@
 import { SmsPlivo } from '@leyyo/sms-plivo';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms-testing';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { errorOf, invalidOf, KEYS, sentOf } from './plivo-api.ts';
 

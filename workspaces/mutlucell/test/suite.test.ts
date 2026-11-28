@@ -1,5 +1,5 @@
 import { SmsMutlucell } from '@leyyo/sms-mutlucell';
-import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms/testing/suite';
+import { smsSuite, type SmsSuiteFailure } from '@leyyo/sms-testing';
 import { attachFetch, useFakeApi, type FakeAnswer } from './fake-api.ts';
 import { KEYS, RECIPIENTS, sentOf, textOf } from './mutlucell-api.ts';
 

@@ -23,6 +23,7 @@
   "type": "module",
   "workspaces": [
     "workspaces/base",
+    "workspaces/testing",
     "workspaces/twilio",
     "workspaces/vonage",
     "workspaces/plivo",
