@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-plivo",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "The Plivo driver of the Leyyo SMS senders: its Message API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
     "plivo",
     "http",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"

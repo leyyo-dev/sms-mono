@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-tencent",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "The Tencent Cloud SMS driver of the Leyyo SMS senders: SendSms over HttpClient of @leyyo/http, signed with TC3-HMAC-SHA256 by @leyyo/http-signers, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
     "tencent",
     "http",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"

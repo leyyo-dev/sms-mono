@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-telnyx",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "The Telnyx driver of the Leyyo SMS senders: its Messaging API v2 through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
     "telnyx",
     "http",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"

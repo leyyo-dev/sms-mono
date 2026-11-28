@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-sinch",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "The Sinch driver of the Leyyo SMS senders: its SMS REST API (batches) through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
     "sinch",
     "http",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"

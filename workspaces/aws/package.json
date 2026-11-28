@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-aws",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "The AWS End User Messaging SMS driver of the Leyyo SMS senders: SendTextMessage through the AWS SDK",
   "keywords": [
     "leyyo",
     "sms",
     "aws",
     "pinpoint",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"

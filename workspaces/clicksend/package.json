@@ -1,12 +1,13 @@
 {
   "name": "@leyyo/sms-clicksend",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "The ClickSend driver of the Leyyo SMS senders: its REST API v3 through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
     "clicksend",
     "http",
+    "experimental",
     "typescript",
     "x-be-component",
     "x-mr-child"
