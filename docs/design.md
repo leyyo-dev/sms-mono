@@ -51,7 +51,7 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 - Metrics: `sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}`
   and `sms_segments_total{connection}`.
 - `SmsMemory` (`prv.6.8`) keeps what it was asked to send and can refuse numbers, fail the next
-  send or every open; it opens at start unless `eager: false`; `smsSuite` under `/testing/suite` is the behaviour every driver must pass.
+  send or every open; it opens at start unless `eager: false`; `smsSuite` of `@leyyo/sms-testing` (a test-only package: a dev dependency, with Vitest) is the behaviour every driver must pass.
 
 ## Decisions
 

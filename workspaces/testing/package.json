@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-testing",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "The shared tests of the sms packages of the Leyyo platform, on Vitest (smsSuite): a dev dependency of their tests, never of production code",
   "keywords": [
     "leyyo",

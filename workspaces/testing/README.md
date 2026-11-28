@@ -43,6 +43,8 @@ npm install --save-dev vitest @leyyo/sms-testing
 
 ```ts
 import { smsSuite } from '@leyyo/sms-testing';
+
+smsSuite(3, async () => ({ sms /* , ... */ }));
 ```
 
 It is a test package: a dev dependency of tests only, never a dependency of production code, so
@@ -51,4 +53,11 @@ need no Vitest (memory drivers and helpers) stay in `@leyyo/sms/testing`.
 
 ## Exports
 
-- `smsSuite`
+- `smsSuite`: the behaviour every SMS driver must have: a send with every field and a result per recipient, refusals before the driver, error mapping (`failNext`), a send after `close`.
+
+Types:
+
+- `SmsSuiteFactory`: opens a connection for the suite.
+- `SmsSuiteTarget`: a connected SMS connection, with what the suite may do with it.
+- `SmsSuiteFailure`: a failure the suite asks a driver to fake, by the error class it must come out as.
+- `SmsSuiteRefusal`: a field of the suite's full message that a driver refuses because its provider cannot take it.
