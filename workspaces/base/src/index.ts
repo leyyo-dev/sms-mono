@@ -33,6 +33,8 @@ export type {
   WireSender,
   WireSms,
 } from './message.ts';
+export type { SmsConnectionScope } from './sms-connection-scope.ts';
+export { SmsConnectionScopeItems } from './sms-connection-scope.ts';
 export type { SmsEncoding } from './sms-encoding.ts';
 export { SmsEncodingItems } from './sms-encoding.ts';
 export type { SmsSenderKind } from './sms-sender-kind.ts';

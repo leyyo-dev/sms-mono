@@ -333,3 +333,14 @@ SmsAws.named('alerts').configure(SMS_AWS_CONFIG); // SMS_AWS_ALERTS_EAGER=true: 
   first send, to test the lazy path.
 
 **sms-u295** sms-t291, sms-t292, sms-t293, sms-t294, sms-t296
+
+- `connectionScope` (`process`, `request`) is in the options already, so a driver that opens a
+  client per request on an edge runtime comes later without changing the API; the open on the
+  first send stays as it is.
+
+**sms-d299** sms-t297 — `connectionScope: 'request'` on a driver that runs `process` only:
+refused at attach, or at start when the options come from a config, never ignored.
+
+**sms-e300** sms-t298 — A driver that lists `request` in its `connectionScopes` runs per request;
+a connection of that scope never opens at start: `eager: true` and `SMS_EAGER=true` are refused
+(`leyyo.sms.eager-request`), and a driver's default eagerness is ignored.
