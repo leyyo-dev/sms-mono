@@ -15,6 +15,7 @@ import {
   SmsEncodingItems,
   SmsSenderKindItems,
 } from '@leyyo/sms';
+import { SmsUncertainSendError } from '@leyyo/sms/delayed';
 import en from '../src/assets/i18n/en.json' with { type: 'json' };
 
 // Every exported error class has an en text (the leyyo `txt` rule).
@@ -33,6 +34,7 @@ describe('en texts', () => {
       SmsReportSignatureError,
       SmsTimeoutError,
       SmsUnavailableError,
+      SmsUncertainSendError,
     ];
     for (const cls of classes) {
       assert.equal(typeof errors[cls.name], 'string', cls.name);

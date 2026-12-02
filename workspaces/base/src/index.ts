@@ -26,6 +26,7 @@ export { SmsUnavailableError } from './sms-unavailable.error.ts';
 export type {
   SmsDelivery,
   SmsMessage,
+  SmsRecipientOutcomes,
   SmsRecipientResult,
   SmsSegments,
   SmsSent,

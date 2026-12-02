@@ -82,7 +82,15 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
    (`SmsRejectedError`) or the whole call failed. A driver whose provider takes one number per
    call uses `deliverEach`: four calls at a time, a refused number a refused result, any other
    error stops the send (the numbers sent before it were sent), and when every number fails the
-   first error is thrown, so a send to one number fails with its real class.
+   first error is thrown, so a send to one number fails with its real class. An error of `send`
+   says what became of each recipient (2026-12-02, common-1597, review 2 16c-01): `accepted`,
+   `refused`, `unknown` (a timeout, a 5xx, a connection broken once made, a call still running)
+   and `unsent`, the numbers in `sensitive['recipients']`, the counts in `params.recipients`.
+   `deliverEach` lets the calls on their way end before it throws, so they are known. The error
+   keeps its class (and so its effect on the connection); the contract of `send` is unchanged.
+   `SmsSendJob` (16c-02) tries a send again only when nothing may have gone; after a send that
+   failed halfway it schedules the `unsent` in a job of their own and parks itself with
+   `SmsUncertainSendError` (409) when some are `unknown`.
 7. **Segments in the base** (2026-11-21): `smsSegmentTool.of(text)` counts GSM-7 with the
    extension table (160 / 153) and UCS-2 (70 / 67, surrogate pairs whole). The provider's own count
    wins where it answers one (Twilio, Vonage, Telnyx, Tencent, ClickSend, Infobip, Alibaba's

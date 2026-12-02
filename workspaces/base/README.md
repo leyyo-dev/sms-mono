@@ -107,7 +107,35 @@ When the provider refuses every recipient, `send` fails with `SmsRejectedError` 
 params); a provider error of the whole call fails with its class. A driver whose provider takes one
 recipient per call sends them through `deliverEach`, four at a time: a number the provider refuses
 (`SmsInvalidNumberError`, `SmsRejectedError`) is a refused result, any other error stops the send
-and is thrown, and when every number fails the first error is thrown.
+(no recipient starts after it, the calls on their way end) and is thrown, and when every number
+fails the first error is thrown.
+
+### After a failed send
+
+An error of `send` once the message is checked says what became of each recipient, so a send again
+never sends twice: `sensitive['recipients']` holds the numbers (`SmsRecipientOutcomes`; they are
+personal data, so never in the params or the log line) and `params.recipients` their counts.
+
+| List       | The recipients                                                                                                  | Send again                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `accepted` | the provider took the message                                                                                   | never: it sends twice                   |
+| `refused`  | the provider refused the number or the message                                                                  | fails again                             |
+| `unknown`  | their call timed out, broke once made (`ECONNRESET`, ...), or got a 5xx: it may have gone                       | not blindly: their delivery reports say |
+| `unsent`   | never reached the provider: never tried, refused at once (429, 401, 4xx), or a connection refused or never made | yes                                     |
+
+A provider that takes every recipient in one call puts them all in one list. No SMS provider of the
+drivers takes an idempotency key for a send, so these lists are the only guard.
+
+```ts
+try {
+  await sms.send({ to, text });
+} catch (e) {
+  const recipients = (e as BaseError).sensitive['recipients'] as SmsRecipientOutcomes | undefined;
+  if (recipients !== undefined && recipients.unsent.length > 0) {
+    await sms.send({ to: recipients.unsent, text }); // never the accepted or the unknown ones
+  }
+}
+```
 
 ## Segments
 
@@ -144,8 +172,14 @@ await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
 ```
 
 - The message takes no `sendAt`; its time is `runAt` or `delayMs` (`leyyo.sms.delayed.send-at`).
-- A message the connection refuses as wrong (4xx) parks the job at once; an unavailable provider is
-  tried again. Delivery is at least once: a pod that dies right after the send sends it again.
+- A message the connection refuses as wrong (4xx) parks the job at once; a send of which nothing
+  may have gone (an unavailable provider, a limit) is tried again. A send that may have gone to
+  some recipients is never tried again as it is: its `unsent` recipients go in a job of their own
+  after `SMS_RESEND_DELAY_MS` (a minute, keyed by the first job, so a try again schedules it once),
+  and when some are `unknown` (a timeout, a 5xx, a connection broken once made) the job is parked
+  at once with `SmsUncertainSendError` (409); their delivery reports say whether it went.
+  Rescheduling that parked job sends to every recipient again. Only a pod that dies right after
+  the send and before the job is removed sends it again.
 - With `records` the message is not sent once its records are gone, in the trash or moved on
   (`@leyyo/delayed-entity`, loaded only then).
 

@@ -30,6 +30,7 @@
     "SmsInvalidNumberError": "SMS connection {{connection}} was told a number cannot get an SMS ({{op}})",
     "SmsInvalidError": "SMS message for {{connection}} is invalid ({{field}})",
     "SmsProviderError": "SMS connection {{connection}} failed ({{op}})",
-    "SmsReportSignatureError": "Delivery report for {{connection}} could not be verified ({{reason}})"
+    "SmsReportSignatureError": "Delivery report for {{connection}} could not be verified ({{reason}})",
+    "SmsUncertainSendError": "A scheduled SMS on connection {{connection}} may have gone; it is not sent again"
   }
 }

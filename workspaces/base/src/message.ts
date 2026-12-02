@@ -66,6 +66,26 @@ export interface SmsRecipientResult {
   readonly reason?: string;
 }
 
+/**
+ * What became of each recipient of a send that failed, in E.164: in `sensitive['recipients']` of
+ * the error `send` throws (numbers are personal data, so never in its params or its log line).
+ * Send again only to `unsent`; never to `accepted`, and never blindly to `unknown`.
+ */
+export interface SmsRecipientOutcomes {
+  /** The provider took the message for them: sending it again sends it twice. */
+  readonly accepted: readonly string[];
+  /** The provider refused them (a number that cannot get an SMS, an opt-out): again fails again. */
+  readonly refused: readonly string[];
+  /**
+   * The call for them failed after it may have reached the provider (a timeout, a connection that
+   * broke once made, a 5xx): the message may have gone. Their delivery reports say; a send again
+   * may send it twice.
+   */
+  readonly unknown: readonly string[];
+  /** Their message never reached the provider (refused at once, or never tried): safe to send. */
+  readonly unsent: readonly string[];
+}
+
 /** What the provider answered for a sent message. */
 export interface SmsSent {
   /**

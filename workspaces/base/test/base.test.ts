@@ -1,6 +1,6 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { ServiceUnavailableError } from '@leyyo/core';
+import { BaseError, ServiceUnavailableError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SMS_CALL_TIMEOUT_MS,
@@ -14,6 +14,7 @@ import {
   smses,
   type SmsErrorClass,
   type SmsMessage,
+  type SmsRecipientOutcomes,
 } from '@leyyo/sms';
 import { FakeSms, fakeLibraryError } from './fake.ts';
 
@@ -171,5 +172,68 @@ describe('one recipient per call', () => {
     const invalid = new SmsInvalidNumberError({ connection: 'main', op: 'send' });
     sms.native.failFor = new Map([['+12025550142', invalid]]);
     assert.equal(await testTool.rejectionOf(sms.send({ to: to[0] ?? '', text: 'Hi' })), invalid);
+  });
+
+  test('[sms-t301] a send stopped halfway says which recipients got it, may have, or never did', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    await sms.connect();
+    sms.native.isEach = true;
+    const to = [
+      '+12025550101',
+      '+12025550102',
+      '+12025550103',
+      '+12025550104',
+      '+12025550105',
+      '+12025550106',
+    ];
+    const outcomesOf = (e: unknown): SmsRecipientOutcomes | undefined =>
+      e instanceof BaseError ? (e.sensitive['recipients'] as SmsRecipientOutcomes) : undefined;
+    // A 500 for the first: it may have been sent; the next three went; the last two never started.
+    sms.native.failFor = new Map([[to[0] ?? '', fakeLibraryError({ status: 500 })]]);
+    const e = await testTool.rejectionOf(sms.send({ to, text: 'Hi' }));
+    assert.ok(e instanceof SmsProviderError, String(e));
+    testMatch.same(outcomesOf(e), {
+      accepted: to.slice(1, 4),
+      refused: [],
+      unknown: to.slice(0, 1),
+      unsent: to.slice(4),
+    });
+    // Counts in the params; the numbers stay out of them and of the log line.
+    testMatch.same(e.params['recipients'], { accepted: 3, refused: 0, unknown: 1, unsent: 2 });
+    assert.ok(!JSON.stringify(e.params).includes('+1202'));
+    // A refused connection never reached the provider: that recipient can be sent again.
+    sms.native.failFor = new Map([[to[0] ?? '', fakeLibraryError({ code: 'ECONNREFUSED' })]]);
+    testMatch.like(outcomesOf(await testTool.rejectionOf(sms.send({ to, text: 'Hi' }))), {
+      unknown: [],
+      unsent: [to[0], to[4], to[5]],
+    });
+  });
+
+  test('[sms-t302] a send in one call that fails: all unknown, or all unsent when it surely never went', async () => {
+    const sms = FakeSms.create().configure({ callTimeoutMs: 50 }).attach();
+    await sms.connect();
+    const to = ['+12025550101', '+12025550102'];
+    const cases: [Error | undefined, keyof SmsRecipientOutcomes][] = [
+      [fakeLibraryError({ status: 503 }), 'unknown'],
+      [fakeLibraryError({ status: 500 }), 'unknown'],
+      [fakeLibraryError({ code: 'ECONNRESET' }), 'unknown'],
+      [fakeLibraryError({ code: 'ECONNREFUSED' }), 'unsent'],
+      [fakeLibraryError({ status: 429 }), 'unsent'],
+      [fakeLibraryError({ status: 401 }), 'unsent'],
+      [fakeLibraryError({ status: 400 }), 'refused'],
+      // A call past callTimeoutMs.
+      [undefined, 'unknown'],
+    ];
+    for (const [error, kind] of cases) {
+      if (error === undefined) {
+        sms.native.gate = new Promise(() => undefined);
+      } else {
+        sms.native.next = error;
+      }
+      const e = await testTool.rejectionOf(sms.send({ to, text: 'Hi' }));
+      assert.ok(e instanceof BaseError, String(e));
+      const outcomes = e.sensitive['recipients'] as SmsRecipientOutcomes;
+      testMatch.same(outcomes[kind], to, `${String(error)}: ${kind}`);
+    }
   });
 });

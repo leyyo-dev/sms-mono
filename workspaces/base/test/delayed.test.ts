@@ -5,8 +5,9 @@ import { testTool } from '@leyyo/core/testing';
 import { delayedJobs } from '@leyyo/delayed';
 import { memoryDelayedStore } from '@leyyo/delayed/testing';
 import { smses } from '@leyyo/sms';
-import { smsSchedule } from '@leyyo/sms/delayed';
+import { SMS_RESEND_DELAY_MS, smsSchedule } from '@leyyo/sms/delayed';
 import { SmsMemory } from '@leyyo/sms/testing';
+import { FakeSms, fakeLibraryError } from './fake.ts';
 
 const HOUR = 3_600_000;
 const later = (ms: number): Date => new Date(Date.now() + ms);
@@ -62,5 +63,61 @@ describe('scheduled SMS', () => {
       ),
     );
     assert.equal((withSendAt as DeveloperError).code, 'leyyo.sms.delayed.send-at');
+  });
+
+  test('[sms-t303] a send stopped halfway: the rest goes in a job of its own, the uncertain ones park it', async () => {
+    const each = FakeSms.create('each').configure({}).attach();
+    await each.connect();
+    each.native.isEach = true;
+    const to = [
+      '+12025550101',
+      '+12025550102',
+      '+12025550103',
+      '+12025550104',
+      '+12025550105',
+      '+12025550106',
+    ];
+    // The first may have gone (a 500), three went, the last two never started.
+    each.native.failFor = new Map([[to[0] ?? '', fakeLibraryError({ status: 500 })]]);
+    const scheduled = await smsSchedule.send(
+      'each',
+      { to, text: 'Your bike is ready' },
+      { delayMs: 0 },
+    );
+    const round = await delayedJobs.runDue(later(1000));
+    assert.equal(round.parked, 1);
+    const parked = await delayedJobs.find(scheduled.id);
+    assert.equal(parked?.lastError?.name, 'SmsUncertainSendError');
+    assert.equal(parked.attempt, 1);
+    // The rest goes after a while, to those never sent only; nobody gets it twice.
+    each.native.failFor = new Map();
+    assert.equal((await delayedJobs.runDue(later(1000))).ran, 0);
+    const rest = await delayedJobs.runDue(later(SMS_RESEND_DELAY_MS + 1000));
+    assert.equal(rest.ran, 1);
+    assert.deepEqual(each.native.wires.at(-1)?.to, to.slice(4));
+    assert.equal(each.native.wires.length, 2);
+  });
+
+  test('[sms-t304] a send that may have gone is parked at once; one that never went is tried again', async () => {
+    const one = FakeSms.create('one').configure({}).attach();
+    await one.connect();
+    one.native.next = fakeLibraryError({ status: 503 });
+    const uncertain = await smsSchedule.send(
+      'one',
+      { to: '+12025550101', text: 'x' },
+      { delayMs: 0 },
+    );
+    assert.equal((await delayedJobs.runDue(later(1000))).parked, 1);
+    assert.equal((await delayedJobs.find(uncertain.id))?.lastError?.name, 'SmsUncertainSendError');
+    one.native.next = fakeLibraryError({ code: 'ECONNREFUSED' });
+    const refused = await smsSchedule.send(
+      'one',
+      { to: '+12025550102', text: 'x' },
+      { delayMs: 0 },
+    );
+    assert.equal((await delayedJobs.runDue(later(1000))).failed, 1);
+    const record = await delayedJobs.find(refused.id);
+    assert.equal(record?.parkedAt, undefined);
+    assert.equal(record?.attempt, 1);
   });
 });

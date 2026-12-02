@@ -28,6 +28,7 @@ import { SmsReportSignatureError } from './sms-report-signature.error.ts';
 import type {
   SmsDelivery,
   SmsMessage,
+  SmsRecipientOutcomes,
   SmsRecipientResult,
   SmsSent,
   WireSender,
@@ -76,6 +77,29 @@ const STATUSES: Readonly<Record<number, SmsErrorClass>> = {
   503: SmsUnavailableError,
   504: SmsTimeoutError,
 };
+
+/**
+ * The network codes of a connection that broke once it was made: the message may have reached the
+ * provider. Any other network failure (no address, refused, no connection in time) happened
+ * before it was sent.
+ */
+const MAYBE_SENT: ReadonlySet<string> = new Set([
+  'ECONNRESET',
+  'ECONNABORTED',
+  'EPIPE',
+  'ETIMEDOUT',
+  'UND_ERR_SOCKET',
+]);
+
+/** Where a recipient of a send stands while it runs. */
+type RecipientState = 'started' | 'accepted' | 'refused' | 'unknown' | 'unsent';
+
+/** What a send knows of its recipients while it runs, for the error it may throw. */
+interface SendProgress {
+  /** Whether the driver sends one recipient per call (`deliverEach`). */
+  isEach: boolean;
+  readonly states: Map<string, RecipientState>;
+}
 
 /**
  * How many recipients a driver that sends one recipient per call (`deliverEach`) sends at the
@@ -232,6 +256,8 @@ export abstract class SmsBase<
   private _smsConnecting: Promise<void> | undefined;
   /** When the connection opened, epoch milliseconds, for the `closed` hook. */
   private _smsOpenedAt = 0;
+  /** What each running send knows of its recipients, by its wire. */
+  private readonly _smsProgress = new WeakMap<WireSms, SendProgress>();
 
   /**
    * Takes the driver, the name, where the settings come from and what `.native(...)` gave,
@@ -341,6 +367,9 @@ export abstract class SmsBase<
    * E.164 and once each, the text counted), and gives it to the driver within `callTimeoutMs`.
    * Answers the result of every recipient: a provider may take some and refuse others. Counted in
    * `smsMetrics` by its outcome, the parts of the accepted recipients in `sms_segments_total`.
+   * An error once the message is checked carries what became of each recipient in
+   * `sensitive['recipients']` (`SmsRecipientOutcomes`): send again only to its `unsent`, never to
+   * `accepted`, never blindly to `unknown`.
    * @throws {SmsInvalidError} for a wrong message, before anything is sent;
    * {SmsUnavailableError} when the connection is not open or down; {SmsRejectedError} when the
    * provider refused every recipient; the other error classes, mapped from the library's error.
@@ -354,14 +383,104 @@ export abstract class SmsBase<
         from: isOpening ? this._checkedFrom() : this._smsFrom,
         senderChars: this.senderChars,
       });
-      if (isOpening) {
-        // Concurrent first sends share one open.
-        await connection.ensureOpen();
+      const progress: SendProgress = { isEach: false, states: new Map() };
+      this._smsProgress.set(wire, progress);
+      try {
+        if (isOpening) {
+          // Concurrent first sends share one open.
+          await connection.ensureOpen();
+        }
+        const native = this.getOpenNative('send');
+        const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
+        return this._sentOf(wire, delivery);
+      } catch (e) {
+        throw this._withRecipients(e, wire, progress);
+      } finally {
+        this._smsProgress.delete(wire);
       }
-      const native = this.getOpenNative('send');
-      const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
-      return this._sentOf(wire, delivery);
     });
+  }
+
+  /**
+   * The error of a send, mapped, with what became of each recipient in
+   * `sensitive['recipients']`, and their counts in `params.recipients`.
+   */
+  private _withRecipients(e: unknown, wire: WireSms, progress: SendProgress): BaseError {
+    const mapped = this.mapError(e, 'send');
+    if (mapped instanceof DeveloperError) {
+      return mapped;
+    }
+    const isUnsent = this._isUnsent(mapped);
+    const outcomes: Record<keyof SmsRecipientOutcomes, string[]> = {
+      accepted: [],
+      refused: [],
+      unknown: [],
+      unsent: [],
+    };
+    for (const to of wire.to) {
+      const state = progress.isEach
+        ? (progress.states.get(to) ?? 'unsent')
+        : mapped instanceof SmsRejectedError
+          ? 'refused'
+          : isUnsent
+            ? 'unsent'
+            : 'unknown';
+      // A call still running when the send failed (a timeout) may have reached the provider.
+      outcomes[state === 'started' ? 'unknown' : state].push(to);
+    }
+    Object.assign(mapped.sensitive, { recipients: outcomes });
+    mapped.params = {
+      ...mapped.params,
+      recipients: {
+        accepted: outcomes.accepted.length,
+        refused: outcomes.refused.length,
+        unknown: outcomes.unknown.length,
+        unsent: outcomes.unsent.length,
+      },
+    };
+    return mapped;
+  }
+
+  /**
+   * Whether a failed call surely never reached the provider's sending: the provider refused it at
+   * once (a limit, the credentials, the message), or the connection failed before it was made.
+   * A timeout, a connection broken once made, a 5xx or anything else may have sent it.
+   */
+  private _isUnsent(e: BaseError): boolean {
+    if (
+      e instanceof SmsInvalidError ||
+      e instanceof SmsInvalidNumberError ||
+      e instanceof SmsRejectedError ||
+      e instanceof SmsQuotaError ||
+      e instanceof SmsAuthenticationError
+    ) {
+      return true;
+    }
+    if (!(e instanceof SmsUnavailableError)) {
+      return false;
+    }
+    const code = this._networkCodeOf(e, 0);
+    return code !== undefined && !MAYBE_SENT.has(code);
+  }
+
+  /** The network code of an error or of its causes, at most 5 levels deep. */
+  private _networkCodeOf(e: unknown, depth: number): string | undefined {
+    if (depth > 5) {
+      return undefined;
+    }
+    if (e instanceof BaseError) {
+      const own = e.sensitive['code'];
+      if (typeof own === 'string' && networkErrors.codes.has(own)) {
+        return own;
+      }
+      for (const cause of e.$causes) {
+        const code = this._networkCodeOf(cause, depth + 1);
+        if (code !== undefined) {
+          return code;
+        }
+      }
+    }
+    return networkErrors.codeOf(e);
   }
 
   /**
@@ -676,29 +795,43 @@ export abstract class SmsBase<
    * For a provider that takes one recipient per call: runs `one` for every recipient,
    * `SMS_RECIPIENT_CONCURRENCY` at a time. A recipient whose call fails with
    * `SmsInvalidNumberError` or `SmsRejectedError` (mapped by `errorClassOf`) is refused with the
-   * provider's code as its `reason` (`errorReasonOf`), else the class name; any other error stops the sending and is thrown (the recipients
-   * sent before it were sent). When every recipient fails, the first error is thrown.
+   * provider's code as its `reason` (`errorReasonOf`), else the class name. Any other error stops
+   * the sending: no recipient is started after it, the calls on their way end, and it is thrown
+   * with what became of each recipient (`send` puts it in `sensitive['recipients']`), so a send
+   * again goes only to those never sent. When every recipient fails, the first error is thrown.
    */
   protected async deliverEach(
     wire: WireSms,
     signal: AbortSignal,
     one: (to: string, signal: AbortSignal) => Promise<SmsRecipientResult>,
   ): Promise<SmsDelivery> {
+    const progress = this._smsProgress.get(wire);
+    if (progress !== undefined) {
+      progress.isEach = true;
+    }
     const results: SmsRecipientResult[] = [];
     const errors: BaseError[] = [];
     const queue = [...wire.to.entries()];
+    let stop: BaseError | undefined;
     const worker = async (): Promise<void> => {
       for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
         signal.throwIfAborted();
         const [index, to] = next;
+        progress?.states.set(to, 'started');
         try {
-          results[index] = await one(to, signal);
+          const result = await one(to, signal);
+          results[index] = result;
+          progress?.states.set(to, result.isAccepted ? 'accepted' : 'refused');
         } catch (e) {
           const mapped = this.mapError(e, 'send');
           if (!(mapped instanceof SmsInvalidNumberError || mapped instanceof SmsRejectedError)) {
+            progress?.states.set(to, this._isUnsent(mapped) ? 'unsent' : 'unknown');
+            // No recipient starts after it; the calls on their way end and say what they did.
             queue.length = 0;
-            throw mapped;
+            stop ??= mapped;
+            return;
           }
+          progress?.states.set(to, 'refused');
           errors.push(mapped);
           const reason = mapped.params['reason'];
           results[index] = {
@@ -711,12 +844,16 @@ export abstract class SmsBase<
     };
     const workers = Math.min(SMS_RECIPIENT_CONCURRENCY, wire.to.length);
     await Promise.all(Array.from({ length: workers }, async () => worker()));
+    if (stop !== undefined) {
+      throw stop;
+    }
     const [first] = errors;
     if (first !== undefined && errors.length === wire.to.length) {
       throw first;
     }
     return { results };
   }
+
   /** The error class of a library error; `undefined` for `SmsProviderError`. */
   protected abstract errorClassOf(e: unknown): SmsErrorClass | undefined;
 

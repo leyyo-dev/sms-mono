@@ -1,8 +1,12 @@
-import { Fqn } from '@leyyo/core';
-import { BaseDelayedJob, DelayedJob, type DelayedJobContext } from '@leyyo/delayed';
+import { BaseError, Fqn } from '@leyyo/core';
+import { BaseDelayedJob, DelayedJob, delayedJobs, type DelayedJobContext } from '@leyyo/delayed';
 import type { RecordTie, SkipWhen } from '@leyyo/delayed-entity';
-import type { SmsMessage } from '../message.ts';
+import type { SmsMessage, SmsRecipientOutcomes } from '../message.ts';
 import { smses } from '../pool.ts';
+import { SmsUncertainSendError } from './sms-uncertain-send.error.ts';
+
+/** How long the rest of a scheduled SMS waits after a send that failed halfway: 1 minute. */
+export const SMS_RESEND_DELAY_MS = 60_000;
 
 /** The data of a scheduled SMS: the connection by its name, the message and its records. */
 export interface SmsSendData {
@@ -17,8 +21,8 @@ export interface SmsSendData {
 
 /**
  * Sends a scheduled SMS through the connection of its name, whatever driver is attached to it
- * when the job runs (`smsSchedule.send`). Delivery is at least once: a pod that dies after the
- * send and before the job is removed sends it again.
+ * when the job runs (`smsSchedule.send`). A send that may have gone is never tried again blindly
+ * (see `run`); only a pod that dies after the send and before the job is removed sends it again.
  */
 @Fqn('leyyo.sms.SmsSendJob')
 @DelayedJob()
@@ -36,8 +40,43 @@ export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
     });
   }
 
-  /** Sends the message now; a refused message fails the try (a 4xx parks the job at once). */
+  /**
+   * Sends the message now; a refused message fails the try (a 4xx parks the job at once). A send
+   * that failed before anything may have gone is tried again as it is. One that failed halfway
+   * (`SmsRecipientOutcomes` of its error) is never tried again as it is, which would send twice:
+   * its `unsent` recipients go in a job of their own after `SMS_RESEND_DELAY_MS` (keyed by this
+   * job, so a try again schedules it once), and when some are `unknown` the job is parked with
+   * `SmsUncertainSendError`.
+   * @throws {SmsUncertainSendError} when the message may have gone to some recipients.
+   */
   override async run(ctx: DelayedJobContext<SmsSendData>): Promise<void> {
-    await smses.get(ctx.data.connection).send(ctx.data.message);
+    const { connection, message } = ctx.data;
+    try {
+      await smses.get(connection).send(message);
+    } catch (e) {
+      const outcomes =
+        e instanceof BaseError
+          ? (e.sensitive['recipients'] as SmsRecipientOutcomes | undefined)
+          : undefined;
+      if (outcomes === undefined || outcomes.accepted.length + outcomes.unknown.length === 0) {
+        // Nothing may have gone: a try again sends nothing twice.
+        throw e;
+      }
+      if (outcomes.unsent.length > 0) {
+        await delayedJobs.schedule(SmsSendJob, {
+          delayMs: SMS_RESEND_DELAY_MS,
+          data: { ...ctx.data, message: { ...message, to: outcomes.unsent } },
+          key: `${ctx.jobId}.unsent`,
+          onExists: 'keep',
+        });
+      }
+      if (outcomes.unknown.length > 0) {
+        throw SmsUncertainSendError.from(e, {
+          connection,
+          recipients: { unknown: outcomes.unknown.length, unsent: outcomes.unsent.length },
+          $sensitive: { recipients: outcomes },
+        });
+      }
+    }
   }
 }
