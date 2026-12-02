@@ -20,6 +20,7 @@ import {
   type SmsReport,
   type SmsReportStatus,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -165,6 +166,14 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsInfobipOptions): readonly SmsTransport[] {
+    return [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.infobip.missing-base-url`,
    * `leyyo.sms.infobip.missing-credentials`.
@@ -196,6 +205,7 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'infobip',
         baseUrl,
         // A third party: no correlation id, no baggage; only its own credentials.

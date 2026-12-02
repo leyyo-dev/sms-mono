@@ -1,4 +1,4 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 
 /** The FQN of `SmsTwilioConfig`, its token in `.configure(...)`. */
@@ -64,4 +64,6 @@ export class SmsTwilioConfig implements SmsTwilioOptions {
    * `SMS_EAGER` wins over it.
    */
   @Field('boolean | undefined') eager: boolean | undefined;
+  /** `SMS_TWILIO_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }

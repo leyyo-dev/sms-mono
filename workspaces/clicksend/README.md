@@ -47,15 +47,18 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsClicksend.configure(SMS_CLICKSEND_CONFIG); // `main`, SMS_CLICKSEND_*
 ```
 
-| Option          | `SMS_CLICKSEND_*` | Default                      | What it is                                                                    |
-| --------------- | ----------------- | ---------------------------- | ----------------------------------------------------------------------------- |
-| `username`      | `USERNAME`        | required                     | the API username, the user of Basic                                           |
-| `apiKey`        | `API_KEY`         | required                     | the API key, the password of Basic                                            |
-| `source`        | `SOURCE`          | none                         | `source` of every message: the name of the application                        |
-| `baseUrl`       | `BASE_URL`        | `https://rest.clicksend.com` | the address of the API (a proxy, a test)                                      |
-| `from`          | `FROM`            | none                         | the sender of the messages that give none                                     |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                     | one send; also the client's limit; `0` for none                               |
-| `eager`         | `EAGER`           | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option          | `SMS_CLICKSEND_*` | Default                      | What it is                                                                                                   |
+| --------------- | ----------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `username`      | `USERNAME`        | required                     | the API username, the user of Basic                                                                          |
+| `apiKey`        | `API_KEY`         | required                     | the API key, the password of Basic                                                                           |
+| `source`        | `SOURCE`          | none                         | `source` of every message: the name of the application                                                       |
+| `baseUrl`       | `BASE_URL`        | `https://rest.clicksend.com` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`      | `INSECURE_REASON` | none                         | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`          | `FROM`            | none                         | the sender of the messages that give none                                                                    |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                     | one send; also the client's limit; `0` for none                                                              |
+| `eager`         | `EAGER`           | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_CLICKSEND_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `username`, `apiKey` and `baseUrl` are sealed. An empty `username` or `apiKey` stops the connect
 (`leyyo.sms.clicksend.missing-credentials`). The client sends no correlation id and no baggage.

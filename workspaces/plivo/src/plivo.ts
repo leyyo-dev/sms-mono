@@ -19,6 +19,7 @@ import {
   type SmsReport,
   type SmsReportStatus,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import { webhookHmac } from '@leyyo/webhook-signature';
 import {
@@ -147,6 +148,14 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsPlivoOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.plivo.invalid-account`,
    * `leyyo.sms.plivo.missing-credentials`, `leyyo.sms.plivo.wrong-option`.
@@ -180,6 +189,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'plivo',
         baseUrl: baseUrl ?? SMS_PLIVO_BASE_URL,
         // A third party: no correlation id, no baggage; only its own credentials.

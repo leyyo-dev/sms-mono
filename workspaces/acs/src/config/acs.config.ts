@@ -1,4 +1,4 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import { azureCredentials, type AzureCredentialsOptions } from '@leyyo/cloud-azure';
 import type { SmsOptions } from '@leyyo/sms';
 
@@ -74,4 +74,6 @@ export class SmsAcsConfig extends azureCredentials.fieldsOf(Object) implements S
    * `SMS_EAGER` wins over it.
    */
   @Field('boolean | undefined') eager: boolean | undefined;
+  /** `SMS_ACS_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }

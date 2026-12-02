@@ -51,17 +51,20 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsMobildev.configure(SMS_MOBILDEV_CONFIG); // `main`, SMS_MOBILDEV_*
 ```
 
-| Option             | `SMS_MOBILDEV_*`     | Default                       | What it is                                                                    |
-| ------------------ | -------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
-| `username`         | `USERNAME`           | required                      | `UserName`: the user name of the account (its API key in the panel)           |
-| `password`         | `PASSWORD`           | required                      | `PassWord`: its password (the API secret)                                     |
-| `encoding`         | `ENCODING`           | from the text                 | `Encoding` of every text: `0` GSM-7, `1` Turkish letters or Unicode           |
-| `isCommercial`     | `IS_COMMERCIAL`      | `false`                       | `MessageType` `C`: commercial messages, checked against İYS                   |
-| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                          | `BIREYSEL` (`B`) or `TACIR` (`T`); required with `isCommercial`               |
-| `baseUrl`          | `BASE_URL`           | `https://xmlapi.mobildev.com` | the address of the API (the test API, a proxy, a test)                        |
-| `from`             | `FROM`               | none                          | `Originator`: the header of the messages that give none                       |
-| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                      | one send or ping; also the client's limit; `0` for none                       |
-| `eager`            | `EAGER`              | off                           | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option             | `SMS_MOBILDEV_*`     | Default                       | What it is                                                                                                   |
+| ------------------ | -------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `username`         | `USERNAME`           | required                      | `UserName`: the user name of the account (its API key in the panel)                                          |
+| `password`         | `PASSWORD`           | required                      | `PassWord`: its password (the API secret)                                                                    |
+| `encoding`         | `ENCODING`           | from the text                 | `Encoding` of every text: `0` GSM-7, `1` Turkish letters or Unicode                                          |
+| `isCommercial`     | `IS_COMMERCIAL`      | `false`                       | `MessageType` `C`: commercial messages, checked against İYS                                                  |
+| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                          | `BIREYSEL` (`B`) or `TACIR` (`T`); required with `isCommercial`                                              |
+| `baseUrl`          | `BASE_URL`           | `https://xmlapi.mobildev.com` | the address of the API (the test API, a proxy, a test)                                                       |
+| `insecure`         | `INSECURE_REASON`    | none                          | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`             | `FROM`               | none                          | `Originator`: the header of the messages that give none                                                      |
+| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                      | one send or ping; also the client's limit; `0` for none                                                      |
+| `eager`            | `EAGER`              | off                           | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_MOBILDEV_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
 (`leyyo.sms.mobildev.missing-credentials`), as does a control character in them

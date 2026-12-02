@@ -45,22 +45,25 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsSinch.configure(SMS_SINCH_CONFIG); // `main`, SMS_SINCH_*
 ```
 
-| Option           | `SMS_SINCH_*`     | Default                               | What it is                                                                    |
-| ---------------- | ----------------- | ------------------------------------- | ----------------------------------------------------------------------------- |
-| `servicePlanId`  | `SERVICE_PLAN_ID` | none                                  | the service plan, a part of every address with an API token                   |
-| `apiToken`       | `API_TOKEN`       | none                                  | the API token of the service plan, sent as `Bearer`                           |
-| `projectId`      | `PROJECT_ID`      | none                                  | the project of an access key, a part of every address with OAuth 2.0          |
-| `keyId`          | `KEY_ID`          | none                                  | the key id of the access key (the client of the grant)                        |
-| `keySecret`      | `KEY_SECRET`      | none                                  | the key secret of the access key                                              |
-| `region`         | `REGION`          | `us`                                  | `us`, `eu`, `au`, `br` or `ca`; OAuth 2.0 takes `us` and `eu` only            |
-| `deliveryReport` | `DELIVERY_REPORT` | the plan's (`none`)                   | `none`, `summary`, `full`, `per_recipient`, `per_recipient_final`             |
-| `callbackUrl`    | `CALLBACK_URL`    | the plan's                            | where Sinch posts the delivery reports                                        |
-| `maxParts`       | `MAX_PARTS`       | none                                  | Sinch drops a text that takes more parts                                      |
-| `baseUrl`        | `BASE_URL`        | the region's                          | the address of the API (a proxy, a test)                                      |
-| `tokenUrl`       | `TOKEN_URL`       | `https://auth.sinch.com/oauth2/token` | the token endpoint of OAuth 2.0 (a proxy, a test)                             |
-| `from`           | `FROM`            | none                                  | the sender of the messages that give none                                     |
-| `callTimeoutMs`  | `CALL_TIMEOUT_MS` | 1 minute                              | one send; also the client's limit; `0` for none                               |
-| `eager`          | `EAGER`           | off                                   | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option           | `SMS_SINCH_*`     | Default                               | What it is                                                                                                   |
+| ---------------- | ----------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `servicePlanId`  | `SERVICE_PLAN_ID` | none                                  | the service plan, a part of every address with an API token                                                  |
+| `apiToken`       | `API_TOKEN`       | none                                  | the API token of the service plan, sent as `Bearer`                                                          |
+| `projectId`      | `PROJECT_ID`      | none                                  | the project of an access key, a part of every address with OAuth 2.0                                         |
+| `keyId`          | `KEY_ID`          | none                                  | the key id of the access key (the client of the grant)                                                       |
+| `keySecret`      | `KEY_SECRET`      | none                                  | the key secret of the access key                                                                             |
+| `region`         | `REGION`          | `us`                                  | `us`, `eu`, `au`, `br` or `ca`; OAuth 2.0 takes `us` and `eu` only                                           |
+| `deliveryReport` | `DELIVERY_REPORT` | the plan's (`none`)                   | `none`, `summary`, `full`, `per_recipient`, `per_recipient_final`                                            |
+| `callbackUrl`    | `CALLBACK_URL`    | the plan's                            | where Sinch posts the delivery reports                                                                       |
+| `maxParts`       | `MAX_PARTS`       | none                                  | Sinch drops a text that takes more parts                                                                     |
+| `baseUrl`        | `BASE_URL`        | the region's                          | the address of the API (a proxy, a test)                                                                     |
+| `insecure`       | `INSECURE_REASON` | none                                  | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `tokenUrl`       | `TOKEN_URL`       | `https://auth.sinch.com/oauth2/token` | the token endpoint of OAuth 2.0 (a proxy, a test)                                                            |
+| `from`           | `FROM`            | none                                  | the sender of the messages that give none                                                                    |
+| `callTimeoutMs`  | `CALL_TIMEOUT_MS` | 1 minute                              | one send; also the client's limit; `0` for none                                                              |
+| `eager`          | `EAGER`           | off                                   | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_SINCH_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `servicePlanId`, `apiToken`, `projectId`, `keyId`, `keySecret`, `region`, `baseUrl` and `tokenUrl`
 are sealed. Either `servicePlanId` with `apiToken`, or `projectId` with `keyId` and `keySecret`, is

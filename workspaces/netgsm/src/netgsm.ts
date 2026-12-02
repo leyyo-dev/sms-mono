@@ -18,6 +18,7 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -167,6 +168,14 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsNetgsmOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.netgsm.missing-credentials`.
    */
@@ -187,6 +196,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'netgsm',
         baseUrl: baseUrl ?? SMS_NETGSM_BASE_URL,
         // A third party: no correlation id, no baggage; only its own token.

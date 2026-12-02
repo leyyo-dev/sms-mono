@@ -19,6 +19,7 @@ import {
   type SmsReport,
   type SmsReportStatus,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -157,6 +158,14 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsIletimerkeziOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.iletimerkezi.missing-credentials`,
    * `leyyo.sms.iletimerkezi.missing-iys-list`.
@@ -188,6 +197,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'iletimerkezi',
         baseUrl: baseUrl ?? SMS_ILETIMERKEZI_BASE_URL,
         // A third party: no correlation id, no baggage; the credentials go in the body.

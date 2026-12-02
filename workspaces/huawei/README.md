@@ -54,16 +54,19 @@ await sms.send({
 });
 ```
 
-| Option           | `SMS_HUAWEI_*`    | Default  | What it is                                                                    |
-| ---------------- | ----------------- | -------- | ----------------------------------------------------------------------------- |
-| `appKey`         | `APP_KEY`         | required | the App Key of the SMS application                                            |
-| `appSecret`      | `APP_SECRET`      | required | the App Secret of the application                                             |
-| `baseUrl`        | `BASE_URL`        | required | the application's access address, as the console shows it                     |
-| `channel`        | `CHANNEL`         | required | `from`: the channel number of the signature (`csms12345678`, `isms...`)       |
-| `signature`      | `SIGNATURE`       | none     | `signature`: the signature name of a general template (Chinese mainland only) |
-| `statusCallback` | `STATUS_CALLBACK` | none     | `statusCallback`: the address Huawei posts the status reports to              |
-| `callTimeoutMs`  | `CALL_TIMEOUT_MS` | 1 minute | one send; also the client's limit; `0` for the provider's own                 |
-| `eager`          | `EAGER`           | off      | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option           | `SMS_HUAWEI_*`    | Default  | What it is                                                                                                   |
+| ---------------- | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
+| `appKey`         | `APP_KEY`         | required | the App Key of the SMS application                                                                           |
+| `appSecret`      | `APP_SECRET`      | required | the App Secret of the application                                                                            |
+| `baseUrl`        | `BASE_URL`        | required | the application's access address, as the console shows it                                                    |
+| `insecure`       | `INSECURE_REASON` | none     | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `channel`        | `CHANNEL`         | required | `from`: the channel number of the signature (`csms12345678`, `isms...`)                                      |
+| `signature`      | `SIGNATURE`       | none     | `signature`: the signature name of a general template (Chinese mainland only)                                |
+| `statusCallback` | `STATUS_CALLBACK` | none     | `statusCallback`: the address Huawei posts the status reports to                                             |
+| `callTimeoutMs`  | `CALL_TIMEOUT_MS` | 1 minute | one send; also the client's limit; `0` for the provider's own                                                |
+| `eager`          | `EAGER`           | off      | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_HUAWEI_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `appKey`, `appSecret`, `baseUrl`, `channel` and `signature` are sealed. The package exports
 `SMS_HUAWEI_SINGAPORE_BASE_URL` (`smsapi.ap-southeast-1.myhuaweicloud.com:443`, international

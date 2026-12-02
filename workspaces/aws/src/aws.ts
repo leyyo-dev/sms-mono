@@ -17,6 +17,7 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import { awsCredentials } from '@leyyo/cloud-aws';
 import type * as Pinpoint from '@aws-sdk/client-pinpoint-sms-voice-v2';
@@ -138,6 +139,14 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
   private readonly _options: SmsAwsNative;
   /** The module of the SDK, loaded by the first open: importing the driver loads no SDK. */
   private _sdk: typeof Pinpoint | undefined;
+
+  /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsAwsOptions): readonly SmsTransport[] {
+    return options.endpoint === undefined ? [] : [{ address: options.endpoint }];
+  }
 
   /** The setup of an AWS End User Messaging SMS connection; `main` without a name. */
   static create(name?: string): SmsAwsSetup {

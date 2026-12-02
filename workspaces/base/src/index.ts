@@ -10,6 +10,7 @@ export {
   type SmsErrorClass,
   type SmsOptions,
   type SmsSettings,
+  type SmsTransport,
 } from './base.ts';
 export { SmsAuthenticationError } from './sms-authentication.error.ts';
 export { SmsInvalidError } from './sms-invalid.error.ts';

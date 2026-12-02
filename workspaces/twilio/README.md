@@ -41,19 +41,22 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsTwilio.configure(SMS_TWILIO_CONFIG); // `main`, SMS_TWILIO_*
 ```
 
-| Option                | `SMS_TWILIO_*`          | Default                  | What it is                                                                    |
-| --------------------- | ----------------------- | ------------------------ | ----------------------------------------------------------------------------- |
-| `accountSid`          | `ACCOUNT_SID`           | required                 | the Account SID (`AC...`), a part of every address                            |
-| `authToken`           | `AUTH_TOKEN`            | none                     | the Auth Token, the password of Basic with the account                        |
-| `apiKeySid`           | `API_KEY_SID`           | none                     | an API key (`SK...`), the user of Basic instead of the account                |
-| `apiKeySecret`        | `API_KEY_SECRET`        | none                     | the secret of the API key                                                     |
-| `messagingServiceSid` | `MESSAGING_SERVICE_SID` | none                     | the Messaging Service (`MG...`); needed for `sendAt`                          |
-| `statusCallback`      | `STATUS_CALLBACK`       | none                     | where Twilio posts the status of every message                                |
-| `smartEncoded`        | `SMART_ENCODED`         | Twilio's (off)           | Twilio replaces Unicode look-alikes with GSM-7 characters                     |
-| `baseUrl`             | `BASE_URL`              | `https://api.twilio.com` | the address of the API (a proxy, a test)                                      |
-| `from`                | `FROM`                  | none                     | the sender of the messages that give none                                     |
-| `callTimeoutMs`       | `CALL_TIMEOUT_MS`       | 1 minute                 | one send; also the client's limit; `0` for none                               |
-| `eager`               | `EAGER`                 | off                      | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option                | `SMS_TWILIO_*`          | Default                  | What it is                                                                                                   |
+| --------------------- | ----------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `accountSid`          | `ACCOUNT_SID`           | required                 | the Account SID (`AC...`), a part of every address                                                           |
+| `authToken`           | `AUTH_TOKEN`            | none                     | the Auth Token, the password of Basic with the account                                                       |
+| `apiKeySid`           | `API_KEY_SID`           | none                     | an API key (`SK...`), the user of Basic instead of the account                                               |
+| `apiKeySecret`        | `API_KEY_SECRET`        | none                     | the secret of the API key                                                                                    |
+| `messagingServiceSid` | `MESSAGING_SERVICE_SID` | none                     | the Messaging Service (`MG...`); needed for `sendAt`                                                         |
+| `statusCallback`      | `STATUS_CALLBACK`       | none                     | where Twilio posts the status of every message                                                               |
+| `smartEncoded`        | `SMART_ENCODED`         | Twilio's (off)           | Twilio replaces Unicode look-alikes with GSM-7 characters                                                    |
+| `baseUrl`             | `BASE_URL`              | `https://api.twilio.com` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`            | `INSECURE_REASON`       | none                     | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`                | `FROM`                  | none                     | the sender of the messages that give none                                                                    |
+| `callTimeoutMs`       | `CALL_TIMEOUT_MS`       | 1 minute                 | one send; also the client's limit; `0` for none                                                              |
+| `eager`               | `EAGER`                 | off                      | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_TWILIO_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `accountSid`, `authToken`, `apiKeySid`, `apiKeySecret`, `messagingServiceSid` and `baseUrl` are
 sealed. Either `authToken` or `apiKeySid` with `apiKeySecret` is required

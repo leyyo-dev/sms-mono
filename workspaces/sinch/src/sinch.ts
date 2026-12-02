@@ -18,6 +18,7 @@ import {
   type SmsReport,
   type SmsReportStatus,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -148,6 +149,17 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsSinchOptions): readonly SmsTransport[] {
+    return [
+      ...(options.baseUrl === undefined ? [] : [{ address: options.baseUrl }]),
+      ...(options.tokenUrl === undefined ? [] : [{ address: options.tokenUrl }]),
+    ];
+  }
+
+  /**
    * Creates the client; makes no call. The API token wins over an access key.
    * @throws {DeveloperError} `leyyo.sms.sinch.missing-credentials`,
    * `leyyo.sms.sinch.invalid-region`.
@@ -162,6 +174,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
     const timeoutMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'sinch',
         baseUrl,
         // A third party: no correlation id, no baggage; only its own token.

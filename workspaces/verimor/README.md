@@ -48,17 +48,20 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsVerimor.configure(SMS_VERIMOR_CONFIG); // `main`, SMS_VERIMOR_*
 ```
 
-| Option             | `SMS_VERIMOR_*`      | Default                      | What it is                                                                    |
-| ------------------ | -------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
-| `username`         | `USERNAME`           | required                     | the account's user name, its 12-digit number                                  |
-| `password`         | `PASSWORD`           | required                     | the API password set in the account's online management (OİM)                 |
-| `datacoding`       | `DATACODING`         | from the text                | `0` GSM-7, `1` Turkish, `2` Unicode, for every text                           |
-| `isCommercial`     | `IS_COMMERCIAL`      | `false`                      | `is_commercial`: commercial messages, checked against İYS                     |
-| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                         | `BIREYSEL` or `TACIR`; required with `isCommercial`                           |
-| `baseUrl`          | `BASE_URL`           | `https://sms.verimor.com.tr` | the address of the API (a proxy, a test)                                      |
-| `from`             | `FROM`               | the account's first header   | the sender of the messages that give none                                     |
-| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                     | one send; also the client's limit; `0` for none                               |
-| `eager`            | `EAGER`              | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option             | `SMS_VERIMOR_*`      | Default                      | What it is                                                                                                   |
+| ------------------ | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `username`         | `USERNAME`           | required                     | the account's user name, its 12-digit number                                                                 |
+| `password`         | `PASSWORD`           | required                     | the API password set in the account's online management (OİM)                                                |
+| `datacoding`       | `DATACODING`         | from the text                | `0` GSM-7, `1` Turkish, `2` Unicode, for every text                                                          |
+| `isCommercial`     | `IS_COMMERCIAL`      | `false`                      | `is_commercial`: commercial messages, checked against İYS                                                    |
+| `iysRecipientType` | `IYS_RECIPIENT_TYPE` | none                         | `BIREYSEL` or `TACIR`; required with `isCommercial`                                                          |
+| `baseUrl`          | `BASE_URL`           | `https://sms.verimor.com.tr` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`         | `INSECURE_REASON`    | none                         | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`             | `FROM`               | the account's first header   | the sender of the messages that give none                                                                    |
+| `callTimeoutMs`    | `CALL_TIMEOUT_MS`    | 1 minute                     | one send; also the client's limit; `0` for none                                                              |
+| `eager`            | `EAGER`              | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_VERIMOR_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
 (`leyyo.sms.verimor.missing-credentials`), as does `isCommercial` without `iysRecipientType`

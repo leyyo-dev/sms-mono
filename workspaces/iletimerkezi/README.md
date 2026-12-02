@@ -48,16 +48,19 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsIletimerkezi.configure(SMS_ILETIMERKEZI_CONFIG); // `main`, SMS_ILETIMERKEZI_*
 ```
 
-| Option          | `SMS_ILETIMERKEZI_*` | Default                        | What it is                                                                    |
-| --------------- | -------------------- | ------------------------------ | ----------------------------------------------------------------------------- |
-| `apiKey`        | `API_KEY`            | required                       | the API key (Settings > Security > API Access of the panel)                   |
-| `apiHash`       | `API_HASH`           | required                       | the API hash the panel gives with it                                          |
-| `isCommercial`  | `IS_COMMERCIAL`      | `false`                        | `iys`: commercial messages, checked against the İYS consents                  |
-| `iysList`       | `IYS_LIST`           | none                           | `iysList`: `BIREYSEL` or `TACIR`; required with `isCommercial`                |
-| `baseUrl`       | `BASE_URL`           | `https://api.iletimerkezi.com` | the address of the API (a proxy, a test)                                      |
-| `from`          | `FROM`               | none                           | the sender of the messages that give none                                     |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS`    | 1 minute                       | one send or ping; also the client's limit; `0` for none                       |
-| `eager`         | `EAGER`              | off                            | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option          | `SMS_ILETIMERKEZI_*` | Default                        | What it is                                                                                                   |
+| --------------- | -------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `apiKey`        | `API_KEY`            | required                       | the API key (Settings > Security > API Access of the panel)                                                  |
+| `apiHash`       | `API_HASH`           | required                       | the API hash the panel gives with it                                                                         |
+| `isCommercial`  | `IS_COMMERCIAL`      | `false`                        | `iys`: commercial messages, checked against the İYS consents                                                 |
+| `iysList`       | `IYS_LIST`           | none                           | `iysList`: `BIREYSEL` or `TACIR`; required with `isCommercial`                                               |
+| `baseUrl`       | `BASE_URL`           | `https://api.iletimerkezi.com` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`      | `INSECURE_REASON`    | none                           | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`          | `FROM`               | none                           | the sender of the messages that give none                                                                    |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS`    | 1 minute                       | one send or ping; also the client's limit; `0` for none                                                      |
+| `eager`         | `EAGER`              | off                            | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_ILETIMERKEZI_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `apiKey`, `apiHash` and `baseUrl` are sealed. An empty key or hash stops the connect
 (`leyyo.sms.iletimerkezi.missing-credentials`), as does `isCommercial` without `iysList`

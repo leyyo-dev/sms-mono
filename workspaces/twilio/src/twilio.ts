@@ -20,6 +20,7 @@ import {
   type SmsSettings,
   type WireReport,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import { webhookHmac } from '@leyyo/webhook-signature';
 import {
@@ -121,6 +122,14 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsTwilioOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call (a restricted API key may read nothing but what it sends).
    * @throws {DeveloperError} `leyyo.sms.twilio.missing-credentials`,
    * `leyyo.sms.twilio.invalid-account`.
@@ -154,6 +163,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'twilio',
         baseUrl: baseUrl ?? SMS_TWILIO_BASE_URL,
         // A third party: no correlation id, no baggage; only its own credentials.

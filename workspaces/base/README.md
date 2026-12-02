@@ -177,7 +177,7 @@ await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
   some recipients is never tried again as it is: its `unsent` recipients go in a job of their own
   after `SMS_RESEND_DELAY_MS` (a minute, keyed by the first job, so a try again schedules it once),
   and when some are `unknown` (a timeout, a 5xx, a connection broken once made) the job is parked
-  at once with `SmsUncertainSendError` (409); their delivery reports say whether it went.
+  at once with `SmsUncertainSendError` (422); their delivery reports say whether it went.
   Rescheduling that parked job sends to every recipient again. Only a pod that dies right after
   the send and before the job is removed sends it again.
 - With `records` the message is not sent once its records are gone, in the trash or moved on
@@ -228,6 +228,19 @@ The options every driver shares: `from`, `connectTimeoutMs` (the driver's defaul
 `callTimeoutMs`, how long one send or ping may take, `SMS_CALL_TIMEOUT_MS` (1 minute) by default,
 `0` for no limit. At the end of it the driver's `AbortSignal` aborts and the send fails with
 `SmsTimeoutError`; the provider may still deliver the message.
+
+## Transport policy
+
+Since 2026-12-02 (common-1660) every driver reports the addresses it calls to the transport policy
+of `@leyyo/core` (`transportOf(options)` of the base), at attach for options given in code and when
+the config is read (at start) for a config section: an address that leaves the machine without
+verified TLS (`http://` off loopback) is refused (`leyyo.core.transport.refused`) unless the
+connection has `insecure: { reason }` (`SMS_<DRIVER>_INSECURE_REASON`, the option every
+driver shares) or its host is in the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`).
+The reason is required in `staging` and `production`; every exception is warned about once and
+listed in the health output (`transport-exceptions`). The providers' own addresses are `https`, and
+loopback (a fake on this machine) needs nothing. A driver on `HttpClient` of `@leyyo/http` spreads
+`insecureOption()` into the client's options, since the client checks its `baseUrl` again.
 
 ## Errors
 

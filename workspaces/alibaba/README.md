@@ -52,17 +52,20 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsAlibaba.configure(SMS_ALIBABA_CONFIG); // `main`, SMS_ALIBABA_*
 ```
 
-| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                                    |
-| ----------------- | -------------------- | -------------------------------- | ----------------------------------------------------------------------------- |
-| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                                |
-| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                                  |
-| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account                    |
-| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)            |
-| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                                        |
-| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                                    |
-| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without          |
-| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                               |
-| `eager`           | `EAGER`              | off                              | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                                                                   |
+| ----------------- | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                                                               |
+| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                                                                 |
+| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account                                                   |
+| `insecure`        | `INSECURE_REASON`    | none                             | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)                                           |
+| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                                                                       |
+| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                                                                   |
+| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without                                         |
+| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                                                              |
+| `eager`           | `EAGER`              | off                              | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_ALIBABA_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `accessKeyId`, `accessKeySecret`, `baseUrl` and `signName` are sealed. The package
 exports the addresses of the regions: `SMS_ALIBABA_BASE_URL` (`dysmsapi.aliyuncs.com`, the Chinese

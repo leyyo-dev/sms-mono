@@ -43,19 +43,22 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsPlivo.configure(SMS_PLIVO_CONFIG); // `main`, SMS_PLIVO_*
 ```
 
-| Option          | `SMS_PLIVO_*`     | Default                 | What it is                                                                    |
-| --------------- | ----------------- | ----------------------- | ----------------------------------------------------------------------------- |
-| `authId`        | `AUTH_ID`         | required                | the Auth ID, the user of Basic and a part of every address                    |
-| `authToken`     | `AUTH_TOKEN`      | required                | the Auth Token, the password of Basic                                         |
-| `powerpackUuid` | `POWERPACK_UUID`  | none                    | the Powerpack (sender pool) of the messages without a `from`                  |
-| `statusUrl`     | `STATUS_URL`      | none                    | where Plivo sends the status of every message (`url`)                         |
-| `statusMethod`  | `STATUS_METHOD`   | Plivo's (`POST`)        | `GET` or `POST` for `statusUrl` (`method`)                                    |
-| `log`           | `LOG`             | Plivo's (`true`)        | what Plivo logs: `true`, `false`, `content_only`, `number_only`               |
-| `trackable`     | `TRACKABLE`       | Plivo's (`false`)       | the messages are trackable (a one-time password, a link)                      |
-| `baseUrl`       | `BASE_URL`        | `https://api.plivo.com` | the address of the API (a proxy, a test)                                      |
-| `from`          | `FROM`            | none                    | the sender of the messages that give none                                     |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                | one send; also the client's limit; `0` for none                               |
-| `eager`         | `EAGER`           | off                     | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option          | `SMS_PLIVO_*`     | Default                 | What it is                                                                                                   |
+| --------------- | ----------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `authId`        | `AUTH_ID`         | required                | the Auth ID, the user of Basic and a part of every address                                                   |
+| `authToken`     | `AUTH_TOKEN`      | required                | the Auth Token, the password of Basic                                                                        |
+| `powerpackUuid` | `POWERPACK_UUID`  | none                    | the Powerpack (sender pool) of the messages without a `from`                                                 |
+| `statusUrl`     | `STATUS_URL`      | none                    | where Plivo sends the status of every message (`url`)                                                        |
+| `statusMethod`  | `STATUS_METHOD`   | Plivo's (`POST`)        | `GET` or `POST` for `statusUrl` (`method`)                                                                   |
+| `log`           | `LOG`             | Plivo's (`true`)        | what Plivo logs: `true`, `false`, `content_only`, `number_only`                                              |
+| `trackable`     | `TRACKABLE`       | Plivo's (`false`)       | the messages are trackable (a one-time password, a link)                                                     |
+| `baseUrl`       | `BASE_URL`        | `https://api.plivo.com` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`      | `INSECURE_REASON` | none                    | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`          | `FROM`            | none                    | the sender of the messages that give none                                                                    |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                | one send; also the client's limit; `0` for none                                                              |
+| `eager`         | `EAGER`           | off                     | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_PLIVO_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `authId`, `authToken`, `powerpackUuid` and `baseUrl` are sealed. An Auth ID that is not letters
 and digits stops the connect (`leyyo.sms.plivo.invalid-account`), as do an empty Auth Token

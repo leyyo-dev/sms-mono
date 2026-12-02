@@ -19,6 +19,7 @@ import {
   type WireSms,
   type SmsReport,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -210,6 +211,14 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
         },
       ];
     });
+  }
+
+  /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsAlibabaOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
   }
 
   /** Creates the clients; makes no call (a key allowed only to send may read nothing else). */
@@ -429,6 +438,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
     const { accessKeyId, accessKeySecret, baseUrl, callTimeoutMs } = this.resolved();
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return new HttpClient({
+      ...this.insecureOption(),
       name: 'alibaba',
       baseUrl: (baseUrl ?? SMS_ALIBABA_BASE_URL).replace(/\/+$/, ''),
       // A third party: no correlation id, no baggage.

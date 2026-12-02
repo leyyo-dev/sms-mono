@@ -1,4 +1,4 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 
 /** The FQN of `SmsMobildevConfig`, its token in `.configure(...)`. */
@@ -66,4 +66,6 @@ export class SmsMobildevConfig implements SmsMobildevOptions {
    * `SMS_EAGER` wins over it.
    */
   @Field('boolean | undefined') eager: boolean | undefined;
+  /** `SMS_MOBILDEV_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }

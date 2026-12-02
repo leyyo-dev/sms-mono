@@ -16,6 +16,7 @@ import {
   type SmsHook,
   type SmsSettings,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -124,6 +125,14 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
   }
 
   /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsMutlucellOptions): readonly SmsTransport[] {
+    return options.baseUrl === undefined ? [] : [{ address: options.baseUrl }];
+  }
+
+  /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.mutlucell.missing-credentials`,
    * `leyyo.sms.mutlucell.wrong-option`.
@@ -155,6 +164,7 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'mutlucell',
         baseUrl: baseUrl ?? SMS_MUTLUCELL_BASE_URL,
         // A third party: no correlation id, no baggage; the credentials go in the XML.

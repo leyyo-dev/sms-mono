@@ -18,6 +18,7 @@ import {
   type SmsSettings,
   type SmsTemplate,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -143,12 +144,21 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
     super('tencent', name, settings, undefined, hooks);
   }
 
+  /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsTencentOptions): readonly SmsTransport[] {
+    return options.endpoint === undefined ? [] : [{ address: options.endpoint }];
+  }
+
   /** Creates the signed client; makes no call (a key allowed only to send may read nothing else). */
   protected open(): Promise<HttpClient> {
     const { secretId, secretKey, region, endpoint, callTimeoutMs } = this.resolved();
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'tencent',
         baseUrl: endpoint ?? SMS_TENCENT_ENDPOINT,
         // A third party: no correlation id, no baggage.

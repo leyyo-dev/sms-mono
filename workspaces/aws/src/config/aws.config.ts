@@ -1,4 +1,4 @@
-import { Config, Field, Sealed } from '@leyyo/core';
+import { Config, Field, Sealed, TransportInsecureConfig } from '@leyyo/core';
 import { awsCredentials, type AwsCredentialsOptions } from '@leyyo/cloud-aws';
 import type { SmsOptions } from '@leyyo/sms';
 
@@ -72,4 +72,6 @@ export class SmsAwsConfig extends awsCredentials.fieldsOf(Object) implements Sms
    * `SMS_EAGER` wins over it.
    */
   @Field('boolean | undefined') eager: boolean | undefined;
+  /** `SMS_AWS_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }

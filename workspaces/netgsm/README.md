@@ -52,18 +52,21 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
 ```
 
-| Option          | `SMS_NETGSM_*`    | Default                         | What it is                                                                       |
-| --------------- | ----------------- | ------------------------------- | -------------------------------------------------------------------------------- |
-| `username`      | `USERNAME`        | required                        | the subscriber number (`312XXXXXXX`) or an API sub-user                          |
-| `password`      | `PASSWORD`        | required                        | its password                                                                     |
-| `iysFilter`     | `IYS_FILTER`      | Netgsm's (`NONE`)               | the İYS filter of commercial messages: `BRAND`, `RETAILER`, `BRAND_AND_RETAILER` |
-| `encoding`      | `ENCODING`        | from the text                   | `DEFAULT`, `TURKISH` or `UNICODE` for every text                                 |
-| `partnerCode`   | `PARTNER_CODE`    | none                            | the partner (dealer) code Netgsm records                                         |
-| `appName`       | `APP_NAME`        | none                            | the name of the sending application Netgsm records                               |
-| `baseUrl`       | `BASE_URL`        | `https://ext-api.netgsm.com.tr` | the address of the API; `SMS_NETGSM_SANDBOX_URL` for the sandbox                 |
-| `from`          | `FROM`            | none                            | the sender of the messages that give none                                        |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                        | one send, the login included; also the client's limit; `0` for none              |
-| `eager`         | `EAGER`           | off                             | open the connection at start, not on its first send; `SMS_EAGER` wins over it    |
+| Option          | `SMS_NETGSM_*`    | Default                         | What it is                                                                                                   |
+| --------------- | ----------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `username`      | `USERNAME`        | required                        | the subscriber number (`312XXXXXXX`) or an API sub-user                                                      |
+| `password`      | `PASSWORD`        | required                        | its password                                                                                                 |
+| `iysFilter`     | `IYS_FILTER`      | Netgsm's (`NONE`)               | the İYS filter of commercial messages: `BRAND`, `RETAILER`, `BRAND_AND_RETAILER`                             |
+| `encoding`      | `ENCODING`        | from the text                   | `DEFAULT`, `TURKISH` or `UNICODE` for every text                                                             |
+| `partnerCode`   | `PARTNER_CODE`    | none                            | the partner (dealer) code Netgsm records                                                                     |
+| `appName`       | `APP_NAME`        | none                            | the name of the sending application Netgsm records                                                           |
+| `baseUrl`       | `BASE_URL`        | `https://ext-api.netgsm.com.tr` | the address of the API; `SMS_NETGSM_SANDBOX_URL` for the sandbox                                             |
+| `insecure`      | `INSECURE_REASON` | none                            | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`          | `FROM`            | none                            | the sender of the messages that give none                                                                    |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                        | one send, the login included; also the client's limit; `0` for none                                          |
+| `eager`         | `EAGER`           | off                             | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_NETGSM_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
 (`leyyo.sms.netgsm.missing-credentials`). The client sends no correlation id and no baggage.

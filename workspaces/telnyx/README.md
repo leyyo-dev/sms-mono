@@ -49,19 +49,22 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsTelnyx.configure(SMS_TELNYX_CONFIG); // `main`, SMS_TELNYX_*
 ```
 
-| Option               | `SMS_TELNYX_*`         | Default                  | What it is                                                                    |
-| -------------------- | ---------------------- | ------------------------ | ----------------------------------------------------------------------------- |
-| `apiKey`             | `API_KEY`              | required                 | the API key, sent as a Bearer token                                           |
-| `messagingProfileId` | `MESSAGING_PROFILE_ID` | none                     | the messaging profile; needed for a number pool or a sender id                |
-| `profileSecret`      | `PROFILE_SECRET`       | none                     | the profile's secret, sent as `X-Profile-Secret` when it has one              |
-| `webhookUrl`         | `WEBHOOK_URL`          | the profile's            | where Telnyx sends the events of every message (`webhook_url`)                |
-| `webhookFailoverUrl` | `WEBHOOK_FAILOVER_URL` | the profile's            | where the events go when `webhookUrl` fails                                   |
-| `useProfileWebhooks` | `USE_PROFILE_WEBHOOKS` | Telnyx's (`true`)        | whether the profile's webhooks are called too                                 |
-| `autoDetect`         | `AUTO_DETECT`          | Telnyx's (`false`)       | Telnyx refuses a text over 765 GSM-7 (670 other) characters                   |
-| `baseUrl`            | `BASE_URL`             | `https://api.telnyx.com` | the address of the API (a proxy, a test)                                      |
-| `from`               | `FROM`                 | none                     | the sender of the messages that give none                                     |
-| `callTimeoutMs`      | `CALL_TIMEOUT_MS`      | 1 minute                 | one send; also the client's limit; `0` for none                               |
-| `eager`              | `EAGER`                | off                      | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option               | `SMS_TELNYX_*`         | Default                  | What it is                                                                                                   |
+| -------------------- | ---------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `apiKey`             | `API_KEY`              | required                 | the API key, sent as a Bearer token                                                                          |
+| `messagingProfileId` | `MESSAGING_PROFILE_ID` | none                     | the messaging profile; needed for a number pool or a sender id                                               |
+| `profileSecret`      | `PROFILE_SECRET`       | none                     | the profile's secret, sent as `X-Profile-Secret` when it has one                                             |
+| `webhookUrl`         | `WEBHOOK_URL`          | the profile's            | where Telnyx sends the events of every message (`webhook_url`)                                               |
+| `webhookFailoverUrl` | `WEBHOOK_FAILOVER_URL` | the profile's            | where the events go when `webhookUrl` fails                                                                  |
+| `useProfileWebhooks` | `USE_PROFILE_WEBHOOKS` | Telnyx's (`true`)        | whether the profile's webhooks are called too                                                                |
+| `autoDetect`         | `AUTO_DETECT`          | Telnyx's (`false`)       | Telnyx refuses a text over 765 GSM-7 (670 other) characters                                                  |
+| `baseUrl`            | `BASE_URL`             | `https://api.telnyx.com` | the address of the API (a proxy, a test)                                                                     |
+| `insecure`           | `INSECURE_REASON`      | none                     | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `from`               | `FROM`                 | none                     | the sender of the messages that give none                                                                    |
+| `callTimeoutMs`      | `CALL_TIMEOUT_MS`      | 1 minute                 | one send; also the client's limit; `0` for none                                                              |
+| `eager`              | `EAGER`                | off                      | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+
+Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_TELNYX_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `apiKey`, `messagingProfileId`, `profileSecret` and `baseUrl` are sealed. An empty API key stops
 the connect (`leyyo.sms.telnyx.missing-credentials`). The client sends no correlation id and no

@@ -54,9 +54,11 @@ need no Vitest (memory drivers and helpers) stay in `@leyyo/sms/testing`.
 ## Exports
 
 - `smsSuite`: the behaviour every SMS driver must have: a send with every field and a result per recipient, refusals before the driver, error mapping (`failNext`), a send after `close`.
+- `smsTransportCheck`: inside a test, checks that a driver reports its address to the transport policy of `@leyyo/core` (common-1660): plain `http://` off loopback refused at attach in `production`, accepted with `insecure: { reason }` and listed, loopback and `https://` untouched.
 
 Types:
 
+- `SmsTransportCase`: a driver under the transport check, with how to attach one of its connections.
 - `SmsSuiteFactory`: opens a connection for the suite.
 - `SmsSuiteTarget`: a connected SMS connection, with what the suite may do with it.
 - `SmsSuiteFailure`: a failure the suite asks a driver to fake, by the error class it must come out as.

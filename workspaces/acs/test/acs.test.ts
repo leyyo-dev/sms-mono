@@ -322,15 +322,18 @@ describe('errors', () => {
     );
   });
 
-  test('[sms-t46] an http endpoint that is not this machine is a developer error', async () => {
+  test('[sms-t46] an http endpoint that is not this machine is refused at attach by the transport policy', () => {
     attachFetch();
-    const plain = SmsAcs.named('plain')
-      .configure({ connectionString: connectionStringOf('http://acs.example.com'), from: 'Velo' })
-      .attach();
-    const refused = await testTool.rejectionOf(plain.connect());
     assert.equal(
-      refused instanceof DeveloperError ? refused.code : undefined,
-      'leyyo.sms.acs.insecure-endpoint',
+      testTool.codeOf(() =>
+        SmsAcs.named('plain')
+          .configure({
+            connectionString: connectionStringOf('http://acs.example.com'),
+            from: 'Velo',
+          })
+          .attach(),
+      ),
+      'leyyo.core.transport.refused',
     );
   });
 });

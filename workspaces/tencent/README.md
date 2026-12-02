@@ -52,18 +52,21 @@ await sms.send({
 });
 ```
 
-| Option          | `SMS_TENCENT_*`   | Default                           | What it is                                                                                |
-| --------------- | ----------------- | --------------------------------- | ----------------------------------------------------------------------------------------- |
-| `secretId`      | `SECRET_ID`       | required                          | the SecretId of an API key of a CAM user allowed `sms:SendSms`                            |
-| `secretKey`     | `SECRET_KEY`      | required                          | the SecretKey of the API key                                                              |
-| `region`        | `REGION`          | required                          | `ap-guangzhou`, `ap-beijing`, `ap-nanjing`; international: `ap-singapore`, `eu-frankfurt` |
-| `smsSdkAppId`   | `SMS_SDK_APP_ID`  | required                          | `SmsSdkAppId`: the SMS application of the console                                         |
-| `signName`      | `SIGN_NAME`       | none                              | `SignName`: the approved signature (its text); required to the Chinese mainland           |
-| `extendCode`    | `EXTEND_CODE`     | none                              | `ExtendCode`, when Tencent opened it for the account                                      |
-| `endpoint`      | `ENDPOINT`        | `https://sms.tencentcloudapi.com` | the API; `SMS_TENCENT_INTL_ENDPOINT` for an international account                         |
-| `from`          | `FROM`            | none                              | the sender id (`SenderId`) of the messages abroad that give none                          |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the client's limit; `0` for the provider's own                             |
-| `eager`         | `EAGER`           | off                               | open the connection at start, not on its first send; `SMS_EAGER` wins over it             |
+| Option          | `SMS_TENCENT_*`   | Default                           | What it is                                                                                                    |
+| --------------- | ----------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `secretId`      | `SECRET_ID`       | required                          | the SecretId of an API key of a CAM user allowed `sms:SendSms`                                                |
+| `secretKey`     | `SECRET_KEY`      | required                          | the SecretKey of the API key                                                                                  |
+| `region`        | `REGION`          | required                          | `ap-guangzhou`, `ap-beijing`, `ap-nanjing`; international: `ap-singapore`, `eu-frankfurt`                     |
+| `smsSdkAppId`   | `SMS_SDK_APP_ID`  | required                          | `SmsSdkAppId`: the SMS application of the console                                                             |
+| `signName`      | `SIGN_NAME`       | none                              | `SignName`: the approved signature (its text); required to the Chinese mainland                               |
+| `extendCode`    | `EXTEND_CODE`     | none                              | `ExtendCode`, when Tencent opened it for the account                                                          |
+| `endpoint`      | `ENDPOINT`        | `https://sms.tencentcloudapi.com` | the API; `SMS_TENCENT_INTL_ENDPOINT` for an international account                                             |
+| `insecure`      | `INSECURE_REASON` | none                              | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` endpoint off loopback |
+| `from`          | `FROM`            | none                              | the sender id (`SenderId`) of the messages abroad that give none                                              |
+| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the client's limit; `0` for the provider's own                                                 |
+| `eager`         | `EAGER`           | off                               | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                 |
+
+Since 2026-12-02 (common-1660) an `http://` `endpoint` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_TENCENT_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 `secretId`, `secretKey`, `region`, `smsSdkAppId`, `signName` and `endpoint` are sealed.
 `SMS_TENCENT_ENDPOINT` is the Chinese site's address (`sms.tencentcloudapi.com`),

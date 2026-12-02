@@ -17,6 +17,7 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -111,11 +112,28 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   }
 
   /**
+   * The endpoint the driver calls, from the connection string or the options, for the transport
+   * policy of `@leyyo/core` (common-1660): the access key signs every request and Entra ID sends a
+   * bearer token, so neither goes over plain HTTP off loopback without an exception. A connection
+   * string that cannot be read is left to the open, which reports it.
+   */
+  protected override transportOf(options: SmsAcsOptions): readonly SmsTransport[] {
+    if (options.connectionString !== undefined) {
+      try {
+        return [{ address: parseAzureConnectionString(options.connectionString).endpoint }];
+      } catch {
+        return [];
+      }
+    }
+    return options.endpoint === undefined ? [] : [{ address: options.endpoint }];
+  }
+
+  /**
    * Creates the client with the access key's signature, or with the Entra ID token of
    * `@leyyo/cloud-azure`, taking the first token within the connect limit (a wrong tenant, client
    * or secret stops the start).
    * @throws {DeveloperError} `leyyo.sms.acs.missing-credentials`,
-   * `leyyo.sms.acs.repeated-credential`, `leyyo.sms.acs.insecure-endpoint`,
+   * `leyyo.sms.acs.repeated-credential`,
    * `leyyo.http.signers.invalid-connection-string`, `leyyo.cloud.azure.*`.
    */
   protected async open(): Promise<HttpClient> {
@@ -136,17 +154,16 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
     }
     if (options.connectionString !== undefined) {
       const { endpoint, accessKey } = parseAzureConnectionString(options.connectionString);
-      this._checkEndpoint(endpoint);
       auth = { baseUrl: endpoint, signer: azureHmacSigner({ accessKey }) };
     } else {
       const endpoint = this._entraEndpointOf(options);
-      this._checkEndpoint(endpoint);
       const token = this._tokenOf(options);
       await this._limited(token(), options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
       this._token = token;
       auth = { baseUrl: endpoint, tokenProvider: token };
     }
     return new HttpClient({
+      ...this.insecureOption(),
       name: 'acs',
       ...auth,
       baseUrl: (auth.baseUrl ?? '').replace(/\/+$/, ''),
@@ -375,27 +392,6 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
     } finally {
       clearTimeout(timer);
     }
-  }
-
-  /**
-   * Refuses an `http:` endpoint that is not this machine: the signature and the token never cross
-   * a network in plain text (the Azure SDK refuses it too; a test server on this machine may).
-   * @throws {DeveloperError} `leyyo.sms.acs.insecure-endpoint`.
-   */
-  private _checkEndpoint(endpoint: string): void {
-    const { protocol, hostname } = new URL(endpoint);
-    if (protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) {
-      return;
-    }
-    throw new DeveloperError(
-      'leyyo.sms.acs.insecure-endpoint',
-      'The endpoint of an ACS SMS connection is https, but on this machine',
-      {
-        connection: this.name,
-        hint: 'The access key signs every request and Entra ID gives a bearer token; over plain http both could be read on the way.',
-        fix: 'Give the https endpoint of the resource: https://<resource>.communication.azure.com.',
-      },
-    );
   }
 
   /** `error.code` of an error answer. */

@@ -20,6 +20,7 @@ import {
   type SmsReport,
   type SmsReportStatus,
   type WireReport,
+  type SmsTransport,
 } from '@leyyo/sms';
 import {
   HttpClient,
@@ -161,12 +162,21 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
     ];
   }
 
+  /**
+   * The address the driver calls, for the transport policy of `@leyyo/core` (common-1660): an
+   * address given in the options; the default one is the provider's `https` address.
+   */
+  protected override transportOf(options: SmsHuaweiOptions): readonly SmsTransport[] {
+    return [{ address: options.baseUrl }];
+  }
+
   /** Creates the client; makes no call (MSGSMS has no call every application may make). */
   protected open(): Promise<HttpClient> {
     const { appKey, appSecret, baseUrl, callTimeoutMs } = this.resolved();
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
+        ...this.insecureOption(),
         name: 'huawei',
         baseUrl: baseUrl.replace(/\/+$/, ''),
         // A third party: no correlation id, no baggage.

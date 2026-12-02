@@ -1,4 +1,4 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 
 /** The FQN of `SmsAlibabaConfig`, its token in `.configure(...)`. */
@@ -83,4 +83,6 @@ export class SmsAlibabaConfig implements SmsAlibabaOptions {
   @Field('boolean | undefined') eager: boolean | undefined;
   /** `SMS_ALIBABA_REPORT_SECRET`: the secret of the address of the delivery reports. */
   @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  /** `SMS_ALIBABA_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }

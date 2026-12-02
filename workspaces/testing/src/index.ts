@@ -9,3 +9,4 @@ export {
   type SmsSuiteRefusal,
   type SmsSuiteTarget,
 } from './suite.ts';
+export { smsTransportCheck, type SmsTransportCase } from './transport.ts';

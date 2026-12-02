@@ -43,25 +43,28 @@ SmsAcs.configure(SMS_ACS_CONFIG); // `main`, SMS_ACS_*
 With Entra ID instead of the access key, `@leyyo/cloud-azure` (`@azure/identity`) takes the
 tokens.
 
-| Option                      | `SMS_ACS_*`                   | Default                              | What it is                                                                    |
-| --------------------------- | ----------------------------- | ------------------------------------ | ----------------------------------------------------------------------------- |
-| `connectionString`          | `CONNECTION_STRING`           | none                                 | `endpoint=https://<resource>.communication.azure.com/;accesskey=<key>`        |
-| `endpoint`                  | `ENDPOINT`                    | none                                 | the endpoint of the resource, with Entra ID                                   |
-| `tenantId`                  | `TENANT_ID`                   | none                                 | the tenant of the Entra ID application                                        |
-| `clientId`                  | `CLIENT_ID`                   | none                                 | the application (client) id                                                   |
-| `clientSecret`              | `CLIENT_SECRET`               | none                                 | a client secret of the application (secret)                                   |
-| `clientCertificatePath`     | `CLIENT_CERTIFICATE_PATH`     | none                                 | a PEM or PFX client certificate instead of the secret                         |
-| `clientCertificatePassword` | `CLIENT_CERTIFICATE_PASSWORD` | none                                 | the password of the certificate (secret)                                      |
-| `federatedTokenFile`        | `FEDERATED_TOKEN_FILE`        | none                                 | the token file of an AKS workload identity                                    |
-| `managedIdentityClientId`   | `MANAGED_IDENTITY_CLIENT_ID`  | none                                 | a user-assigned managed identity                                              |
-| `authorityHost`             | `AUTHORITY_HOST`              | the global cloud's                   | the Entra ID of a national cloud                                              |
-| `apiVersion`                | `API_VERSION`                 | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                                    |
-| `isDeliveryReportEnabled`   | `IS_DELIVERY_REPORT_ENABLED`  | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                        |
-| `deliveryReportTimeoutS`    | `DELIVERY_REPORT_TIMEOUT_S`   | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                                |
-| `from`                      | `FROM`                        | none                                 | the sender of the messages that give none                                     |
-| `connectTimeoutMs`          | `CONNECT_TIMEOUT_MS`          | 10 seconds                           | the first Entra ID token at connect                                           |
-| `callTimeoutMs`             | `CALL_TIMEOUT_MS`             | 1 minute                             | one send or ping; also the request's limit; `0` for none                      |
-| `eager`                     | `EAGER`                       | off                                  | open the connection at start, not on its first send; `SMS_EAGER` wins over it |
+| Option                      | `SMS_ACS_*`                   | Default                              | What it is                                                                                                    |
+| --------------------------- | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `connectionString`          | `CONNECTION_STRING`           | none                                 | `endpoint=https://<resource>.communication.azure.com/;accesskey=<key>`                                        |
+| `endpoint`                  | `ENDPOINT`                    | none                                 | the endpoint of the resource, with Entra ID                                                                   |
+| `insecure`                  | `INSECURE_REASON`             | none                                 | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` endpoint off loopback |
+| `tenantId`                  | `TENANT_ID`                   | none                                 | the tenant of the Entra ID application                                                                        |
+| `clientId`                  | `CLIENT_ID`                   | none                                 | the application (client) id                                                                                   |
+| `clientSecret`              | `CLIENT_SECRET`               | none                                 | a client secret of the application (secret)                                                                   |
+| `clientCertificatePath`     | `CLIENT_CERTIFICATE_PATH`     | none                                 | a PEM or PFX client certificate instead of the secret                                                         |
+| `clientCertificatePassword` | `CLIENT_CERTIFICATE_PASSWORD` | none                                 | the password of the certificate (secret)                                                                      |
+| `federatedTokenFile`        | `FEDERATED_TOKEN_FILE`        | none                                 | the token file of an AKS workload identity                                                                    |
+| `managedIdentityClientId`   | `MANAGED_IDENTITY_CLIENT_ID`  | none                                 | a user-assigned managed identity                                                                              |
+| `authorityHost`             | `AUTHORITY_HOST`              | the global cloud's                   | the Entra ID of a national cloud                                                                              |
+| `apiVersion`                | `API_VERSION`                 | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                                                                    |
+| `isDeliveryReportEnabled`   | `IS_DELIVERY_REPORT_ENABLED`  | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                                                        |
+| `deliveryReportTimeoutS`    | `DELIVERY_REPORT_TIMEOUT_S`   | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                                                                |
+| `from`                      | `FROM`                        | none                                 | the sender of the messages that give none                                                                     |
+| `connectTimeoutMs`          | `CONNECT_TIMEOUT_MS`          | 10 seconds                           | the first Entra ID token at connect                                                                           |
+| `callTimeoutMs`             | `CALL_TIMEOUT_MS`             | 1 minute                             | one send or ping; also the request's limit; `0` for none                                                      |
+| `eager`                     | `EAGER`                       | off                                  | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                 |
+
+Since 2026-12-02 (common-1660) an `http://` `endpoint` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_ACS_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
 The credentials, `endpoint` and `apiVersion` are sealed. Either `connectionString` or `endpoint`
 is required (`leyyo.sms.acs.missing-credentials`). With `endpoint` the Entra ID options are those
@@ -82,9 +85,11 @@ replaced by `authorityHost` (2026-11-22).
   identity (`AuthenticationError`, `AggregateAuthenticationError`, `CredentialUnavailableError`)
   is `SmsAuthenticationError`.
 - **The client** sends no correlation id and no baggage and never retries (`docs/design.md`);
-  the send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` is refused but to
-  this machine (`localhost`, `127.0.0.1`: a test server), as the Azure SDK refuses it:
-  `leyyo.sms.acs.insecure-endpoint`.
+  the send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` off loopback is refused at
+  attach, or at start for a config, by the transport policy of `@leyyo/core`
+  (`leyyo.core.transport.refused`; until 2026-12-02 the driver's own
+  `leyyo.sms.acs.insecure-endpoint` at connect), unless the connection has `insecure: { reason }`
+  (`SMS_ACS_INSECURE_REASON`) or its host is in `TRANSPORT_TRUSTED_HOSTS`.
 - **Why not `@azure/communication-sms`**: its `SmsClient` runs on the default pipeline of the Azure
   SDK's `core-client`, which retries failed requests (three times by default) and adds logging and
   telemetry; a retried send may reach the recipient twice. The request is small, so the driver

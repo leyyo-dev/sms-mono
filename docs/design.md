@@ -90,7 +90,7 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
    keeps its class (and so its effect on the connection); the contract of `send` is unchanged.
    `SmsSendJob` (16c-02) tries a send again only when nothing may have gone; after a send that
    failed halfway it schedules the `unsent` in a job of their own and parks itself with
-   `SmsUncertainSendError` (409) when some are `unknown`.
+   `SmsUncertainSendError` (422) when some are `unknown`.
 7. **Segments in the base** (2026-11-21): `smsSegmentTool.of(text)` counts GSM-7 with the
    extension table (160 / 153) and UCS-2 (70 / 67, surrogate pairs whole). The provider's own count
    wins where it answers one (Twilio, Vonage, Telnyx, Tencent, ClickSend, Infobip, Alibaba's

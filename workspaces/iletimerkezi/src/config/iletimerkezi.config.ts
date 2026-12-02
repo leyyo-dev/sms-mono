@@ -1,4 +1,4 @@
-import { Config, Field, Sealed, Secret } from '@leyyo/core';
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 
 /** The FQN of `SmsIletimerkeziConfig`, its token in `.configure(...)`. */
@@ -62,4 +62,6 @@ export class SmsIletimerkeziConfig implements SmsIletimerkeziOptions {
   @Field('boolean | undefined') eager: boolean | undefined;
   /** `SMS_ILETIMERKEZI_REPORT_SECRET`: the secret of the address of the delivery reports. */
   @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  /** `SMS_ILETIMERKEZI_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
 }
