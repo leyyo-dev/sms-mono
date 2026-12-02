@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-huawei",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "description": "The Huawei Cloud Message & SMS (MSGSMS) driver of the Leyyo SMS senders: batchSendSms through HttpClient of @leyyo/http with the X-WSSE App Key authentication, without an SDK",
   "keywords": [
     "leyyo",
@@ -57,13 +57,13 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.112",
+    "@leyyo/core": "^2.0.140",
     "@leyyo/sms": "^0.1.0",
     "@leyyo/http": "^2.0.23",
     "@leyyo/http-signers": "^0.1.0"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.112",
+    "@leyyo/core": "^2.0.140",
     "@leyyo/http": "^2.0.23",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/http-signers": "^0.1.0",
