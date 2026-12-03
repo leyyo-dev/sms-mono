@@ -76,7 +76,7 @@ class RentalNotifier {
   work in which country is the provider's and the country's business (sender ids are registered
   in many countries, the US needs a number); the provider refuses what it does not take.
 - **A template** (`{ id, data }`) is a text the provider keeps and fills in (Alibaba Cloud and
-  Tencent Cloud send only templates); never together with `text`.
+  Tencent Cloud send only templates); never together with `text` (sms-t112).
 - `reference` is the caller's own id of the message, kept by the provider and sent back in its
   delivery reports; `sendAt` schedules it (in the future); `validityMs` is how long the networks
   try to deliver it. Drivers without a reference or tags drop them; a driver whose provider cannot
@@ -114,7 +114,7 @@ fails the first error is thrown.
 
 An error of `send` once the message is checked says what became of each recipient, so a send again
 never sends twice: `sensitive['recipients']` holds the numbers (`SmsRecipientOutcomes`; they are
-personal data, so never in the params or the log line) and `params.recipients` their counts.
+personal data, so never in the params or the log line) and `params.recipients` their counts (sms-t301, sms-t302).
 
 | List       | The recipients                                                                                                  | Send again                              |
 | ---------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
@@ -142,7 +142,7 @@ try {
 `smsSegmentTool.of(text)` counts the parts a text takes: GSM-7 when every character is in the
 default alphabet or its extension table (`€`, `[`, `{`, ... take two septets), 160 septets in one
 part and 153 in each of more; else UCS-2, 70 UTF-16 code units in one part and 67 in each of
-more. A part never splits an extension character or a surrogate pair (3GPP TS 23.038, TS 23.040).
+more. A part never splits an extension character or a surrogate pair (3GPP TS 23.038, TS 23.040; sms-t115, sms-t116).
 National language shift tables (the Turkish one for `ş`, `ğ`, `ı`) are not used, so a Turkish
 text counts as UCS-2 here; a provider that uses them (Netgsm, Verimor) answers its own count, which
 wins in `results`.
@@ -177,7 +177,7 @@ await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
   some recipients is never tried again as it is: its `unsent` recipients go in a job of their own
   after `SMS_RESEND_DELAY_MS` (a minute, keyed by the first job, so a try again schedules it once),
   and when some are `unknown` (a timeout, a 5xx, a connection broken once made) the job is parked
-  at once with `SmsUncertainSendError` (422); their delivery reports say whether it went.
+  at once with `SmsUncertainSendError` (422); their delivery reports say whether it went (sms-t303, sms-t304).
   Rescheduling that parked job sends to every recipient again. Only a pod that dies right after
   the send and before the job is removed sends it again.
 - With `records` the message is not sent once its records are gone, in the trash or moved on
@@ -258,7 +258,7 @@ HTTP call (its URL, its status) reaches a caller.
 
 A driver extends `SmsBase<N, O, C>` and implements `open()` (makes the client: an `HttpClient` of
 `@leyyo/http`, a vendor SDK's client, the SDK loaded there with `await import(...)` and its types
-with `import type`, so a connection that never opens never loads it), `disconnect(native)`, `deliver(native, wire, signal)` and
+with `import type`, so a connection that never opens never loads it, sms-t294), `disconnect(native)`, `deliver(native, wire, signal)` and
 `errorClassOf(e)`; `pingServer(native, signal)` is optional (nothing by default, for an API without
 a free call). `deliver` answers `SmsDelivery`: the `results` per recipient and the `batchId` when
 the provider gives one; `deliverEach(wire, signal, one)` runs a provider that takes one recipient
@@ -273,7 +273,7 @@ status after. `errorReasonOf(e)` (optional) gives the provider's code of the fai
 `closed`) or a `HookTransport` of `@leyyo/core`, whose `send` gets the channels `sms.opened` and
 `sms.closed`; `opened` comes with the open, so on the first send of a connection that is not
 eager. `.hook(...)` of a setup attaches one for that connection only. A hook never fails
-`connect` or `close`.
+`connect` or `close` (test-t32 of the contract suite).
 
 ## Opening
 
@@ -289,7 +289,7 @@ At bootstrap `SmsHost` reads and checks the config and the `from` of every conne
 missing or wrong value (`leyyo.sms.wrong-from`) stops the start whether the connection opens then
 or later. A connection opens (its driver makes its client, and loads its library where it has one)
 on its first send or ping; concurrent first sends share one open. A message that fails its checks
-never opens it. What the driver checks when it opens, or a secret the provider refuses, shows on
+never opens it (sms-t293). What the driver checks when it opens, or a secret the provider refuses, shows on
 that first send. An eager connection opens at bootstrap instead:
 
 | How                           | Scope                                                   |
@@ -309,7 +309,7 @@ wins over it.
 (`SmsBase.direction`, `'outbound'`): it only sends, delivery reports come in through the HTTP
 server (`@leyyo/sms-http`), and an inbound user mounted on it is
 `leyyo.core.connections.inbound-on-outbound`. After shutdown a send fails with
-`SmsUnavailableError` and never opens it again.
+`SmsUnavailableError` and never opens it again (sms-t325).
 
 ### Connection scope
 
@@ -326,11 +326,11 @@ config.
   follows the runtime, not the deployment.
 - Every driver runs `process` only today, `SmsMemory` included. `request` on one is the developer
   error `leyyo.sms.unsupported-scope`, never ignored: at `.attach()` for options in code, or at
-  start when a driver turns the values of its config into options that ask for it. A driver that
+  start when a driver turns the values of its config into options that ask for it (sms-t297). A driver that
   runs per request adds `request` to its `connectionScopes`.
 - A request connection never opens at start: `eager: true` with it is the developer error
   `leyyo.sms.eager-request` at `.attach()`, `SMS_EAGER=true` the same at start, and a driver's
-  `defaultEager` is ignored under it.
+  `defaultEager` is ignored under it (sms-t298).
 - The scope does not change when a connection opens: a `process` connection is still left for its
   first send unless it is eager.
 

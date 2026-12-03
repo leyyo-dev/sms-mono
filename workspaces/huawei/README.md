@@ -130,7 +130,7 @@ The `code` of an error answer (for `E000510`, the status of the first number), t
 | 408, 504; the client's or the call's time limit                                                                                                                                      | `SmsTimeoutError`        |
 | another 5xx; another code of a 200 answer; a number without a status in the answer                                                                                                   | `SmsProviderError`       |
 
-MSGSMS has no code of a malformed number of its own, so `SmsInvalidNumberError` is never thrown.
+MSGSMS has no code of a malformed number of its own, so `SmsInvalidNumberError` is never thrown (sms-t133, sms-t134).
 
 Relied on: [the SMS sending API](https://support.huaweicloud.com/intl/en-us/api-msgsms/sms_05_0001.html)
 (`batchSendSms`, the form body, up to 500 numbers, `templateParas`, `extend` up to 128 characters

@@ -111,6 +111,22 @@ describe('the request', () => {
     });
   });
 
+  test('[sms-t324] the key and secret go only in the Authorization header, never in the body or the query', async () => {
+    const before = api.requests().length;
+    const sms = await connected();
+    await sms.send({ to: ['+12025550142', '+15145550142'], text: 'Hi' });
+    const requests = api.requests().slice(before);
+    assert.equal(requests.length, 2);
+    for (const request of requests) {
+      assert.equal([...request.query.keys()].length, 0);
+      assert.ok(!request.url.includes(KEYS.apiKey) && !request.url.includes(KEYS.apiSecret));
+      assert.ok(!request.text.includes(KEYS.apiKey) && !request.text.includes(KEYS.apiSecret));
+      assert.equal(formOf(request)['api_key'], undefined);
+      assert.equal(formOf(request)['api_secret'], undefined);
+      assert.ok(String(request.headers.authorization).startsWith('Basic '));
+    }
+  });
+
   test('[sms-t251] refused before the call: no sender, a template, a schedule, a validity out of range', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;

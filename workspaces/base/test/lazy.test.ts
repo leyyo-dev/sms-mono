@@ -2,7 +2,7 @@ import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { config, connections, testResets } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
-import { SmsHost, SmsInvalidError, smses } from '@leyyo/sms';
+import { SmsHost, SmsInvalidError, SmsUnavailableError, smses } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
 
 afterEach(async () => {
@@ -112,6 +112,24 @@ describe('connections opened on their first send', () => {
     } finally {
       await host.close();
     }
+  });
+
+  test('[sms-t325] after shutdown a send fails with SmsUnavailableError and never opens the connection again', async () => {
+    config.load({ sources: [testTool.source()] });
+    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
+    const host = new SmsHost();
+    await host.connect();
+    await sms.send(MESSAGE);
+    assert.equal(sms.isConnected, true);
+    await host.close();
+    assert.equal(sms.isConnected, false);
+    const open = vi.spyOn(sms, 'connect');
+    for (const send of [sms.send(MESSAGE), sms.send(MESSAGE)]) {
+      await assert.rejects(send, SmsUnavailableError);
+    }
+    assert.equal(open.mock.calls.length, 0);
+    assert.equal(sms.isConnected, false);
+    assert.equal(sms.sent.length, 1);
   });
 
   test('[sms-t296] a memory connection opens at start, so its native reads at once; eager: false or SMS_EAGER=false leave it for its first use', async () => {

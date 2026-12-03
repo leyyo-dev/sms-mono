@@ -83,7 +83,7 @@ the parts of a message (`message-count`, an id per part) and a status per part i
 
 - **Connect** makes no call, and `ping` only checks that the connection is open.
 - **Authentication**: Basic of the API key and secret, in the `Authorization` header. The key and
-  secret are never sent in the body or the query (Vonage deprecates query authentication).
+  secret are never sent in the body or the query (Vonage deprecates query authentication; sms-t324).
   Signed requests (`sig`) are not made.
 - **One recipient per call**: `to` is one number, so a message to several goes as several calls,
   four at a time (`deliverEach` of the base). A number Vonage refuses (barred, deactivated, an

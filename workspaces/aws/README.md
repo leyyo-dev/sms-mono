@@ -82,7 +82,7 @@ are overridden and the open warns.
   the SDK's client.
 - **The SDK** is loaded by the first open (`await import(...)`): importing the driver or starting
   the application loads none of it, so a process whose connection never sends never loads it; an
-  eager connection (`SMS_AWS_EAGER=true`) loads it at start. The package exports none of the SDK
+  eager connection (`SMS_AWS_EAGER=true`) loads it at start (sms-t294). The package exports none of the SDK
   (`SmsAwsNative` is the type of `.native(...)`).
 - **The SDK** tries every call once (`maxAttempts: 1`, `docs/design.md`); the send's
   `AbortSignal` is its `abortSignal`, `connectTimeoutMs` and `callTimeoutMs` its request handler's

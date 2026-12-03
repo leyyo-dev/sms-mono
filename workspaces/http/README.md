@@ -60,7 +60,7 @@ class SmsReportApi {
 
 - It hands the address of the call, its headers and its raw body (`HttpRequest.rawBody` of
   `@leyyo/server`) to `report` of the connection before the other checks and the input pipeline:
-  a forged report never reaches the handler (`SmsReportSignatureError`, 401).
+  a forged report never reaches the handler (`SmsReportSignatureError`, 401; sms-t285).
 - The address is built from the request (`X-Forwarded-Proto`, `X-Forwarded-Host` or `Host`, the
   path and the query). Behind a gateway that rewrites it, set the callback address in the options
   of the driver (`statusCallback` of Twilio, `statusUrl` of Plivo): the signature is checked over

@@ -126,7 +126,7 @@ The plain-text code of the answer (in a 200 or in an error status) first, then t
 | 408, 504; the client's or the call's time limit                                                                               | `SmsTimeoutError`        |
 | an unknown code or answer; another 5xx                                                                                        | `SmsProviderError`       |
 
-The gateway never names an invalid number, so no answer maps to `SmsInvalidNumberError`.
+The gateway never names an invalid number, so no answer maps to `SmsInvalidNumberError` (sms-t175).
 
 Relied on: Mutlucell's [API documents](https://www.mutlucell.com.tr/toplusmsapi/) (pages
 `hm_xmlin_formati_nasil_olmalidir_.htm`, `hm_smspack_parametreleri.htm` for `ka`, `pwd`, `org`,

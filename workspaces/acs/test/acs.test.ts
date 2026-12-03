@@ -296,6 +296,19 @@ describe('errors', () => {
     await assert.rejects(slow.send({ to: '+12025550142', text: 'Hi' }), SmsTimeoutError);
   });
 
+  test('[sms-t323] a failed send is one request, never retried, without a correlation id or baggage', async () => {
+    const sms = await connected();
+    for (const answer of [acsErrorOf(503, 'ServiceUnavailable'), acsErrorOf(500, 'Internal')]) {
+      const before = api.requests().length;
+      api.next.push(answer);
+      await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }));
+      const requests = api.requests().slice(before);
+      assert.equal(requests.length, 1);
+      assert.equal(requests[0]?.headers['correlation-id'], undefined);
+      assert.equal(requests[0]?.headers['baggage'], undefined);
+    }
+  });
+
   test('[sms-t44] Entra ID refusing the client stops the connect', async () => {
     attachFetch();
     fakeEntra('AADSTS7000215: Invalid client secret provided.');

@@ -84,7 +84,7 @@ replaced by `authorityHost` (2026-11-22).
   before it expires) and the client sends it as a bearer token (`tokenProvider`). A refused
   identity (`AuthenticationError`, `AggregateAuthenticationError`, `CredentialUnavailableError`)
   is `SmsAuthenticationError`.
-- **The client** sends no correlation id and no baggage and never retries (`docs/design.md`);
+- **The client** sends no correlation id and no baggage and never retries (`docs/design.md`, sms-t323);
   the send's `AbortSignal` and `callTimeoutMs` go on the request. Plain `http:` off loopback is refused at
   attach, or at start for a config, by the transport policy of `@leyyo/core`
   (`leyyo.core.transport.refused`; until 2026-12-02 the driver's own
@@ -104,7 +104,7 @@ replaced by `authorityHost` (2026-11-22).
   `repeatabilityFirstSent`, the time of the send, as the Azure SDK sends them), `message`, and
   `smsSendOptions` (`enableDeliveryReport`, `deliveryReportTimeoutInSeconds`, `tag`).
 - **Repeatability**: ACS sends a recipient only once for the same id; since the driver never
-  resends, it guards only against a resend below it (a proxy). A new `send` gets new ids, so a
+  resends (sms-t323), it guards only against a resend below it (a proxy). A new `send` gets new ids, so a
   caller that sends again sends again.
 - **`tag`** (sent back in the delivery report): the `reference`, else the first tag; the other
   tags are dropped (ACS keeps one).
