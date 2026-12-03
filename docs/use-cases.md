@@ -23,8 +23,10 @@ SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
 SmsTwilio.named('abroad').configure(SMS_TWILIO_ABROAD_CONFIG); // SMS_TWILIO_ABROAD_*
 
 class ReminderService {
-  @InjectSms() accessor local!: SmsBase;
-  @InjectSms('abroad') accessor abroad!: SmsBase;
+  @InjectSms()
+  accessor local!: SmsBase;
+  @InjectSms('abroad')
+  accessor abroad!: SmsBase;
 }
 ```
 
