@@ -35,28 +35,44 @@ export interface SmsInfobipOptions extends SmsOptions {
 @Config(SMS_INFOBIP_CONFIG, { prefix: 'SMS_INFOBIP', onDemand: true })
 export class SmsInfobipConfig implements SmsInfobipOptions {
   /** `SMS_INFOBIP_BASE_URL`: the base URL of the account. */
-  @Field('leyyo.core.PlainText') @Sealed() baseUrl!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  baseUrl!: string;
   /** `SMS_INFOBIP_USERNAME`: the username of the Infobip user. */
-  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  username!: string;
   /** `SMS_INFOBIP_PASSWORD`: the password of the user. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  password!: string;
   /** `SMS_INFOBIP_NOTIFY_URL`: where Infobip posts the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') notifyUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  notifyUrl: string | undefined;
   /** `SMS_INFOBIP_ENTITY_ID`: the entity of the messages. */
-  @Field('leyyo.core.PlainText | undefined') entityId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  entityId: string | undefined;
   /** `SMS_INFOBIP_APPLICATION_ID`: the application of the messages. */
-  @Field('leyyo.core.PlainText | undefined') applicationId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  applicationId: string | undefined;
   /** `SMS_INFOBIP_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_INFOBIP_FROM`: the sender of the messages that give none (a sender id, a number). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_INFOBIP_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_INFOBIP_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_INFOBIP_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

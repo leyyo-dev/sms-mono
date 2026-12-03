@@ -45,32 +45,51 @@ export interface SmsTelnyxOptions extends SmsOptions {
 @Config(SMS_TELNYX_CONFIG, { prefix: 'SMS_TELNYX', onDemand: true })
 export class SmsTelnyxConfig implements SmsTelnyxOptions {
   /** `SMS_TELNYX_API_KEY`: the API key of the account. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() apiKey!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  apiKey!: string;
   /** `SMS_TELNYX_MESSAGING_PROFILE_ID`: the messaging profile. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() messagingProfileId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  messagingProfileId: string | undefined;
   /** `SMS_TELNYX_PROFILE_SECRET`: the secret of the messaging profile. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() profileSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  profileSecret: string | undefined;
   /** `SMS_TELNYX_WEBHOOK_URL`: the address of the message events. */
-  @Field('leyyo.core.PlainText | undefined') webhookUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  webhookUrl: string | undefined;
   /** `SMS_TELNYX_WEBHOOK_FAILOVER_URL`: the address of the events when the first one fails. */
-  @Field('leyyo.core.PlainText | undefined') webhookFailoverUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  webhookFailoverUrl: string | undefined;
   /** `SMS_TELNYX_USE_PROFILE_WEBHOOKS`: whether the profile's webhooks are called too. */
-  @Field('boolean | undefined') useProfileWebhooks: boolean | undefined;
+  @Field('boolean | undefined')
+  useProfileWebhooks: boolean | undefined;
   /** `SMS_TELNYX_AUTO_DETECT`: whether Telnyx refuses a text over its recommended size. */
-  @Field('boolean | undefined') autoDetect: boolean | undefined;
+  @Field('boolean | undefined')
+  autoDetect: boolean | undefined;
   /** `SMS_TELNYX_BASE_URL`: the address of the API; `https://api.telnyx.com` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_TELNYX_PUBLIC_KEY`: the public key that checks the signatures of the webhooks. */
-  @Field('leyyo.core.PlainText | undefined') publicKey: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  publicKey: string | undefined;
   /** `SMS_TELNYX_FROM`: the sender of the messages that give none (a Telnyx number, a sender id). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_TELNYX_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_TELNYX_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_TELNYX_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

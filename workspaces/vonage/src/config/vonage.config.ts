@@ -44,34 +44,55 @@ export interface SmsVonageOptions extends SmsOptions {
 @Config(SMS_VONAGE_CONFIG, { prefix: 'SMS_VONAGE', onDemand: true })
 export class SmsVonageConfig implements SmsVonageOptions {
   /** `SMS_VONAGE_API_KEY`: the API key of the account. */
-  @Field('leyyo.core.PlainText') @Sealed() apiKey!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  apiKey!: string;
   /** `SMS_VONAGE_API_SECRET`: the API secret of the account. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() apiSecret!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  apiSecret!: string;
   /** `SMS_VONAGE_CALLBACK`: the address of the delivery receipts. */
-  @Field('leyyo.core.PlainText | undefined') callback: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  callback: string | undefined;
   /** `SMS_VONAGE_STATUS_REPORT_REQ`: whether Vonage sends delivery receipts. */
-  @Field('boolean | undefined') statusReportReq: boolean | undefined;
+  @Field('boolean | undefined')
+  statusReportReq: boolean | undefined;
   /** `SMS_VONAGE_MESSAGE_CLASS`: the data coding scheme, 0 to 3. */
-  @Field('leyyo.core.Integer | undefined') messageClass: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  messageClass: number | undefined;
   /** `SMS_VONAGE_ACCOUNT_REF`: the sub-account the messages are billed to. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() accountRef: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  accountRef: string | undefined;
   /** `SMS_VONAGE_ENTITY_ID`: the regulatory entity id (India's DLT). */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() entityId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  entityId: string | undefined;
   /** `SMS_VONAGE_CONTENT_ID`: the regulatory content id (India's DLT). */
-  @Field('leyyo.core.PlainText | undefined') contentId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  contentId: string | undefined;
   /** `SMS_VONAGE_BASE_URL`: the address of the API; `https://rest.nexmo.com` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_VONAGE_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_VONAGE_FROM`: the sender of the messages that give none (a Vonage number, a sender id). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_VONAGE_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_VONAGE_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_VONAGE_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

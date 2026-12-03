@@ -45,33 +45,47 @@ export interface SmsAwsOptions extends SmsOptions, AwsCredentialsOptions {
 @Config(SMS_AWS_CONFIG, { prefix: 'SMS_AWS', onDemand: true })
 export class SmsAwsConfig extends awsCredentials.fieldsOf(Object) implements SmsAwsOptions {
   /** `SMS_AWS_ENDPOINT`: the address of the API instead of the region's. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() endpoint: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  endpoint: string | undefined;
   /** `SMS_AWS_ORIGINATION_IDENTITY`: the sender (number, sender id, pool; id or ARN) without a `from`. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() originationIdentity: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  originationIdentity: string | undefined;
   /** `SMS_AWS_MESSAGE_TYPE`: `TRANSACTIONAL` or `PROMOTIONAL`. */
-  @Field("'TRANSACTIONAL' | 'PROMOTIONAL' | undefined") messageType:
-    'TRANSACTIONAL' | 'PROMOTIONAL' | undefined;
+  @Field("'TRANSACTIONAL' | 'PROMOTIONAL' | undefined")
+  messageType: 'TRANSACTIONAL' | 'PROMOTIONAL' | undefined;
   /** `SMS_AWS_CONFIGURATION_SET_NAME`: the configuration set of every message. */
-  @Field('leyyo.core.PlainText | undefined') configurationSetName: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  configurationSetName: string | undefined;
   /** `SMS_AWS_MAX_PRICE`: the most a message may cost, in US dollars. */
-  @Field('leyyo.core.PlainText | undefined') maxPrice: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  maxPrice: string | undefined;
   /** `SMS_AWS_KEYWORD`: the program name of a registered US short code. */
-  @Field('leyyo.core.PlainText | undefined') keyword: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  keyword: string | undefined;
   /** `SMS_AWS_PROTECT_CONFIGURATION_ID`: the protect configuration of every message. */
-  @Field('leyyo.core.PlainText | undefined') protectConfigurationId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  protectConfigurationId: string | undefined;
   /** `SMS_AWS_IS_DRY_RUN`: AWS checks the messages but sends none. */
-  @Field('boolean | undefined') isDryRun: boolean | undefined;
+  @Field('boolean | undefined')
+  isDryRun: boolean | undefined;
   /** `SMS_AWS_FROM`: the sender of the messages that give none (a number or sender id of the account). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_AWS_CONNECT_TIMEOUT_MS`: how long the connect of a request may take; 10 s when missing. */
-  @Field('leyyo.core.Integer | undefined') connectTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  connectTimeoutMs: number | undefined;
   /** `SMS_AWS_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_AWS_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_AWS_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

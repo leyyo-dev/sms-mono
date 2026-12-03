@@ -45,27 +45,40 @@ export interface SmsMobildevOptions extends SmsOptions {
 @Config(SMS_MOBILDEV_CONFIG, { prefix: 'SMS_MOBILDEV', onDemand: true })
 export class SmsMobildevConfig implements SmsMobildevOptions {
   /** `SMS_MOBILDEV_USERNAME`: the user name. */
-  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  username!: string;
   /** `SMS_MOBILDEV_PASSWORD`: the password. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  password!: string;
   /** `SMS_MOBILDEV_ENCODING`: `0` or `1`; chosen from the text when missing. */
-  @Field("'0' | '1' | undefined") encoding: SmsMobildevEncoding | undefined;
+  @Field("'0' | '1' | undefined")
+  encoding: SmsMobildevEncoding | undefined;
   /** `SMS_MOBILDEV_IS_COMMERCIAL`: whether the messages are commercial. */
-  @Field('boolean | undefined') isCommercial: boolean | undefined;
+  @Field('boolean | undefined')
+  isCommercial: boolean | undefined;
   /** `SMS_MOBILDEV_IYS_RECIPIENT_TYPE`: `BIREYSEL` or `TACIR`, for commercial messages. */
-  @Field("'BIREYSEL' | 'TACIR' | undefined") iysRecipientType:
-    SmsMobildevIysRecipientType | undefined;
+  @Field("'BIREYSEL' | 'TACIR' | undefined")
+  iysRecipientType: SmsMobildevIysRecipientType | undefined;
   /** `SMS_MOBILDEV_BASE_URL`: the address of the API; `https://xmlapi.mobildev.com` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_MOBILDEV_FROM`: the sender (originator) of the messages that give none. */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_MOBILDEV_CALL_TIMEOUT_MS`: how long one send or ping may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_MOBILDEV_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_MOBILDEV_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

@@ -53,27 +53,40 @@ export interface SmsAcsOptions extends SmsOptions, AzureCredentialsOptions {
 @Config(SMS_ACS_CONFIG, { prefix: 'SMS_ACS', onDemand: true })
 export class SmsAcsConfig extends azureCredentials.fieldsOf(Object) implements SmsAcsOptions {
   /** `SMS_ACS_CONNECTION_STRING`: the connection string of the resource (its access key). */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() connectionString:
-    string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  connectionString: string | undefined;
   /** `SMS_ACS_ENDPOINT`: the endpoint of the resource, with Entra ID. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() endpoint: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  endpoint: string | undefined;
   /** `SMS_ACS_API_VERSION`: the version of the SMS API; `2026-01-23` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() apiVersion: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  apiVersion: string | undefined;
   /** `SMS_ACS_IS_DELIVERY_REPORT_ENABLED`: whether ACS publishes delivery reports to Event Grid. */
-  @Field('boolean | undefined') isDeliveryReportEnabled: boolean | undefined;
+  @Field('boolean | undefined')
+  isDeliveryReportEnabled: boolean | undefined;
   /** `SMS_ACS_DELIVERY_REPORT_TIMEOUT_S`: how long ACS waits for a delivery report, 60 to 43,200 s. */
-  @Field('leyyo.core.Integer | undefined') deliveryReportTimeoutS: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  deliveryReportTimeoutS: number | undefined;
   /** `SMS_ACS_FROM`: the sender of the messages that give none (a number or sender id of the resource). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_ACS_CONNECT_TIMEOUT_MS`: how long the first Entra ID token may take at connect; 10 s when missing. */
-  @Field('leyyo.core.Integer | undefined') connectTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  connectTimeoutMs: number | undefined;
   /** `SMS_ACS_CALL_TIMEOUT_MS`: how long one send or ping may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_ACS_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_ACS_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

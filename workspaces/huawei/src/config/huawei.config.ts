@@ -54,26 +54,44 @@ export interface SmsHuaweiOptions extends SmsOptions {
 @Config(SMS_HUAWEI_CONFIG, { prefix: 'SMS_HUAWEI', onDemand: true })
 export class SmsHuaweiConfig implements SmsHuaweiOptions {
   /** `SMS_HUAWEI_APP_KEY`: the App Key of the SMS application. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() appKey!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  appKey!: string;
   /** `SMS_HUAWEI_APP_SECRET`: the App Secret of the SMS application. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() appSecret!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  appSecret!: string;
   /** `SMS_HUAWEI_BASE_URL`: the access address of the application. */
-  @Field('leyyo.core.PlainText') @Sealed() baseUrl!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  baseUrl!: string;
   /** `SMS_HUAWEI_CHANNEL`: the channel number of the signature. */
-  @Field('leyyo.core.PlainText') @Sealed() channel!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  channel!: string;
   /** `SMS_HUAWEI_SIGNATURE`: the signature name of a general template (Chinese mainland). */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() signature: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  signature: string | undefined;
   /** `SMS_HUAWEI_STATUS_CALLBACK`: the address of the status reports. */
-  @Field('leyyo.core.PlainText | undefined') statusCallback: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  statusCallback: string | undefined;
   /** `SMS_HUAWEI_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_HUAWEI_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_HUAWEI_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_HUAWEI_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

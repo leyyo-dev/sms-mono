@@ -48,28 +48,47 @@ export interface SmsTencentOptions extends SmsOptions {
 @Config(SMS_TENCENT_CONFIG, { prefix: 'SMS_TENCENT', onDemand: true })
 export class SmsTencentConfig implements SmsTencentOptions {
   /** `SMS_TENCENT_SECRET_ID`: the SecretId of the API key. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() secretId!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  secretId!: string;
   /** `SMS_TENCENT_SECRET_KEY`: the SecretKey of the API key. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() secretKey!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  secretKey!: string;
   /** `SMS_TENCENT_REGION`: the region of the request. */
-  @Field('leyyo.core.PlainText') @Sealed() region!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  region!: string;
   /** `SMS_TENCENT_SMS_SDK_APP_ID`: the SMS application of the console. */
-  @Field('leyyo.core.PlainText') @Sealed() smsSdkAppId!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  smsSdkAppId!: string;
   /** `SMS_TENCENT_SIGN_NAME`: the approved signature; required to the Chinese mainland. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() signName: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  signName: string | undefined;
   /** `SMS_TENCENT_EXTEND_CODE`: the extension of the sender number. */
-  @Field('leyyo.core.PlainText | undefined') extendCode: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  extendCode: string | undefined;
   /** `SMS_TENCENT_ENDPOINT`: the address of the API; the nearest access point when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() endpoint: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  endpoint: string | undefined;
   /** `SMS_TENCENT_FROM`: the sender id (`SenderId`) of the messages to other countries that give none. */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_TENCENT_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_TENCENT_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_TENCENT_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

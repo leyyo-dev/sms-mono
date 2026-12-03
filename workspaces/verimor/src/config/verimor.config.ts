@@ -51,29 +51,44 @@ export interface SmsVerimorOptions extends SmsOptions {
 @Config(SMS_VERIMOR_CONFIG, { prefix: 'SMS_VERIMOR', onDemand: true })
 export class SmsVerimorConfig implements SmsVerimorOptions {
   /** `SMS_VERIMOR_USERNAME`: the user name, the account's number. */
-  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  username!: string;
   /** `SMS_VERIMOR_PASSWORD`: the API password. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  password!: string;
   /** `SMS_VERIMOR_DATACODING`: `0`, `1` or `2`; chosen from the text when missing. */
-  @Field("'0' | '1' | '2' | undefined") datacoding: SmsVerimorDatacoding | undefined;
+  @Field("'0' | '1' | '2' | undefined")
+  datacoding: SmsVerimorDatacoding | undefined;
   /** `SMS_VERIMOR_IS_COMMERCIAL`: whether the messages are commercial. */
-  @Field('boolean | undefined') isCommercial: boolean | undefined;
+  @Field('boolean | undefined')
+  isCommercial: boolean | undefined;
   /** `SMS_VERIMOR_IYS_RECIPIENT_TYPE`: `BIREYSEL` or `TACIR`, for commercial messages. */
-  @Field("'BIREYSEL' | 'TACIR' | undefined") iysRecipientType:
-    SmsVerimorIysRecipientType | undefined;
+  @Field("'BIREYSEL' | 'TACIR' | undefined")
+  iysRecipientType: SmsVerimorIysRecipientType | undefined;
   /** `SMS_VERIMOR_BASE_URL`: the address of the API; `https://sms.verimor.com.tr` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_VERIMOR_FROM`: the sender of the messages that give none (an approved header); the account's first header when missing. */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_VERIMOR_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_VERIMOR_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_VERIMOR_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_VERIMOR_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

@@ -61,28 +61,46 @@ export interface SmsAlibabaOptions extends SmsOptions {
 @Config(SMS_ALIBABA_CONFIG, { prefix: 'SMS_ALIBABA', onDemand: true })
 export class SmsAlibabaConfig implements SmsAlibabaOptions {
   /** `SMS_ALIBABA_ACCESS_KEY_ID`: the AccessKey id. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() accessKeyId!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  accessKeyId!: string;
   /** `SMS_ALIBABA_ACCESS_KEY_SECRET`: the AccessKey secret. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() accessKeySecret!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  accessKeySecret!: string;
   /** `SMS_ALIBABA_BASE_URL`: the address of the region's API; the Chinese mainland's when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_ALIBABA_SIGN_NAME`: the approved signature of the template messages. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() signName: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  signName: string | undefined;
   /** `SMS_ALIBABA_SMS_UP_EXTEND_CODE`: the extension code for replies of template messages. */
-  @Field('leyyo.core.PlainText | undefined') smsUpExtendCode: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  smsUpExtendCode: string | undefined;
   /** `SMS_ALIBABA_MESSAGE_TYPE`: `Type` of a text: `OTP`, `NOTIFY` or `MKT`. */
-  @Field("'OTP' | 'NOTIFY' | 'MKT' | undefined") messageType: SmsAlibabaMessageType | undefined;
+  @Field("'OTP' | 'NOTIFY' | 'MKT' | undefined")
+  messageType: SmsAlibabaMessageType | undefined;
   /** `SMS_ALIBABA_FROM`: the sender id of the texts that give none. */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_ALIBABA_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_ALIBABA_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_ALIBABA_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_ALIBABA_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

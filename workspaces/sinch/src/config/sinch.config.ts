@@ -76,38 +76,65 @@ export interface SmsSinchOptions extends SmsOptions {
 @Config(SMS_SINCH_CONFIG, { prefix: 'SMS_SINCH', onDemand: true })
 export class SmsSinchConfig implements SmsSinchOptions {
   /** `SMS_SINCH_SERVICE_PLAN_ID`: the service plan of the API token. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() servicePlanId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  servicePlanId: string | undefined;
   /** `SMS_SINCH_API_TOKEN`: the API token of the service plan. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() apiToken: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  apiToken: string | undefined;
   /** `SMS_SINCH_PROJECT_ID`: the project of the access key. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() projectId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  projectId: string | undefined;
   /** `SMS_SINCH_KEY_ID`: the key id of the access key. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() keyId: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  keyId: string | undefined;
   /** `SMS_SINCH_KEY_SECRET`: the key secret of the access key. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() @Sealed() keySecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  keySecret: string | undefined;
   /** `SMS_SINCH_REGION`: `us`, `eu`, `au`, `br` or `ca`; `us` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() region: SmsSinchRegion | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  region: SmsSinchRegion | undefined;
   /** `SMS_SINCH_DELIVERY_REPORT`: `none`, `summary`, `full`, `per_recipient`, `per_recipient_final`. */
-  @Field('leyyo.core.PlainText | undefined') deliveryReport: SmsSinchDeliveryReport | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  deliveryReport: SmsSinchDeliveryReport | undefined;
   /** `SMS_SINCH_CALLBACK_URL`: where Sinch posts the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') callbackUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  callbackUrl: string | undefined;
   /** `SMS_SINCH_MAX_PARTS`: the most parts a text may take. */
-  @Field('leyyo.core.Integer | undefined') maxParts: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  maxParts: number | undefined;
   /** `SMS_SINCH_BASE_URL`: the address of the API; the region's when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_SINCH_TOKEN_URL`: the token endpoint of OAuth 2.0; Sinch's when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() tokenUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  tokenUrl: string | undefined;
   /** `SMS_SINCH_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_SINCH_FROM`: the sender of the messages that give none (a number of the plan, a sender id). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_SINCH_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_SINCH_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_SINCH_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

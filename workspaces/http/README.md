@@ -45,7 +45,8 @@ import { SMS_REPORTS, SmsReports } from '@leyyo/sms-http';
 @HttpApi('/sms')
 class SmsReportApi {
   @Post('/twilio/status')
-  @SmsReports('twilio') // the connection by its name in smses; `main` without one
+  @SmsReports('twilio')
+  // the connection by its name in smses; `main` without one
   @Input('unknown')
   @Output('undefined')
   @Status(204)

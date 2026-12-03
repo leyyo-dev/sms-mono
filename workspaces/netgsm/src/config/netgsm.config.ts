@@ -50,29 +50,43 @@ export interface SmsNetgsmOptions extends SmsOptions {
 @Config(SMS_NETGSM_CONFIG, { prefix: 'SMS_NETGSM', onDemand: true })
 export class SmsNetgsmConfig implements SmsNetgsmOptions {
   /** `SMS_NETGSM_USERNAME`: the subscriber number or an API sub-user. */
-  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  username!: string;
   /** `SMS_NETGSM_PASSWORD`: the password of the user. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  password!: string;
   /** `SMS_NETGSM_IYS_FILTER`: the İYS filter of commercial messages; `NONE` when missing. */
   @Field("'NONE' | 'BRAND' | 'RETAILER' | 'BRAND_AND_RETAILER' | undefined")
   iysFilter: SmsNetgsmIysFilter | undefined;
   /** `SMS_NETGSM_ENCODING`: the character set of every text; chosen from the text when missing. */
-  @Field("'DEFAULT' | 'TURKISH' | 'UNICODE' | undefined") encoding: SmsNetgsmEncoding | undefined;
+  @Field("'DEFAULT' | 'TURKISH' | 'UNICODE' | undefined")
+  encoding: SmsNetgsmEncoding | undefined;
   /** `SMS_NETGSM_PARTNER_CODE`: the partner code Netgsm records. */
-  @Field('leyyo.core.PlainText | undefined') partnerCode: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  partnerCode: string | undefined;
   /** `SMS_NETGSM_APP_NAME`: the name of the sending application. */
-  @Field('leyyo.core.PlainText | undefined') appName: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  appName: string | undefined;
   /** `SMS_NETGSM_BASE_URL`: the address of the API; `https://ext-api.netgsm.com.tr` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_NETGSM_FROM`: the sender of the messages that give none (an approved header). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_NETGSM_CALL_TIMEOUT_MS`: how long one send may take, the login included; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_NETGSM_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_NETGSM_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

@@ -45,27 +45,41 @@ export interface SmsMutlucellOptions extends SmsOptions {
 @Config(SMS_MUTLUCELL_CONFIG, { prefix: 'SMS_MUTLUCELL', onDemand: true })
 export class SmsMutlucellConfig implements SmsMutlucellOptions {
   /** `SMS_MUTLUCELL_USERNAME`: the user name. */
-  @Field('leyyo.core.PlainText') @Sealed() username!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  username!: string;
   /** `SMS_MUTLUCELL_PASSWORD`: the password, or the API key. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() password!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  password!: string;
   /** `SMS_MUTLUCELL_CHARSET`: `default`, `turkish` or `unicode`; chosen from the text when missing. */
-  @Field("'default' | 'turkish' | 'unicode' | undefined") charset: SmsMutlucellCharset | undefined;
+  @Field("'default' | 'turkish' | 'unicode' | undefined")
+  charset: SmsMutlucellCharset | undefined;
   /** `SMS_MUTLUCELL_IYS_BRAND_CODE`: the İYS brand code, for commercial messages. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() iysBrandCode: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  iysBrandCode: string | undefined;
   /** `SMS_MUTLUCELL_IYS_RECIPIENT_TYPE`: `BIREYSEL` or `TACIR`; `BIREYSEL` when missing. */
-  @Field("'BIREYSEL' | 'TACIR' | undefined") iysRecipientType:
-    SmsMutlucellIysRecipientType | undefined;
+  @Field("'BIREYSEL' | 'TACIR' | undefined")
+  iysRecipientType: SmsMutlucellIysRecipientType | undefined;
   /** `SMS_MUTLUCELL_BASE_URL`: the address of the gateway; `https://smsgw.mutlucell.com` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_MUTLUCELL_FROM`: the sender (originator) of the messages that give none. */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_MUTLUCELL_CALL_TIMEOUT_MS`: how long one send or ping may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_MUTLUCELL_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_MUTLUCELL_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }

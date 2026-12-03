@@ -37,7 +37,8 @@ SmsTwilio.configure(SMS_TWILIO_CONFIG); // `main`, SMS_TWILIO_*, opens on its fi
 
 @Injectable()
 class RentalNotifier {
-  @InjectSms() accessor sms!: SmsBase;
+  @InjectSms()
+  accessor sms!: SmsBase;
 
   async ready(rental: { id: string; phone: string }): Promise<void> {
     await this.sms.send({

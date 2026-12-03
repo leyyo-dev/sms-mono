@@ -24,7 +24,8 @@ afterEach(async () => {
 
 @Config('sms.test.ScopedMemoryConfig', { prefix: 'SMS_SCOPED_MEMORY', onDemand: true })
 class ScopedMemoryConfig implements SmsOptions {
-  @Field('leyyo.core.Integer') callTimeoutMs!: number;
+  @Field('leyyo.core.Integer')
+  callTimeoutMs!: number;
 }
 
 /**

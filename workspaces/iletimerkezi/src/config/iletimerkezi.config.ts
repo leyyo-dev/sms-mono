@@ -42,26 +42,41 @@ export interface SmsIletimerkeziOptions extends SmsOptions {
 @Config(SMS_ILETIMERKEZI_CONFIG, { prefix: 'SMS_ILETIMERKEZI', onDemand: true })
 export class SmsIletimerkeziConfig implements SmsIletimerkeziOptions {
   /** `SMS_ILETIMERKEZI_API_KEY`: the API key. */
-  @Field('leyyo.core.PlainText') @Sealed() apiKey!: string;
+  @Field('leyyo.core.PlainText')
+  @Sealed()
+  apiKey!: string;
   /** `SMS_ILETIMERKEZI_API_HASH`: the API hash. */
-  @Field('leyyo.core.PlainText') @Secret() @Sealed() apiHash!: string;
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  apiHash!: string;
   /** `SMS_ILETIMERKEZI_IS_COMMERCIAL`: whether the messages are commercial (İYS checked). */
-  @Field('boolean | undefined') isCommercial: boolean | undefined;
+  @Field('boolean | undefined')
+  isCommercial: boolean | undefined;
   /** `SMS_ILETIMERKEZI_IYS_LIST`: `BIREYSEL` or `TACIR`, for commercial messages. */
-  @Field("'BIREYSEL' | 'TACIR' | undefined") iysList: SmsIletimerkeziIysList | undefined;
+  @Field("'BIREYSEL' | 'TACIR' | undefined")
+  iysList: SmsIletimerkeziIysList | undefined;
   /** `SMS_ILETIMERKEZI_BASE_URL`: the address of the API; `https://api.iletimerkezi.com` when missing. */
-  @Field('leyyo.core.PlainText | undefined') @Sealed() baseUrl: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
   /** `SMS_ILETIMERKEZI_FROM`: the sender of the messages that give none (an approved sender id). */
-  @Field('leyyo.core.PlainText | undefined') from: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
   /** `SMS_ILETIMERKEZI_CALL_TIMEOUT_MS`: how long one send or ping may take; 1 minute when missing, `0` for no limit. */
-  @Field('leyyo.core.Integer | undefined') callTimeoutMs: number | undefined;
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
   /**
    * `SMS_ILETIMERKEZI_EAGER`: the connection opens at start; off when missing (it opens on its first send).
    * `SMS_EAGER` wins over it.
    */
-  @Field('boolean | undefined') eager: boolean | undefined;
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
   /** `SMS_ILETIMERKEZI_REPORT_SECRET`: the secret of the address of the delivery reports. */
-  @Field('leyyo.core.PlainText | undefined') @Secret() reportSecret: string | undefined;
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_ILETIMERKEZI_INSECURE_REASON`: the exception from the transport policy, with its reason. */
-  @Field(TransportInsecureConfig) insecure!: TransportInsecureConfig;
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
 }
