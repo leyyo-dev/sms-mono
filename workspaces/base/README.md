@@ -352,7 +352,7 @@ marks it down the same way; the other classes fail that send only.
 ## Health and metrics
 
 `SmsHost` gives every connection a non-critical health check, `sms-<name>` (`ping()`), in
-`healthChecks` of `@leyyo/core`: `UP` with `{ connection: 'idle' }` until the connection opens, and `smsMetrics` measures every send through `metricFactory`:
+`healthChecks` of `@leyyo/core`: `UP` with `{ connection: 'idle' }` until an optional connection opens, while a required one (the default) is opened by its check, so a provider that is down reads `DOWN` before the first send; and `smsMetrics` measures every send through `metricFactory`:
 `sms_sent_total{connection, outcome}`, `sms_send_duration_seconds{connection, outcome}` and
 `sms_segments_total{connection}` (the parts of the accepted recipients). `outcome` is `ok`,
 `partial` (some recipients refused), `invalid`, `rejected`, `invalid-number`, `quota`, `timeout`,

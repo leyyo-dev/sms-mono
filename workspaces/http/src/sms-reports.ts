@@ -32,7 +32,8 @@ const def = defineInterceptor<ReportConnection>({
   contexts: ['http'],
   // The provider's signature (or the secret of the address) is the call's credential: the route
   // needs no other security, and no security layer either.
-  tags: ['security', 'secures-itself'],
+  // Only on a route: the whole application never takes one sender's signature (common-1752).
+  tags: ['security', 'secures-itself', 'route-only'],
   // Around the checks and the input pipeline: nothing reads a call before it is verified.
   wraps: 'call',
   callback: async (

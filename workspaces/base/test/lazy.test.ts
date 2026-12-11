@@ -17,10 +17,11 @@ afterEach(async () => {
 const MESSAGE = { to: '+12025550142', text: 'Hi' };
 
 describe('connections opened on their first send', () => {
-  test('[sms-t291] a connection stays closed at start, healthy, and opens on its first send, once for concurrent ones, as on its first ping; nothing inbound may use it', async () => {
+  test('[sms-t291] a connection stays closed at start, healthy while optional (a required one is opened by its check), and opens on its first send, once for concurrent ones, as on its first ping; nothing inbound may use it', async () => {
     config.load({ sources: [testTool.source()] });
     const infra = testTool.infra();
-    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
+    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).optional().attach();
+    const needed = SmsMemory.named('needed').configure({ eager: false }).attach();
     const other = SmsMemory.named('pinged').configure({ eager: false }).attach();
     assert.equal(sms.direction, 'outbound');
     const host = new SmsHost();
@@ -58,6 +59,14 @@ describe('connections opened on their first send', () => {
       assert.equal(sms.sent[0]?.from?.value, 'Velo');
       assert.equal(connection.isIdle, false);
       await check.check(new AbortController().signal);
+      // A required connection left idle is opened by its check, so a server that is down reads
+      // DOWN before the first call.
+      assert.equal(needed.isConnected, false);
+      const neededCheck = infra.checks.get('sms-needed');
+      assert.ok(neededCheck !== undefined);
+      // The check resolves (UP) with what the ping gives, nothing.
+      assert.equal(await neededCheck.check(new AbortController().signal), undefined);
+      assert.equal(needed.isConnected, true);
     } finally {
       await host.close();
     }

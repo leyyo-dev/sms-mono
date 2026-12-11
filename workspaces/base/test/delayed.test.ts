@@ -3,7 +3,6 @@ import { strict as assert } from 'node:assert';
 import type { DeveloperError } from '@leyyo/core';
 import { testTool } from '@leyyo/core/testing';
 import { delayedJobs } from '@leyyo/delayed';
-import { memoryDelayedStore } from '@leyyo/delayed/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_RESEND_DELAY_MS, smsSchedule } from '@leyyo/sms/delayed';
 import { SmsMemory } from '@leyyo/sms/testing';
@@ -14,7 +13,7 @@ const later = (ms: number): Date => new Date(Date.now() + ms);
 let sms: SmsMemory;
 
 beforeEach(async () => {
-  delayedJobs.use(memoryDelayedStore());
+  delayedJobs.attachMemory();
   sms = SmsMemory.create('main').configure({ from: 'Velo' }).attach();
   await sms.connect();
 });
