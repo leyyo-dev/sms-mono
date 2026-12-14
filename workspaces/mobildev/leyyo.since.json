@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.mobildev.SmsMobildevConfig": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.baseUrl": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.eager": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.encoding": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.from": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.insecure": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.isCommercial": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.iysRecipientType": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.password": "2.0.0",
+  "leyyo.sms.mobildev.SmsMobildevConfig.username": "2.0.0"
+}

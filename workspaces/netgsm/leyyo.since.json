@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.netgsm.SmsNetgsmConfig": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.appName": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.baseUrl": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.eager": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.encoding": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.from": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.insecure": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.iysFilter": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.partnerCode": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.password": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.username": "2.0.0"
+}

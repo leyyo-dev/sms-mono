@@ -1,0 +1,16 @@
+{
+  "leyyo.sms.telnyx.SmsTelnyxConfig": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.apiKey": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.autoDetect": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.baseUrl": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.eager": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.from": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.insecure": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.messagingProfileId": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.profileSecret": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.publicKey": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.useProfileWebhooks": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.webhookFailoverUrl": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.webhookUrl": "2.0.0"
+}

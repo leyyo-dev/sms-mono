@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.apiHash": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.apiKey": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.baseUrl": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.eager": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.from": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.insecure": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.isCommercial": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.iysList": "2.0.0",
+  "leyyo.sms.iletimerkezi.SmsIletimerkeziConfig.reportSecret": "2.0.0"
+}

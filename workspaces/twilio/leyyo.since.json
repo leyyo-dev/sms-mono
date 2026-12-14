@@ -1,0 +1,15 @@
+{
+  "leyyo.sms.twilio.SmsTwilioConfig": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.accountSid": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.apiKeySecret": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.apiKeySid": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.authToken": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.baseUrl": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.eager": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.from": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.insecure": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.messagingServiceSid": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.smartEncoded": "2.0.0",
+  "leyyo.sms.twilio.SmsTwilioConfig.statusCallback": "2.0.0"
+}

@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.tencent.SmsTencentConfig": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.eager": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.endpoint": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.extendCode": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.from": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.insecure": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.region": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.secretId": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.secretKey": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.signName": "2.0.0",
+  "leyyo.sms.tencent.SmsTencentConfig.smsSdkAppId": "2.0.0"
+}

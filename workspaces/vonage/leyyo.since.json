@@ -1,0 +1,17 @@
+{
+  "leyyo.sms.vonage.SmsVonageConfig": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.accountRef": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.apiKey": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.apiSecret": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.baseUrl": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.callback": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.contentId": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.eager": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.entityId": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.from": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.insecure": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.messageClass": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.reportSecret": "2.0.0",
+  "leyyo.sms.vonage.SmsVonageConfig.statusReportReq": "2.0.0"
+}

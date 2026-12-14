@@ -1,0 +1,15 @@
+{
+  "leyyo.sms.plivo.SmsPlivoConfig": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.authId": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.authToken": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.baseUrl": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.eager": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.from": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.insecure": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.log": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.powerpackUuid": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.statusMethod": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.statusUrl": "2.0.0",
+  "leyyo.sms.plivo.SmsPlivoConfig.trackable": "2.0.0"
+}

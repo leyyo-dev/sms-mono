@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.huawei.SmsHuaweiConfig": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.appKey": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.appSecret": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.baseUrl": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.channel": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.eager": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.insecure": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.reportSecret": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.signature": "2.0.0",
+  "leyyo.sms.huawei.SmsHuaweiConfig.statusCallback": "2.0.0"
+}

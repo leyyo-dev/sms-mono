@@ -1,0 +1,16 @@
+{
+  "leyyo.sms.aws.SmsAwsConfig": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.configurationSetName": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.connectTimeoutMs": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.eager": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.endpoint": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.from": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.insecure": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.isDryRun": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.keyword": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.maxPrice": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.messageType": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.originationIdentity": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.protectConfigurationId": "2.0.0"
+}

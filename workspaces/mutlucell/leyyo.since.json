@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.mutlucell.SmsMutlucellConfig": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.baseUrl": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.charset": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.eager": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.from": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.insecure": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.iysBrandCode": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.iysRecipientType": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.password": "2.0.0",
+  "leyyo.sms.mutlucell.SmsMutlucellConfig.username": "2.0.0"
+}

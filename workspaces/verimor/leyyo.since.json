@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.verimor.SmsVerimorConfig": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.baseUrl": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.datacoding": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.eager": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.from": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.insecure": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.isCommercial": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.iysRecipientType": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.password": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.reportSecret": "2.0.0",
+  "leyyo.sms.verimor.SmsVerimorConfig.username": "2.0.0"
+}

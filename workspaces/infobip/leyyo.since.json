@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.infobip.SmsInfobipConfig": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.applicationId": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.baseUrl": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.eager": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.entityId": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.from": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.insecure": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.notifyUrl": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.password": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.reportSecret": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.username": "2.0.0"
+}

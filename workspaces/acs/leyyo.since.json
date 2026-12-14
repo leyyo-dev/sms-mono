@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.acs.SmsAcsConfig": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.apiVersion": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.connectTimeoutMs": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.connectionString": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.deliveryReportTimeoutS": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.eager": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.endpoint": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.from": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.insecure": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.isDeliveryReportEnabled": "2.0.0"
+}

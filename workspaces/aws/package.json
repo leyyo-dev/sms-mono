@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-aws",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "The AWS End User Messaging SMS driver of the Leyyo SMS senders: SendTextMessage through the AWS SDK",
   "keywords": [
     "leyyo",
@@ -34,7 +34,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=24"
