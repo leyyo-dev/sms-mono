@@ -131,6 +131,14 @@ describe('the request', () => {
     assert.equal(bodyOf(send)['encoding'], 'UNICODE');
   });
 
+  test('[sms-t630] a Turkish text counts its parts with the Turkish shift table, as Netgsm bills it', async () => {
+    const sms = await connected();
+    assert.equal(sms.shiftTable, 'turkish');
+    // 155 septets: one part with the table, three as UCS-2.
+    const sent = await sms.send({ to: '+12025550142', text: `ş${'a'.repeat(153)}` });
+    testMatch.like(sent.results[0], { isAccepted: true, segments: 1 });
+  });
+
   test('[sms-t182] the refused records are refused results with their reason', async () => {
     const sms = await connected();
     await sms.send({ to: '+12025550142', text: 'Hi' });

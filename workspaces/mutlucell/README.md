@@ -105,9 +105,10 @@ opening makes no call.
   recipient, so every recipient is accepted: Mutlucell drops invalid and landline numbers itself
   and says nothing of them. The credits are not mapped to parts (they count every recipient, the
   dropped ones not).
-- **Parts**: `segments` is the base's count. The base counts a text with Turkish letters as UCS-2
-  (70 characters a part), while `turkish` uses the Turkish shift table of GSM-7 (150 characters a
-  part, `ŞşĞğçıİ` taking two); `default` takes 155 characters a part: the billed parts may differ.
+- **Parts**: `segments` is the base's count, with the Turkish shift table (`shiftTable`): a text
+  with Turkish letters is GSM-7 with `ŞşĞğçıİ` taking two septets, 155 in one part and 149 in each
+  of more, as `turkish` sends it. Mutlucell's guide says 150 a part, so the billed parts may still
+  differ by one on long texts.
 - **Sender ids**: letters, digits and spaces only (no `senderChars`): Mutlucell publishes no
   character list.
 - No retries (`docs/design.md`).

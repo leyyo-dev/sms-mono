@@ -101,9 +101,10 @@ in the account's SMS settings (else 401). The client sends no correlation id, no
 - **Answer**: the plain-text campaign id is the message's `messageId`; the answer has no result
   per recipient, so every recipient is accepted. An answer that is no number fails with
   `SmsProviderError`.
-- **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
-  with Turkish letters as UCS-2 (70 characters a part), while `datacoding` `1` uses the Turkish
-  shift table of GSM-7 (155 characters a part): Verimor may bill fewer parts than counted.
+- **Parts**: the answer has no count, so `segments` is the base's count, with the Turkish shift
+  table (`shiftTable`), as `datacoding` `1` sends it: Turkish letters take two septets, 155 in one
+  part and 149 in each of more. A number abroad is sent without the table, but still counted with
+  it.
 - No retries (`docs/design.md`).
 
 ## Delivery reports

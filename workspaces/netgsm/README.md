@@ -110,9 +110,9 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
 - **Answer**: the `jobId` is the message's `messageId`; the records of `rejectedItems` (by their
   `index`) are refused results with Netgsm's `reason` (`INVALID_RECIPIENT`, `MESSAGE_TOO_LONG`,
   `NO_INTERNATIONAL_PERMISSION`, ...), the others accepted.
-- **Parts**: the answer has no count, so `segments` is the base's count. The base counts a text
-  with Turkish letters as UCS-2 (70 characters a part), while `TURKISH` uses the Turkish shift
-  table of GSM-7, where `çğışĞİŞ` take two characters: Netgsm may bill fewer parts than counted.
+- **Parts**: the answer has no count, so `segments` is the base's count, with the Turkish shift
+  table (`shiftTable`), as `TURKISH` sends it: `çğışĞİŞ` take two septets, 155 in one part and 149
+  in each of more (sms-t630).
 - **Sender ids**: letters, digits and spaces only (no `senderChars`): Netgsm's API and its SDK
   check no characters and publish no list. The header must match the registered one exactly,
   case included (`GET /senders` lists them).

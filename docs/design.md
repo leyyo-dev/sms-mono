@@ -94,7 +94,9 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 7. **Segments in the base** (2026-11-21): `smsSegmentTool.of(text)` counts GSM-7 with the
    extension table (160 / 153) and UCS-2 (70 / 67, surrogate pairs whole). The provider's own count
    wins where it answers one (Twilio, Vonage, Telnyx, Tencent, ClickSend, Infobip, Alibaba's
-   texts). National language shift tables are not counted (todo).
+   texts). With `{ shift: 'turkish' }` it counts the Turkish single shift table (155 / 149), and a
+   driver whose provider sends that way sets `shiftTable` (Netgsm, Verimor, Mutlucell; sms-11,
+   2026-12-17); the locking shift table takes no other character, so it is not counted.
 8. **`reference` and tags are dropped, the rest refused** (2026-11-21): what only helps the
    caller's bookkeeping (a reference, tags) is dropped by a driver that cannot carry it, as
    email-mono drops tags; what changes what the recipient gets or when (`sendAt`, `validityMs`,

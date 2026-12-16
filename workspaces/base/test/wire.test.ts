@@ -1,7 +1,13 @@
 import { afterEach, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { testMatch, testTool } from '@leyyo/core/testing';
-import { SmsEncodingItems, SmsInvalidError, smses, smsSegmentTool } from '@leyyo/sms';
+import {
+  SmsEncodingItems,
+  SmsInvalidError,
+  smses,
+  smsSegmentTool,
+  SmsShiftTableItems,
+} from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
 import { wireBuilder } from '../src/wire-builder.ts';
 
@@ -117,6 +123,62 @@ describe('segments', () => {
       segments: 2,
     });
     testMatch.same([...SmsEncodingItems], ['gsm-7', 'ucs-2']);
+  });
+
+  test('[sms-t628] with the Turkish shift table, Turkish letters take two septets and parts are 155 / 149', () => {
+    // Without the table a Turkish letter makes the text UCS-2.
+    testMatch.like(smsSegmentTool.of('Şubede'), { encoding: 'ucs-2', units: 6 });
+    testMatch.same(smsSegmentTool.of('Şubede', { shift: 'turkish' }), {
+      encoding: 'gsm-7',
+      units: 7,
+      segments: 1,
+      shift: 'turkish',
+    });
+    // The header of the table: 155 septets in one part, 149 in each of more.
+    testMatch.like(smsSegmentTool.of(`ş${'a'.repeat(153)}`, { shift: 'turkish' }), {
+      units: 155,
+      segments: 1,
+    });
+    testMatch.like(smsSegmentTool.of(`ş${'a'.repeat(154)}`, { shift: 'turkish' }), { segments: 2 });
+    testMatch.like(smsSegmentTool.of(`ş${'a'.repeat(296)}`, { shift: 'turkish' }), {
+      units: 298,
+      segments: 2,
+    });
+    // 148 + the escape would split at 149: the letter goes whole into the second part.
+    testMatch.like(
+      smsSegmentTool.of(`${'a'.repeat(148)}ğ${'a'.repeat(10)}`, { shift: 'turkish' }),
+      {
+        segments: 2,
+      },
+    );
+    // ç and the extension table stay as they are; a text the default alphabet takes needs no table.
+    testMatch.same(smsSegmentTool.of('Çç{€}', { shift: 'turkish' }), {
+      encoding: 'gsm-7',
+      units: 9,
+      segments: 1,
+      shift: 'turkish',
+    });
+    testMatch.same(smsSegmentTool.of('Bisiklet', { shift: 'turkish' }), {
+      encoding: 'gsm-7',
+      units: 8,
+      segments: 1,
+    });
+    // A character in neither table is UCS-2 still.
+    testMatch.like(smsSegmentTool.of('şubede 🚲', { shift: 'turkish' }), { encoding: 'ucs-2' });
+    assert.deepEqual([...SmsShiftTableItems], ['turkish']);
+  });
+
+  test('[sms-t629] the wire counts the parts with the shift table of the driver', () => {
+    const connection = { name: 'tr', driver: 'memory', from: undefined, senderChars: [] };
+    const message = { to: '+905321234567', text: 'Şubede' };
+    testMatch.like(wireBuilder.build(message, { ...connection, shiftTable: 'turkish' }).counted, {
+      encoding: 'gsm-7',
+      shift: 'turkish',
+    });
+    assert.equal(
+      wireBuilder.build(message, { ...connection, shiftTable: undefined }).counted?.encoding,
+      'ucs-2',
+    );
   });
 });
 

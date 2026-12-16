@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.31 (2026-12-17)
+
+Count SMS parts with the Turkish single shift table for Netgsm, Verimor and Mutlucell (sms-11)
+
 ## 0.1.30 (2026-12-16)
 
 Errors about a connection carry connection, driver and op (dsr.10.4)

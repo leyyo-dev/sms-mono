@@ -83,9 +83,6 @@ const MAX_REFERENCE = 50;
 /** A Turkish number in E.164, its national part captured. */
 const TURKISH = /^\+90(\d{10})$/;
 
-/** The Turkish letters of Netgsm's `TURKISH` character set that GSM-7 lacks. */
-const TURKISH_LETTERS = /[çğışĞİŞ]/gu;
-
 /** The reasons of a refused record that are about the number. */
 const NUMBER_REASONS = new Set(['INVALID_RECIPIENT', 'NO_INTERNATIONAL_PERMISSION']);
 
@@ -145,6 +142,8 @@ const ISTANBUL = new Intl.DateTimeFormat('en-US', {
  * Opening makes no call: the first send logs in.
  */
 export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
+  /** The provider sends Turkish letters with the Turkish single shift table (sms-11). */
+  override readonly shiftTable = 'turkish' as const;
   /** The setup of a Netgsm connection; `main` without a name. */
   static create(name?: string): SmsNetgsmSetup {
     return new SmsNetgsmSetup(
@@ -395,8 +394,9 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     if (smsSegmentTool.of(text).encoding === 'gsm-7') {
       return 'DEFAULT';
     }
-    const rest = text.replace(TURKISH_LETTERS, 'a');
-    return smsSegmentTool.of(rest).encoding === 'gsm-7' ? 'TURKISH' : 'UNICODE';
+    return smsSegmentTool.of(text, { shift: 'turkish' }).encoding === 'gsm-7'
+      ? 'TURKISH'
+      : 'UNICODE';
   }
 
   /** A time as Netgsm takes it: the wall clock of Istanbul with its offset (`+03:00`). */

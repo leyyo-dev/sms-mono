@@ -37,6 +37,7 @@ import type {
   WireSender,
   WireSms,
 } from './message.ts';
+import type { SmsShiftTable } from './sms-shift-table.ts';
 import { smsMetrics, type SmsOutcome } from './metrics.ts';
 import { wireBuilder } from './wire-builder.ts';
 import type { SmsConnectionScope } from './sms-connection-scope.ts';
@@ -271,6 +272,13 @@ export abstract class SmsBase<
    * provider would refuse fails before the call (and at connect for the `from` of the options).
    */
   readonly senderChars: readonly string[] = [];
+  /**
+   * The national shift table this driver's provider sends texts with, so the parts of a text are
+   * counted as the provider bills them (`counted` of the wire, `sms_segments_total`): `turkish` for
+   * the Turkish providers, which send `ç ğ ı ş Ğ İ Ş` as GSM-7 with the Turkish single shift table.
+   * None by default.
+   */
+  readonly shiftTable: SmsShiftTable | undefined = undefined;
   private readonly _smsSettings: SmsSettings<O, C>;
   private readonly _smsLibrary: unknown;
   /** The connection's own hooks, from `.hook(...)` of its setup. */
@@ -413,6 +421,7 @@ export abstract class SmsBase<
         driver: this.tech,
         from: isOpening ? this._checkedFrom() : this._smsFrom,
         senderChars: this.senderChars,
+        shiftTable: this.shiftTable,
       });
       const progress: SendProgress = { isEach: false, states: new Map() };
       this._smsProgress.set(wire, progress);

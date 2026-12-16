@@ -70,9 +70,6 @@ const MAX_VALIDITY_MS = 48 * 60 * MINUTE_MS;
 /** A Turkish number in E.164. */
 const TURKISH = /^\+90\d{10}$/;
 
-/** The Turkish letters of `datacoding` `1` that GSM-7 lacks (Verimor's list). */
-const TURKISH_LETTERS = /[ŞşĞğçıİ]/gu;
-
 /** A campaign id: the plain-text answer of a send. */
 const CAMPAIGN_ID = /^\d+$/;
 
@@ -130,6 +127,8 @@ const DECODER = new TextDecoder();
  * `ping` (the read calls take the password in the query).
  */
 export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
+  /** The provider sends Turkish letters with the Turkish single shift table (sms-11). */
+  override readonly shiftTable = 'turkish' as const;
   /**
    * `*`, `-` and `.`: the characters Verimor takes in a header besides letters, digits and spaces.
    * @see https://docs.verimor.com.tr/sms/baslik
@@ -364,8 +363,7 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
     if (smsSegmentTool.of(text).encoding === 'gsm-7') {
       return '0';
     }
-    const rest = text.replace(TURKISH_LETTERS, 'a');
-    return smsSegmentTool.of(rest).encoding === 'gsm-7' ? '1' : '2';
+    return smsSegmentTool.of(text, { shift: 'turkish' }).encoding === 'gsm-7' ? '1' : '2';
   }
 
   /** A number as Verimor takes it: `90` and ten digits in Turkey, `00` and the number abroad. */

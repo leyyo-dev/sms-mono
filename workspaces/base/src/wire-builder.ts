@@ -1,6 +1,7 @@
 import { SmsInvalidError } from './sms-invalid.error.ts';
 import type { SmsMessage, SmsTemplate, WireSender, WireSms } from './message.ts';
 import { smsSegmentTool } from './sms-segment.tool.ts';
+import type { SmsShiftTable } from './sms-shift-table.ts';
 
 /**
  * A phone number in E.164: `+`, a country code that does not start with 0, at most 15 digits.
@@ -30,6 +31,8 @@ interface WireConnection {
   readonly from: WireSender | undefined;
   /** The driver's extra characters of a sender id. */
   readonly senderChars: readonly string[];
+  /** The national shift table the driver sends with, for the count of the parts. */
+  readonly shiftTable: SmsShiftTable | undefined;
 }
 
 /** The part of a message `SmsInvalidError` names. */
@@ -88,7 +91,7 @@ class WireBuilder {
    * @throws {SmsInvalidError} for the first part of the message that is wrong.
    */
   build(message: SmsMessage, connection: WireConnection, now = Date.now()): WireSms {
-    const { name, driver, from, senderChars } = connection;
+    const { name, driver, from, senderChars, shiftTable } = connection;
     const fail = (field: WireField): never => {
       throw new SmsInvalidError({ connection: name, driver, field });
     };
@@ -105,7 +108,9 @@ class WireBuilder {
     return {
       ...(sender === undefined ? {} : { from: sender }),
       to: [...new Set(to)],
-      ...(text === undefined ? {} : { text, counted: smsSegmentTool.of(text) }),
+      ...(text === undefined
+        ? {}
+        : { text, counted: smsSegmentTool.of(text, { shift: shiftTable }) }),
       ...(template === undefined ? {} : { template }),
       ...(reference === undefined ? {} : { reference }),
       ...(sendAt === undefined ? {} : { sendAt: new Date(sendAt.getTime()) }),

@@ -1,5 +1,6 @@
 import type { SmsEncoding } from './sms-encoding.ts';
 import type { SmsSenderKind } from './sms-sender-kind.ts';
+import type { SmsShiftTable } from './sms-shift-table.ts';
 
 /**
  * A message template the provider keeps (Alibaba Cloud's `TemplateCode`, Tencent Cloud's
@@ -125,6 +126,20 @@ export interface SmsSegments {
   readonly segments: number;
   /** The length in the units of the encoding: septets for GSM-7, UTF-16 code units for UCS-2. */
   readonly units: number;
+  /**
+   * The national single shift table the GSM-7 count used, when it was asked for and the default
+   * alphabet was not enough; its header makes a part shorter (155 septets, parts of 149).
+   */
+  readonly shift?: SmsShiftTable;
+}
+
+/** How `smsSegmentTool` counts. */
+export interface SmsSegmentOptions {
+  /**
+   * The national shift table the provider sends with: a text the default alphabet can't take is
+   * counted as GSM-7 with it before it falls back to UCS-2.
+   */
+  readonly shift?: SmsShiftTable | undefined;
 }
 
 /**

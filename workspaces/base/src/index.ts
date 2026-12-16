@@ -39,6 +39,8 @@ export type { SmsConnectionScope } from './sms-connection-scope.ts';
 export { SmsConnectionScopeItems } from './sms-connection-scope.ts';
 export type { SmsEncoding } from './sms-encoding.ts';
 export { SmsEncodingItems } from './sms-encoding.ts';
+export type { SmsShiftTable } from './sms-shift-table.ts';
+export { SmsShiftTableItems } from './sms-shift-table.ts';
 export type { SmsSenderKind } from './sms-sender-kind.ts';
 export { SmsSenderKindItems } from './sms-sender-kind.ts';
 export { smsSegmentTool, type SmsSegmentTool } from './sms-segment.tool.ts';

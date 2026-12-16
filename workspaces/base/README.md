@@ -58,7 +58,7 @@ class RentalNotifier {
 | `ping()`                                      | the health check, the driver's cheapest call                                                                |
 | `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes                                                    |
 | `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                                                                |
-| `smsSegmentTool.of(text)`                     | the encoding and the parts of a text (GSM-7 or UCS-2)                                                       |
+| `smsSegmentTool.of(text, { shift })`          | the encoding and the parts of a text (GSM-7 or UCS-2), with a national shift table                          |
 
 ## Messages
 
@@ -144,9 +144,13 @@ try {
 default alphabet or its extension table (`€`, `[`, `{`, ... take two septets), 160 septets in one
 part and 153 in each of more; else UCS-2, 70 UTF-16 code units in one part and 67 in each of
 more. A part never splits an extension character or a surrogate pair (3GPP TS 23.038, TS 23.040; sms-t115, sms-t116).
-National language shift tables (the Turkish one for `ş`, `ğ`, `ı`) are not used, so a Turkish
-text counts as UCS-2 here; a provider that uses them (Netgsm, Verimor) answers its own count, which
-wins in `results`.
+With `{ shift: 'turkish' }` a text the default alphabet can't take is counted with the Turkish
+single shift table first: `ç ğ ı ş Ğ İ Ş` take two septets, and its header leaves 155 septets in
+one part and 149 in each of more (`shift: 'turkish'` in the answer; sms-t628). A driver whose
+provider sends Turkish texts that way sets `shiftTable` (Netgsm, Verimor, Mutlucell), and the base
+counts its texts with it (sms-t629, sms-t630); without it a Turkish text counts as UCS-2. The
+Turkish locking shift table is not counted: it takes no character the single one doesn't. A
+provider's own count still wins in `results`.
 
 ## Sending at a time, whatever the driver
 

@@ -40,9 +40,6 @@ const MINUTE_MS = 60_000;
 /** A Turkish number in E.164. */
 const TURKISH = /^\+90\d{10}$/;
 
-/** The Turkish letters of `charset="turkish"` that GSM-7 lacks (Mutlucell's list). */
-const TURKISH_LETTERS = /[ŞşĞğçıİ]/gu;
-
 /**
  * A character XML 1.0 cannot hold, or should not: the control characters but tab, line feed and
  * carriage return, and the non-characters U+FFFE and U+FFFF.
@@ -107,6 +104,8 @@ const DECODER = new TextDecoder();
  * (`POST /smsgw-ws/gtcrdtex`).
  */
 export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
+  /** The provider sends Turkish letters with the Turkish single shift table (sms-11). */
+  override readonly shiftTable = 'turkish' as const;
   /** The setup of a Mutlucell connection; `main` without a name. */
   static create(name?: string): SmsMutlucellSetup {
     return new SmsMutlucellSetup(
@@ -341,8 +340,9 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
     if (smsSegmentTool.of(text).encoding === 'gsm-7') {
       return undefined;
     }
-    const rest = text.replace(TURKISH_LETTERS, 'a');
-    return smsSegmentTool.of(rest).encoding === 'gsm-7' ? 'turkish' : 'unicode';
+    return smsSegmentTool.of(text, { shift: 'turkish' }).encoding === 'gsm-7'
+      ? 'turkish'
+      : 'unicode';
   }
 
   /**
