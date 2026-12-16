@@ -209,7 +209,7 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
     if (typeof code === 'string' && code !== OK && !Array.isArray(answer.result)) {
       // 200 with the code of the whole call and no statuses.
       const cls = this._classOfCode(code) ?? SmsProviderError;
-      throw new cls({ connection: this.name, op: 'send', reason: code });
+      throw new cls({ connection: this.name, driver: this.tech, op: 'send', reason: code });
     }
     return { results: this._resultsOf(wire, answer) };
   }
@@ -244,7 +244,7 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
 
   /** @throws {SmsInvalidError} with the `field`. */
   private _refuse(field: string): never {
-    throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+    throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
   }
 
   /**
@@ -331,7 +331,7 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
     const results = wire.to.map((to): SmsRecipientResult => {
       const item = items.find((i) => i.originTo === to);
       if (item === undefined) {
-        throw new SmsProviderError({ connection: this.name, op: 'send' });
+        throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
       }
       const status = typeof item.status === 'string' ? item.status : 'unknown';
       if (status !== OK) {
@@ -346,7 +346,7 @@ export class SmsHuawei extends SmsBase<HttpClient, SmsHuaweiOptions> {
     if (first?.reason !== undefined && results.every((r) => !r.isAccepted)) {
       // Every number refused: the error of the first status.
       const cls = this._classOfCode(first.reason) ?? SmsRejectedError;
-      throw new cls({ connection: this.name, op: 'send', reason: first.reason });
+      throw new cls({ connection: this.name, driver: this.tech, op: 'send', reason: first.reason });
     }
     return results;
   }

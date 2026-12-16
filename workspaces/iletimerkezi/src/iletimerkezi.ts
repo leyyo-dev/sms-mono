@@ -178,6 +178,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
         'An iletiMerkezi connection needs the API key and the API hash',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'iletiMerkezi takes the API key and the API hash of its panel (Settings > Security > API Access) in the body of every call.',
           fix: 'Give SMS_ILETIMERKEZI_API_KEY and SMS_ILETIMERKEZI_API_HASH.',
         },
@@ -189,6 +190,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
         'Commercial messages of iletiMerkezi need the İYS list',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'A commercial message is checked against the İYS consents of one list: BIREYSEL (individuals) or TACIR (merchants).',
           fix: 'Give SMS_ILETIMERKEZI_IYS_LIST=BIREYSEL or TACIR, or leave SMS_ILETIMERKEZI_IS_COMMERCIAL off for informational messages.',
         },
@@ -239,7 +241,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
     const id = body?.response?.order?.id;
     const batchId = typeof id === 'number' ? String(id) : id;
     if (typeof batchId !== 'string' || batchId === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return { batchId, results: wire.to.map((to) => ({ to, isAccepted: true })) };
   }
@@ -286,7 +288,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
       return;
     }
     const cls = (code === undefined ? undefined : CODES[code]) ?? SmsProviderError;
-    throw new cls({ connection: this.name, op, reason: String(code) });
+    throw new cls({ connection: this.name, driver: this.tech, op, reason: String(code) });
   }
 
   /**
@@ -295,7 +297,7 @@ export class SmsIletimerkezi extends SmsBase<HttpClient, SmsIletimerkeziOptions>
    */
   private _check(wire: WireSms): string {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       refuse('template');

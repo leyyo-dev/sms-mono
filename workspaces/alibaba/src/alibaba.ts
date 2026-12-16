@@ -300,7 +300,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
    */
   private _errorOf(code: string): BaseError {
     const cls = this._classOfCode(code) ?? SmsProviderError;
-    return new cls({ connection: this.name, op: 'send', reason: code });
+    return new cls({ connection: this.name, driver: this.tech, op: 'send', reason: code });
   }
 
   /**
@@ -339,7 +339,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
 
   /** @throws {SmsInvalidError} with the `field`. */
   private _refuse(field: string): never {
-    throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+    throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
   }
 
   /**
@@ -366,7 +366,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
     const body = await this._call(native, params, signal);
     const id = body?.BizId;
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return { batchId: id, results: wire.to.map((to) => ({ to, isAccepted: true })) };
   }
@@ -422,7 +422,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
   private _resultOf(to: string, body: AlibabaAnswer | undefined): SmsRecipientResult {
     const id = body?.MessageId;
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const segments = Number(body?.Segments);
     return {

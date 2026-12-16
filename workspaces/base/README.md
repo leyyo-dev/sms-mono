@@ -251,7 +251,8 @@ get an SMS: it does not exist, is a landline or is not served), `SmsAuthenticati
 refused credentials or sender, a setup problem), `SmsQuotaError` (429: a rate, a quota or the
 balance of the account), `SmsTimeoutError` (504), `SmsUnavailableError` (503: the provider cannot
 be reached) and `SmsProviderError` (502: anything else); the library's error is the cause, written
-to the log with it. A mapped error carries `connection`, `op` and the provider's code as `reason`
+to the log with it. A mapped error carries `connection` (`main` by default),
+`driver` (the driver's technology), `op` and the provider's code as `reason`
 where the driver gives one (`errorReasonOf(e)`); nothing else of the provider's answer or of the
 HTTP call (its URL, its status) reaches a caller.
 

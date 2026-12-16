@@ -177,6 +177,7 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
         'A Vonage connection needs the API key and the API secret',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The SMS API takes Basic authentication of the API key and secret of the account.',
           fix: 'Give SMS_VONAGE_API_KEY and SMS_VONAGE_API_SECRET of the Vonage dashboard.',
         },
@@ -188,6 +189,7 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
         'The message class of a Vonage connection is 0 to 3',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'message-class is the data coding scheme of the message: 0 (flash), 1, 2 or 3.',
           fix: 'Give SMS_VONAGE_MESSAGE_CLASS from 0 to 3, or leave it out.',
         },
@@ -251,7 +253,7 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // The SMS API has no templates.
@@ -321,6 +323,7 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
       const cls = STATUSES[status] ?? SmsProviderError;
       throw new cls({
         connection: this.name,
+        driver: this.tech,
         op: 'send',
         reason: `vonage-status-${status}`,
         $sensitive: { body },
@@ -328,7 +331,12 @@ export class SmsVonage extends SmsBase<HttpClient, SmsVonageOptions> {
     }
     const id = parts[0]?.['message-id'];
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send', $sensitive: { body } });
+      throw new SmsProviderError({
+        connection: this.name,
+        driver: this.tech,
+        op: 'send',
+        $sensitive: { body },
+      });
     }
     const segments = Number(body?.['message-count'] ?? parts.length);
     return {

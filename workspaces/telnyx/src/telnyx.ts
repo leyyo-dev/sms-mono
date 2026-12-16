@@ -249,6 +249,7 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
       'Telnyx webhooks need the public key of the account',
       {
         connection: this.name,
+        driver: this.tech,
         hint: 'Telnyx signs its webhooks with ed25519; the public key of the account checks them.',
         fix: 'Set SMS_TELNYX_PUBLIC_KEY to the public key of Mission Control (Keys & Credentials), base64.',
       },
@@ -275,6 +276,7 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
         'A Telnyx connection needs an API key',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Telnyx takes the API key of the account as a Bearer token.',
           fix: 'Give SMS_TELNYX_API_KEY of the Telnyx portal.',
         },
@@ -360,7 +362,7 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
   private _check(wire: WireSms): void {
     const { messagingProfileId } = this.resolved();
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // Telnyx's templates are not SMS ones.
@@ -411,7 +413,12 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
   private _resultOf(to: string, body: TelnyxAnswer | undefined): SmsRecipientResult {
     const id = body?.data?.id;
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send', $sensitive: { body } });
+      throw new SmsProviderError({
+        connection: this.name,
+        driver: this.tech,
+        op: 'send',
+        $sensitive: { body },
+      });
     }
     const recipients = body?.data?.to;
     const [recipient] = Array.isArray(recipients) ? (recipients as TelnyxRecipient[]) : [];

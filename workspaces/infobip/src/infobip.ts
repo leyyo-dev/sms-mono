@@ -186,6 +186,7 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         'An Infobip connection needs the base URL of the account',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Every Infobip account has its own base URL (https://xxxxx.api.infobip.com), shown on the home page of the web interface and in the API docs when signed in.',
           fix: 'Give SMS_INFOBIP_BASE_URL=https://xxxxx.api.infobip.com.',
         },
@@ -197,6 +198,7 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         'An Infobip connection needs the username and the password of an Infobip user',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The driver authenticates with Basic of an Infobip user; an API key needs the App scheme, which the HTTP client does not write.',
           fix: 'Give SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD (a user that may send SMS).',
         },
@@ -236,14 +238,14 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
     );
     const answered = body?.messages;
     if (!(answered instanceof Array)) {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const results = wire.to.map((to, i) => this._resultOf(to, this._messageFor(answered, to, i)));
     if (results.every((r) => !r.isAccepted)) {
       // Every recipient rejected: the class of the first one's status.
       const reason = results[0]?.reason;
       const cls = (reason === undefined ? undefined : CODES[reason]) ?? SmsRejectedError;
-      throw new cls({ connection: this.name, op: 'send', reason });
+      throw new cls({ connection: this.name, driver: this.tech, op: 'send', reason });
     }
     const bulkId = body?.bulkId;
     return { ...(typeof bulkId === 'string' && bulkId !== '' ? { batchId: bulkId } : {}), results };
@@ -275,7 +277,7 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // The SMS API sends a text; Infobip's templates belong to other channels.

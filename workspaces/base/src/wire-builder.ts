@@ -24,6 +24,8 @@ const CONTROL = /\p{Cc}/u;
 interface WireConnection {
   /** The connection's name, for the error. */
   readonly name: string;
+  /** The driver's technology (`tech` of the base), for the error. */
+  readonly driver: string;
   /** The connection's own sender, checked when it opened. */
   readonly from: WireSender | undefined;
   /** The driver's extra characters of a sender id. */
@@ -86,9 +88,9 @@ class WireBuilder {
    * @throws {SmsInvalidError} for the first part of the message that is wrong.
    */
   build(message: SmsMessage, connection: WireConnection, now = Date.now()): WireSms {
-    const { name, from, senderChars } = connection;
+    const { name, driver, from, senderChars } = connection;
     const fail = (field: WireField): never => {
-      throw new SmsInvalidError({ connection: name, field });
+      throw new SmsInvalidError({ connection: name, driver, field });
     };
     const sender =
       message.from === undefined ? from : (this.sender(message.from, senderChars) ?? fail('from'));

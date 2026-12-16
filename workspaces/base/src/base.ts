@@ -354,6 +354,7 @@ export abstract class SmsBase<
         'The native client exists once the connection is open',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The client of the library is made when the connection opens: on its first send, at bootstrap for an eager one, or by connect().',
           fix: 'Await connection.connect() before reading native, read it after a send, or open the connection at start with .configure({ eager: true }) (SMS_EAGER=true).',
         },
@@ -409,6 +410,7 @@ export abstract class SmsBase<
       const isOpening = connection !== undefined && !this.isConnected;
       const wire = wireBuilder.build(message, {
         name: this.name,
+        driver: this.tech,
         from: isOpening ? this._checkedFrom() : this._smsFrom,
         senderChars: this.senderChars,
       });
@@ -603,11 +605,14 @@ export abstract class SmsBase<
       const reason = this.errorReasonOf(e);
       return cls.from(e, {
         connection: this.name,
+        driver: this.tech,
         op,
         ...(reason === undefined ? {} : { reason }),
       });
     }
-    return e instanceof BaseError ? e : SmsProviderError.from(e, { connection: this.name, op });
+    return e instanceof BaseError
+      ? e
+      : SmsProviderError.from(e, { connection: this.name, driver: this.tech, op });
   }
 
   /**
@@ -732,7 +737,7 @@ export abstract class SmsBase<
    */
   protected getOpenNative(op: string): N {
     if (this._native === undefined) {
-      throw new SmsUnavailableError({ connection: this.name, op });
+      throw new SmsUnavailableError({ connection: this.name, driver: this.tech, op });
     }
     return this._native;
   }
@@ -785,6 +790,7 @@ export abstract class SmsBase<
         `The ${this.tech} driver reads no delivery reports`,
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Delivery reports are read by the drivers whose README has a "Delivery reports" section.',
           fix: 'Point the delivery reports of this provider elsewhere, or read them by hand.',
         },
@@ -812,7 +818,7 @@ export abstract class SmsBase<
 
   /** The error of a delivery report that cannot be verified, for `reportsOf`. */
   protected refuseReport(reason: string): SmsReportSignatureError {
-    return new SmsReportSignatureError({ connection: this.name, reason });
+    return new SmsReportSignatureError({ connection: this.name, driver: this.tech, reason });
   }
 
   /**
@@ -855,6 +861,7 @@ export abstract class SmsBase<
         `Delivery reports of ${this.tech} need a secret in their address`,
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The provider signs no delivery report; a secret in the callback address keeps forged reports out.',
           fix: 'Set reportSecret of the connection and give the provider the callback address with ?secret=<the same value>.',
         },
@@ -969,7 +976,7 @@ export abstract class SmsBase<
       `${driver} (${this.name}) does not run with the connection scope ${scope}`,
       {
         connection: this.name,
-        driver,
+        driver: this.tech,
         scope,
         scopes: [...this.connectionScopes],
         hint: 'A client per request is for runtimes that forbid reusing a socket across requests (Cloudflare Workers); the drivers of Node.js open one client for the process.',
@@ -1009,7 +1016,7 @@ export abstract class SmsBase<
       `${driver} (${this.name}) opens a client per request and cannot open at start (${given})`,
       {
         connection: this.name,
-        driver,
+        driver: this.tech,
         given,
         hint: 'With connectionScope request the client opens for each request and closes after it; at start there is no request, so the connection cannot be eager.',
         fix: `Leave eager out of the options of the "${this.name}" connection (or set it false) and unset SMS_EAGER and SMS_<DRIVER>_EAGER, or use connectionScope process.`,
@@ -1056,6 +1063,7 @@ export abstract class SmsBase<
         'The from of an SMS connection is no sender id, phone number or short code',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The from of the options is the sender of every message that gives none: an alphanumeric sender id (at most 11 letters, digits, spaces and the extra characters of the driver, its senderChars), a phone number in E.164 or a short code.',
           senderChars: this.senderChars.join(''),
           fix: "Give a sender: from: 'Velo', '+15550100' or '12345'.",
@@ -1082,13 +1090,14 @@ export abstract class SmsBase<
     if (accepted.length === 0) {
       throw new SmsRejectedError({
         connection: this.name,
+        driver: this.tech,
         op: 'send',
         reason: results.find((r) => r.reason !== undefined)?.reason,
       });
     }
     const messageId = delivery.batchId ?? results.find((r) => r.isAccepted)?.messageId;
     if (messageId === undefined || messageId === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const segments = results.reduce((sum, r) => sum + (r.isAccepted ? (r.segments ?? 0) : 0), 0);
     smsMetrics.counted(this.name, segments);
@@ -1158,7 +1167,7 @@ export abstract class SmsBase<
     const expired = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
         controller.abort();
-        reject(new SmsTimeoutError({ connection: this.name, op }));
+        reject(new SmsTimeoutError({ connection: this.name, driver: this.tech, op }));
       }, limitMs);
     });
     try {

@@ -205,7 +205,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
     });
     const id = body?.id;
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     // Sinch answers the batch only: it took every recipient.
     return { batchId: id, results: wire.to.map((to) => ({ to, isAccepted: true })) };
@@ -246,7 +246,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // A text batch has no templates of the provider; its `parameters` fill the text itself.
@@ -321,6 +321,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
       'A Sinch connection needs a service plan and its API token, or a project and an access key',
       {
         connection: this.name,
+        driver: this.tech,
         hint: 'Sinch takes the API token of a service plan (Bearer), or the OAuth 2.0 token of an access key of a project (US and Europe only).',
         fix: 'Give SMS_SINCH_SERVICE_PLAN_ID with SMS_SINCH_API_TOKEN, or SMS_SINCH_PROJECT_ID with SMS_SINCH_KEY_ID and SMS_SINCH_KEY_SECRET.',
       },
@@ -339,6 +340,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
       'The region of a Sinch connection is us, eu, au, br or ca; OAuth 2.0 takes us and eu only',
       {
         connection: this.name,
+        driver: this.tech,
         region,
         hint: 'The region picks the address of the API: https://{region}.sms.api.sinch.com, or https://zt.{region}.sms.api.sinch.com for the token of an access key.',
         fix: 'Give SMS_SINCH_REGION=us, eu, au, br or ca; in au, br and ca use the API token of the service plan.',

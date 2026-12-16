@@ -197,7 +197,7 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
    */
   private _loaded(): typeof Pinpoint {
     if (this._sdk === undefined) {
-      throw new SmsUnavailableError({ connection: this.name, op: 'send' });
+      throw new SmsUnavailableError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return this._sdk;
   }
@@ -288,7 +288,7 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // The API sends a text only; its templates are not those of the SMS API.
@@ -376,7 +376,7 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
    */
   private _resultOf(to: string, messageId: string | undefined): SmsRecipientResult {
     if (messageId === undefined || messageId === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return { to, isAccepted: true, messageId };
   }

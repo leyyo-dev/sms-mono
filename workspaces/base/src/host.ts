@@ -66,7 +66,12 @@ export class SmsHost {
       name: connection.name,
       open: () => connection.connect(),
       probe: () => connections.probe(connection),
-      unavailable: () => new SmsUnavailableError({ connection: connection.name, op: 'down' }),
+      unavailable: () =>
+        new SmsUnavailableError({
+          connection: connection.name,
+          driver: connection.tech,
+          op: 'down',
+        }),
       direction: connection.direction,
       isEager: connection.$leyyo.isEager(),
     };

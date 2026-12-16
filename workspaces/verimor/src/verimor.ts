@@ -219,6 +219,7 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
         'A Verimor connection needs the user name and the API password',
         {
           connection: this.name,
+          driver: this.tech,
           hint: "Verimor takes the account's user name (its 12-digit number) and the API password of its online management in the body of every send.",
           fix: 'Give SMS_VERIMOR_USERNAME and SMS_VERIMOR_PASSWORD.',
         },
@@ -230,6 +231,7 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
         'Commercial messages of Verimor need the İYS recipient type',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'A commercial message is checked against the İYS consents of one recipient type: BIREYSEL (individuals) or TACIR (merchants).',
           fix: 'Give SMS_VERIMOR_IYS_RECIPIENT_TYPE=BIREYSEL or TACIR, or leave SMS_VERIMOR_IS_COMMERCIAL off.',
         },
@@ -268,7 +270,7 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
     });
     const batchId = this._textOf(body);
     if (batchId === undefined || !CAMPAIGN_ID.test(batchId)) {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return { batchId, results: wire.to.map((to) => ({ to, isAccepted: true })) };
   }
@@ -310,7 +312,7 @@ export class SmsVerimor extends SmsBase<HttpClient, SmsVerimorOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       refuse('template');

@@ -51,7 +51,7 @@ describe('errors of the library', () => {
       sms.native.next = cause;
       const e = await testTool.rejectionOf(sms.send(MESSAGE));
       assert.ok(e instanceof cls, JSON.stringify(given));
-      testMatch.like(e.params, { connection: 'main', op: 'send' });
+      testMatch.like(e.params, { connection: 'main', driver: 'fake', op: 'send' });
       assert.equal(e.$causes[0], cause);
     }
   });
@@ -89,7 +89,7 @@ describe('the call limit', () => {
     await vi.advanceTimersByTimeAsync(500);
     const e = await sending;
     assert.ok(e instanceof SmsTimeoutError);
-    testMatch.like(e.params, { connection: 'main', op: 'send', $status: 504 });
+    testMatch.like(e.params, { connection: 'main', driver: 'fake', op: 'send', $status: 504 });
     assert.equal(sms.native.signals[0]?.aborted, true);
   });
 

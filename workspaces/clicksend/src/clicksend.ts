@@ -126,6 +126,7 @@ export class SmsClicksend extends SmsBase<HttpClient, SmsClicksendOptions> {
         'A ClickSend connection needs the API username and the API key',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'ClickSend takes Basic authentication of the API username and the API key (API Credentials of the dashboard).',
           fix: 'Give SMS_CLICKSEND_USERNAME and SMS_CLICKSEND_API_KEY.',
         },
@@ -207,7 +208,7 @@ export class SmsClicksend extends SmsBase<HttpClient, SmsClicksendOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // The send takes a body only; ClickSend's own templates are not mapped.
@@ -258,6 +259,6 @@ export class SmsClicksend extends SmsBase<HttpClient, SmsClicksendOptions> {
   /** The error of a send ClickSend refused, by its code; `fallback` for another one. */
   private _failureOf(code: unknown, fallback: SmsErrorClass): BaseError {
     const cls = (typeof code === 'string' ? CODES[code] : undefined) ?? fallback;
-    return new cls({ connection: this.name, op: 'send', reason: code });
+    return new cls({ connection: this.name, driver: this.tech, op: 'send', reason: code });
   }
 }

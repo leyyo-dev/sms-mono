@@ -147,6 +147,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
         'An ACS SMS connection takes its connection string or Entra ID options, not both',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The client authenticates one way; with both it would be unclear which one the requests use.',
           fix: 'Keep SMS_ACS_CONNECTION_STRING (the access key), or SMS_ACS_ENDPOINT with the Entra ID options (SMS_ACS_CLIENT_SECRET, _CLIENT_CERTIFICATE_PATH, _FEDERATED_TOKEN_FILE, _MANAGED_IDENTITY_CLIENT_ID).',
         },
@@ -238,7 +239,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       refuse('template');
@@ -296,7 +297,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
   private _resultsOf(wire: WireSms, status: number, body: unknown): SmsRecipientResult[] {
     const byNumber = this._itemsOf(body);
     const fail = (): never => {
-      throw new SmsProviderError({ connection: this.name, op: 'send', status });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send', status });
     };
     const results = wire.to.map((to): SmsRecipientResult => {
       const item = byNumber.get(to.replace(/^\+/, '')) ?? fail();
@@ -317,6 +318,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
       const cls = firstStatus === 400 ? SmsInvalidNumberError : this.classOfStatus(firstStatus);
       throw new cls({
         connection: this.name,
+        driver: this.tech,
         op: 'send',
         status: firstStatus,
         reason: results[0]?.reason,
@@ -357,6 +359,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
         'An ACS SMS connection needs a connection string, or an endpoint with Entra ID',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'ACS takes the access key of the resource (its connection string) or an Entra ID token of an identity with a role on the resource.',
           fix: 'Give SMS_ACS_CONNECTION_STRING, or SMS_ACS_ENDPOINT (with the Entra ID options of @leyyo/cloud-azure, or DefaultAzureCredential without them).',
         },
@@ -384,7 +387,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const expired = new Promise<never>((_resolve, reject) => {
       timer = setTimeout(() => {
-        reject(new SmsTimeoutError({ connection: this.name, op: 'connect' }));
+        reject(new SmsTimeoutError({ connection: this.name, driver: this.tech, op: 'connect' }));
       }, limitMs);
     });
     try {

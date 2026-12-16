@@ -198,7 +198,7 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
     if (typeof code === 'string' && code !== '') {
       // Tencent answers 200 with the error of the whole call.
       const cls = this._classOfCode(code);
-      throw new cls({ connection: this.name, op: 'send', reason: code });
+      throw new cls({ connection: this.name, driver: this.tech, op: 'send', reason: code });
     }
     return { results: this._resultsOf(wire, answer) };
   }
@@ -243,7 +243,7 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
 
   /** @throws {SmsInvalidError} with the `field`. */
   private _refuse(field: string): never {
-    throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+    throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
   }
 
   /**
@@ -331,7 +331,7 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
         statuses.find((s) => s.PhoneNumber === to) ??
         (statuses.length === wire.to.length ? statuses[index] : undefined);
       if (status === undefined) {
-        throw new SmsProviderError({ connection: this.name, op: 'send' });
+        throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
       }
       return this._resultOf(to, status);
     });
@@ -339,7 +339,7 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
     if (first?.reason !== undefined && results.every((r) => !r.isAccepted)) {
       // Every number refused for the same setup or limit: the error of its code.
       const cls = this._classOfCode(first.reason);
-      throw new cls({ connection: this.name, op: 'send', reason: first.reason });
+      throw new cls({ connection: this.name, driver: this.tech, op: 'send', reason: first.reason });
     }
     return results;
   }

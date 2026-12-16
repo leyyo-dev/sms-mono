@@ -187,6 +187,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
         'A Netgsm connection needs a user name and its password',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Netgsm gives a token for the user name (the subscriber number or an API sub-user) and its password.',
           fix: 'Give SMS_NETGSM_USERNAME and SMS_NETGSM_PASSWORD.',
         },
@@ -311,7 +312,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     );
     const value = body?.access_token;
     if (typeof value !== 'string' || value === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const seconds = Number(body?.expires_in);
     const lifeMs = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
@@ -325,7 +326,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
    */
   private _check(wire: WireSms): string {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // Netgsm's templates (POST /sms/v3/send/template) are not mapped.
@@ -419,7 +420,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
   private _deliveryOf(wire: WireSms, body: NetgsmAnswer | undefined): SmsDelivery {
     const jobId = body?.jobId;
     if (typeof jobId !== 'string' || jobId === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const reasons = new Map<number, string>();
     const rejected: unknown = body?.rejectedItems;

@@ -110,6 +110,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
         'Plivo status callbacks need the callback address',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Plivo signs a callback over the address it called; it is needed to check it.',
           fix: 'Set SMS_PLIVO_STATUS_URL, or give the address of the notification.',
         },
@@ -168,6 +169,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
         'The account of a Plivo connection is an Auth ID',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The Auth ID (letters and digits) is a part of the address of every call.',
           fix: 'Give the Auth ID of the Plivo console: SMS_PLIVO_AUTH_ID=MA...',
         },
@@ -179,6 +181,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
         'A Plivo connection needs the Auth Token',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Plivo takes Basic authentication of the Auth ID and the Auth Token.',
           fix: 'Give SMS_PLIVO_AUTH_TOKEN of the Plivo console.',
         },
@@ -273,6 +276,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
       'An option of a Plivo connection has a value Plivo does not take',
       {
         connection: this.name,
+        driver: this.tech,
         option,
         values: values.join(', '),
         hint: 'Plivo takes only the listed values of this option.',
@@ -287,7 +291,7 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // Plivo's templates are WhatsApp's only.
@@ -350,10 +354,20 @@ export class SmsPlivo extends SmsBase<HttpClient, SmsPlivoOptions> {
     const ids = Array.isArray(body?.message_uuid) ? (body.message_uuid as unknown[]) : [];
     const [id] = ids;
     if (invalid.length > 0 && ids.length === 0) {
-      throw new SmsInvalidNumberError({ connection: this.name, op: 'send', $sensitive: { body } });
+      throw new SmsInvalidNumberError({
+        connection: this.name,
+        driver: this.tech,
+        op: 'send',
+        $sensitive: { body },
+      });
     }
     if (typeof id !== 'string' || id === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send', $sensitive: { body } });
+      throw new SmsProviderError({
+        connection: this.name,
+        driver: this.tech,
+        op: 'send',
+        $sensitive: { body },
+      });
     }
     return { to, isAccepted: true, messageId: id };
   }

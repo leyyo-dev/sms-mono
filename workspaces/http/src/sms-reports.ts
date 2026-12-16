@@ -44,7 +44,11 @@ const def = defineInterceptor<ReportConnection>({
     const request = ctx.find(HTTP_REQUEST);
     const sms = smses.get(connection);
     if (request === undefined) {
-      throw new SmsReportSignatureError({ connection: sms.name, reason: 'not over HTTP' });
+      throw new SmsReportSignatureError({
+        connection: sms.name,
+        driver: sms.tech,
+        reason: 'not over HTTP',
+      });
     }
     const reports = await sms.report({
       url: urlOf(request),

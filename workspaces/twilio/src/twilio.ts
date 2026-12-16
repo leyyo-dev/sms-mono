@@ -143,6 +143,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
         'The account of a Twilio connection is an Account SID',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The Account SID (AC and 32 hex digits) is a part of the address of every call.',
           fix: 'Give the Account SID of the Twilio console: SMS_TWILIO_ACCOUNT_SID=AC...',
         },
@@ -155,6 +156,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
         'A Twilio connection needs the Auth Token, or an API key with its secret',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Twilio takes Basic authentication of the account (its Auth Token) or of an API key (its SID and secret).',
           fix: 'Give SMS_TWILIO_AUTH_TOKEN, or SMS_TWILIO_API_KEY_SID with SMS_TWILIO_API_KEY_SECRET.',
         },
@@ -210,6 +212,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
         'Twilio status callbacks need the Auth Token and the callback address',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Twilio signs a callback with the Auth Token over the address it called; both are needed to check it.',
           fix: 'Set SMS_TWILIO_AUTH_TOKEN and SMS_TWILIO_STATUS_CALLBACK (or give the address of the notification).',
         },
@@ -280,7 +283,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
   private _check(wire: WireSms): void {
     const { messagingServiceSid } = this.resolved();
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       // Twilio's Content templates are not mapped; the text is sent as it is.
@@ -332,7 +335,7 @@ export class SmsTwilio extends SmsBase<HttpClient, SmsTwilioOptions> {
   private _resultOf(to: string, body: TwilioAnswer | undefined): SmsRecipientResult {
     const sid = body?.sid;
     if (typeof sid !== 'string' || sid === '') {
-      throw new SmsProviderError({ connection: this.name, op: 'send' });
+      throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     const segments = Number(body?.num_segments);
     return {

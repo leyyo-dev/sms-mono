@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-http",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "@SmsReports: a route of @leyyo/server that takes the verified delivery reports of an SMS connection",
   "keywords": [
     "leyyo",

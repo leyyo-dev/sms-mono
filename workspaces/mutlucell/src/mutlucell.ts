@@ -145,6 +145,7 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
         'A Mutlucell connection needs the user name and the password',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Mutlucell takes the user name and the password (or the API key) of the account in every request.',
           fix: 'Give SMS_MUTLUCELL_USERNAME and SMS_MUTLUCELL_PASSWORD.',
         },
@@ -156,6 +157,7 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
         'An option of a Mutlucell connection holds a character XML cannot carry',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The user name, the password and the İYS brand code are attributes of the XML request; XML 1.0 carries no control characters.',
           fix: 'Remove the control characters from SMS_MUTLUCELL_USERNAME, SMS_MUTLUCELL_PASSWORD and SMS_MUTLUCELL_IYS_BRAND_CODE.',
         },
@@ -252,7 +254,7 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
   /** The error of an answer that is no success: the class of its code, else `SmsProviderError`. */
   private _failureOf(answer: string, op: string): BaseError {
     const cls = (CODE.test(answer) ? CODES[answer] : undefined) ?? SmsProviderError;
-    return new cls({ connection: this.name, op, reason: answer.slice(0, 64) });
+    return new cls({ connection: this.name, driver: this.tech, op, reason: answer.slice(0, 64) });
   }
 
   /**
@@ -261,7 +263,7 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       refuse('template');

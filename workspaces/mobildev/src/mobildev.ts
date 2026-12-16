@@ -148,6 +148,7 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
         'A Mobildev connection needs the user name and the password',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'Mobildev takes the user name and the password of the account (its API key and secret) in every XML request.',
           fix: 'Give SMS_MOBILDEV_USERNAME and SMS_MOBILDEV_PASSWORD.',
         },
@@ -159,6 +160,7 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
         'An option of a Mobildev connection holds a character XML cannot carry',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'The user name and the password are elements of the XML request; XML 1.0 carries no control characters.',
           fix: 'Remove the control characters from SMS_MOBILDEV_USERNAME and SMS_MOBILDEV_PASSWORD.',
         },
@@ -170,6 +172,7 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
         'Commercial messages of Mobildev need the İYS recipient type',
         {
           connection: this.name,
+          driver: this.tech,
           hint: 'A commercial message is checked against the İYS consents of one recipient type: BIREYSEL (individuals) or TACIR (merchants).',
           fix: 'Give SMS_MOBILDEV_IYS_RECIPIENT_TYPE=BIREYSEL or TACIR, or leave SMS_MOBILDEV_IS_COMMERCIAL off.',
         },
@@ -280,7 +283,7 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
   /** The error of an answer that is no success: the class of its code, else `SmsProviderError`. */
   private _failureOf(answer: string, op: string): BaseError {
     const cls = CODES[answer] ?? SmsProviderError;
-    return new cls({ connection: this.name, op, reason: answer.slice(0, 64) });
+    return new cls({ connection: this.name, driver: this.tech, op, reason: answer.slice(0, 64) });
   }
 
   /**
@@ -289,7 +292,7 @@ export class SmsMobildev extends SmsBase<HttpClient, SmsMobildevOptions> {
    */
   private _check(wire: WireSms): void {
     const refuse = (field: string): never => {
-      throw new SmsInvalidError({ connection: this.name, op: 'send', field });
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
     if (wire.template !== undefined) {
       refuse('template');

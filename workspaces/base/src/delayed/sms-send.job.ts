@@ -51,8 +51,9 @@ export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
    */
   override async run(ctx: DelayedJobContext<SmsSendData>): Promise<void> {
     const { connection, message } = ctx.data;
+    const sms = smses.get(connection);
     try {
-      await smses.get(connection).send(message);
+      await sms.send(message);
     } catch (e) {
       const outcomes =
         e instanceof BaseError
@@ -72,7 +73,9 @@ export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
       }
       if (outcomes.unknown.length > 0) {
         throw SmsUncertainSendError.from(e, {
-          connection,
+          connection: sms.name,
+          driver: sms.tech,
+          op: 'send',
           recipients: { unknown: outcomes.unknown.length, unsent: outcomes.unsent.length },
           $sensitive: { recipients: outcomes },
         });
