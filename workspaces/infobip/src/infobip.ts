@@ -98,10 +98,11 @@ const CODES: Readonly<Record<string, SmsErrorClass>> = {
 
 /**
  * Infobip over its SMS API (`POST /sms/3/messages`), through `HttpClient` of `@leyyo/http`,
- * without the SDK: one message with every recipient as a destination, and Basic authentication of
- * an Infobip user (Infobip's `App` API keys need an `Authorization` scheme `HttpClient` does not
- * write). `SmsInfobip.configure(SMS_INFOBIP_CONFIG)` reads `SMS_INFOBIP_*`,
- * `.configure({ baseUrl, username, password })` takes the options. The application attaches an
+ * without the SDK: one message with every recipient as a destination, authenticated with an API
+ * key (`Authorization: App <key>`, the client's `signer`) or Basic of an Infobip user.
+ * `SmsInfobip.configure(SMS_INFOBIP_CONFIG)` reads `SMS_INFOBIP_*`,
+ * `.configure({ baseUrl, apiKey })` or `.configure({ baseUrl, username, password })` takes the
+ * options. The application attaches an
  * http-client provider (`@leyyo/http-fetch`).
  *
  * Infobip answers a status per recipient and the bulk id; a recipient it rejects is a refused
@@ -176,10 +177,10 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
   /**
    * Creates the client; makes no call.
    * @throws {DeveloperError} `leyyo.sms.infobip.missing-base-url`,
-   * `leyyo.sms.infobip.missing-credentials`.
+   * `leyyo.sms.infobip.missing-credentials`, `leyyo.sms.infobip.two-credentials`.
    */
   protected open(): Promise<HttpClient> {
-    const { baseUrl, username, password, callTimeoutMs } = this.resolved();
+    const { baseUrl, apiKey, username, password, callTimeoutMs } = this.resolved();
     if (!baseUrl) {
       throw new DeveloperError(
         'leyyo.sms.infobip.missing-base-url',
@@ -192,15 +193,28 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         },
       );
     }
-    if (!username || !password) {
+    const hasBasic = Boolean(username) || Boolean(password);
+    if (apiKey && hasBasic) {
       throw new DeveloperError(
-        'leyyo.sms.infobip.missing-credentials',
-        'An Infobip connection needs the username and the password of an Infobip user',
+        'leyyo.sms.infobip.two-credentials',
+        'An Infobip connection takes an API key or a username and password, not both',
         {
           connection: this.name,
           driver: this.tech,
-          hint: 'The driver authenticates with Basic of an Infobip user; an API key needs the App scheme, which the HTTP client does not write.',
-          fix: 'Give SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD (a user that may send SMS).',
+          hint: 'The API key goes as Authorization: App <key>, the user as Basic; one request carries one Authorization header, so the driver would have to guess which one is meant.',
+          fix: 'Keep SMS_INFOBIP_API_KEY and unset SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD, or the other way round.',
+        },
+      );
+    }
+    if (!apiKey && (!username || !password)) {
+      throw new DeveloperError(
+        'leyyo.sms.infobip.missing-credentials',
+        'An Infobip connection needs an API key, or the username and the password of an Infobip user',
+        {
+          connection: this.name,
+          driver: this.tech,
+          hint: 'The driver authenticates with an API key of the account (App scheme) or with Basic of an Infobip user.',
+          fix: 'Give SMS_INFOBIP_API_KEY (an API key with the SMS scope), or SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD (a user that may send SMS).',
         },
       );
     }
@@ -213,7 +227,9 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         // A third party: no correlation id, no baggage; only its own credentials.
         shouldSendCorrelationId: false,
         shouldPropagate: false,
-        basicAuth: { user: username, password },
+        ...(apiKey
+          ? { signer: () => ({ authorization: `App ${apiKey}` }) }
+          : { basicAuth: { user: username ?? '', password: password ?? '' } }),
         // 0 leaves the time to the client's provider.
         ...(timeoutMs === 0 ? {} : { timeoutMs }),
       }),

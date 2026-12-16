@@ -220,6 +220,27 @@ describe('errors', () => {
   });
 });
 
+describe('the API key', () => {
+  test('[sms-t327] an API key goes as App; with a user and password too it is refused', async () => {
+    const before = api.requests().length;
+    const sms = await connected({
+      apiKey: 'velo-api-key',
+      username: undefined,
+      password: undefined,
+    });
+    await sms.send({ to: ['+12025550142'], text: 'Your bike waits at the branch.' });
+    const [request] = api.requests().slice(before);
+    assert.equal(request?.headers.authorization, 'App velo-api-key');
+    const both = SmsInfobip.named('both')
+      .configure({ ...KEYS, baseUrl: api.url(), apiKey: 'velo-api-key' })
+      .attach();
+    assert.equal(
+      await testTool.rejectionCodeOf(both.connect()),
+      'leyyo.sms.infobip.two-credentials',
+    );
+  });
+});
+
 describe('package', () => {
   test('[sms-t156] the config', () => {
     assert.equal(SMS_INFOBIP_CONFIG, 'leyyo.sms.infobip.SmsInfobipConfig');

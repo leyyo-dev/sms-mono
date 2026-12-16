@@ -8,6 +8,12 @@ export const SMS_TELNYX_CONFIG = 'leyyo.sms.telnyx.SmsTelnyxConfig';
 export const SMS_TELNYX_BASE_URL = 'https://api.telnyx.com';
 
 /**
+ * `encoding` of a message: `auto` lets Telnyx pick the smallest (smart encoding), `gsm7` refuses a
+ * text GSM-7 cannot hold (400) instead of dropping characters, `ucs2` always sends UTF-16.
+ */
+export type SmsTelnyxEncoding = 'auto' | 'gsm7' | 'ucs2';
+
+/**
  * The options of a Telnyx connection: the API key (a Bearer token), the messaging profile and
  * the optional fields of the Messaging API.
  */
@@ -29,6 +35,11 @@ export interface SmsTelnyxOptions extends SmsOptions {
   readonly useProfileWebhooks?: boolean | undefined;
   /** `auto_detect`: Telnyx refuses a text over 765 GSM-7 (670 other) characters; default `false`. */
   readonly autoDetect?: boolean | undefined;
+  /**
+   * `encoding`: how Telnyx encodes every text; it wins over the profile's smart encoding. Telnyx's
+   * own choice (the profile's) when missing.
+   */
+  readonly encoding?: SmsTelnyxEncoding | undefined;
   /** The address of the API; `https://api.telnyx.com` when missing (a proxy, a test server). */
   readonly baseUrl?: string | undefined;
   /**
@@ -70,6 +81,9 @@ export class SmsTelnyxConfig implements SmsTelnyxOptions {
   /** `SMS_TELNYX_AUTO_DETECT`: whether Telnyx refuses a text over its recommended size. */
   @Field('boolean | undefined')
   autoDetect: boolean | undefined;
+  /** `SMS_TELNYX_ENCODING`: `auto`, `gsm7` or `ucs2`; the profile's choice when missing. */
+  @Field("'auto' | 'gsm7' | 'ucs2' | undefined")
+  encoding: SmsTelnyxEncoding | undefined;
   /** `SMS_TELNYX_BASE_URL`: the address of the API; `https://api.telnyx.com` when missing. */
   @Field('leyyo.core.PlainText | undefined')
   @Sealed()

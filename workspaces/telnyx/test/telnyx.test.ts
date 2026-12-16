@@ -54,6 +54,7 @@ describe('the request', () => {
       webhookFailoverUrl: 'https://velo.example/sms-2',
       useProfileWebhooks: false,
       autoDetect: true,
+      encoding: 'gsm7',
     });
     // No call at connect.
     assert.equal(api.requests().length, before);
@@ -87,6 +88,7 @@ describe('the request', () => {
       webhook_failover_url: 'https://velo.example/sms-2',
       use_profile_webhooks: false,
       auto_detect: true,
+      encoding: 'gsm7',
     });
     testMatch.same([...sent.accepted].sort(), ['+12025550142', '+15145550142']);
     assert.ok(sent.results.every((r) => r.segments === 2 && r.messageId?.startsWith('40385f64')));

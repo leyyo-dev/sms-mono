@@ -53,8 +53,9 @@ SmsInfobip.configure(SMS_INFOBIP_CONFIG); // `main`, SMS_INFOBIP_*
 | --------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
 | `baseUrl`       | `BASE_URL`        | required           | the base URL of the account (`https://xxxxx.api.infobip.com`)                                                |
 | `insecure`      | `INSECURE_REASON` | none               | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
-| `username`      | `USERNAME`        | required           | the username of an Infobip user, the user of Basic                                                           |
-| `password`      | `PASSWORD`        | required           | the password of the user                                                                                     |
+| `apiKey`        | `API_KEY`         | this or `username` | an API key of the account, sent as `Authorization: App <key>`                                                |
+| `username`      | `USERNAME`        | this or `apiKey`   | the username of an Infobip user, the user of Basic                                                           |
+| `password`      | `PASSWORD`        | with `username`    | the password of the user                                                                                     |
 | `notifyUrl`     | `NOTIFY_URL`      | the subscription's | `webhooks.delivery.url`: where Infobip posts delivery reports                                                |
 | `entityId`      | `ENTITY_ID`       | none               | `options.platform.entityId` (CPaaS X)                                                                        |
 | `applicationId` | `APPLICATION_ID`  | none               | `options.platform.applicationId` (CPaaS X)                                                                   |
@@ -64,17 +65,18 @@ SmsInfobip.configure(SMS_INFOBIP_CONFIG); // `main`, SMS_INFOBIP_*
 
 Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_INFOBIP_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
-`baseUrl`, `username` and `password` are sealed. Every account has its own base URL, so there is
-no default: without it the connect stops (`leyyo.sms.infobip.missing-base-url`), as it does
-without a username or a password (`leyyo.sms.infobip.missing-credentials`). The client sends no
+`baseUrl`, `apiKey`, `username` and `password` are sealed. Every account has its own base URL, so
+there is no default: without it the connect stops (`leyyo.sms.infobip.missing-base-url`), as it
+does without an API key or a username and password (`leyyo.sms.infobip.missing-credentials`) and
+with both (`leyyo.sms.infobip.two-credentials`). The client sends no
 correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no call.
 
 ## Authentication
 
 Infobip takes four schemes: an API key (`Authorization: App <key>`), Basic, an IBSSO session token
-(`Authorization: IBSSO <token>`) and an OAuth 2.0 token (`Bearer`). `HttpClient` writes only
-`Bearer` and `Basic` and refuses a hand-written `Authorization` header (`docs/design.md`), so the
-driver uses **Basic** of an Infobip user: give it a user that may only send SMS. The OAuth 2.0
+(`Authorization: IBSSO <token>`) and an OAuth 2.0 token (`Bearer`). The driver sends an **API
+key** through the client's `signer` (`apiKey`; give it a key with the SMS scope only) or **Basic**
+of an Infobip user (`username`, `password`; a user that may only send SMS). The OAuth 2.0
 token (`POST /auth/1/oauth2/token`) is not used: it is made from the same username and password,
 sent in the form body (`oidcClientCredentials` sends them as Basic only).
 
@@ -150,10 +152,10 @@ value:
 
 ```sh
 SMS_INFOBIP_BASE_URL=<https://xxxxx.api.infobip.com> \
-SMS_INFOBIP_USERNAME=<username> \
-SMS_INFOBIP_PASSWORD=<password> \
+SMS_INFOBIP_API_KEY=<an API key> \
 SMS_INFOBIP_TEST_TO=<the recipient, E.164> \
 npx vitest run test/live.test.ts
 ```
 
+`SMS_INFOBIP_USERNAME` and `SMS_INFOBIP_PASSWORD` stand in for the API key with Basic.
 `SMS_INFOBIP_FROM` gives a sender; without it Infobip uses the account's default.

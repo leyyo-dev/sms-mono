@@ -121,7 +121,8 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
     or AK/SK signatures in `Authorization` and its Node SDK has no send operation; Alibaba's
     HMAC-SHA1 RPC signature (V2) is marked discontinued and its successor (V3) signs in
     `Authorization`. The request signer of `HttpClient` (decision 10) now serves Huawei, Alibaba V3,
-    Tencent and ACS; Infobip's API key and Bird's legacy API are not moved yet.
+    Tencent and ACS, and since 2026-12-16 Infobip's API key (`apiKey`, beside Basic); Bird's legacy
+    API is not moved yet.
 12. **No call at connect without a free one** (2026-11-21, decision 11 of email-mono): only
     İletimerkezi (`get-balance`), Mutlucell and Mobildev (their credit queries) have a free call
     every sending account may make, so only they ping the provider; ACS with Entra ID takes its

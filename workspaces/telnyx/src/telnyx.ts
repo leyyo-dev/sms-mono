@@ -389,8 +389,14 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
 
   /** The body of one recipient: `to`, the sender, `text`, `type` and the optional fields. */
   private _bodyOf(wire: WireSms, to: string): Record<string, unknown> {
-    const { messagingProfileId, webhookUrl, webhookFailoverUrl, useProfileWebhooks, autoDetect } =
-      this.resolved();
+    const {
+      messagingProfileId,
+      webhookUrl,
+      webhookFailoverUrl,
+      useProfileWebhooks,
+      autoDetect,
+      encoding,
+    } = this.resolved();
     const fields: Record<string, unknown> = {
       from: wire.from?.value,
       messaging_profile_id: messagingProfileId,
@@ -402,6 +408,7 @@ export class SmsTelnyx extends SmsBase<HttpClient, SmsTelnyxOptions> {
       webhook_failover_url: webhookFailoverUrl,
       use_profile_webhooks: useProfileWebhooks,
       auto_detect: autoDetect,
+      encoding,
     };
     return Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined));
   }

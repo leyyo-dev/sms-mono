@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19 (2026-12-16)
+
+Telnyx takes an encoding option (sms-17); Infobip takes an API key as App beside Basic (sms-21)
+
 ## 0.1.18 (2026-12-16)
 
 Errors about a connection carry connection, driver and op (dsr.10.4)

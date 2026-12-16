@@ -5,6 +5,7 @@
   "leyyo.sms.telnyx.SmsTelnyxConfig.baseUrl": "2.0.0",
   "leyyo.sms.telnyx.SmsTelnyxConfig.callTimeoutMs": "2.0.0",
   "leyyo.sms.telnyx.SmsTelnyxConfig.eager": "2.0.0",
+  "leyyo.sms.telnyx.SmsTelnyxConfig.encoding": "2.0.0",
   "leyyo.sms.telnyx.SmsTelnyxConfig.from": "2.0.0",
   "leyyo.sms.telnyx.SmsTelnyxConfig.insecure": "2.0.0",
   "leyyo.sms.telnyx.SmsTelnyxConfig.messagingProfileId": "2.0.0",

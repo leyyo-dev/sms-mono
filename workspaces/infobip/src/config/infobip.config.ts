@@ -5,16 +5,21 @@ import type { SmsOptions } from '@leyyo/sms';
 export const SMS_INFOBIP_CONFIG = 'leyyo.sms.infobip.SmsInfobipConfig';
 
 /**
- * The options of an Infobip connection: the account's own base URL and the username and password
- * of a user for Basic authentication.
+ * The options of an Infobip connection: the account's own base URL, and an API key (`App <key>`)
+ * or the username and password of a user (Basic).
  */
 export interface SmsInfobipOptions extends SmsOptions {
   /** The base URL of the account (`https://xxxxx.api.infobip.com`), shown in the web interface. */
   readonly baseUrl: string;
-  /** The username of an Infobip user, the user of Basic authentication. */
-  readonly username: string;
+  /**
+   * An API key of the account, sent as `Authorization: App <key>`; instead of `username` and
+   * `password`.
+   */
+  readonly apiKey?: string | undefined;
+  /** The username of an Infobip user, the user of Basic authentication; instead of `apiKey`. */
+  readonly username?: string | undefined;
   /** The password of the user. */
-  readonly password: string;
+  readonly password?: string | undefined;
   /** `webhooks.delivery.url`: where Infobip posts the delivery reports; the subscription's when missing. */
   readonly notifyUrl?: string | undefined;
   /** `options.platform.entityId`: the entity of the messages (CPaaS X). */
@@ -38,15 +43,20 @@ export class SmsInfobipConfig implements SmsInfobipOptions {
   @Field('leyyo.core.PlainText')
   @Sealed()
   baseUrl!: string;
-  /** `SMS_INFOBIP_USERNAME`: the username of the Infobip user. */
-  @Field('leyyo.core.PlainText')
-  @Sealed()
-  username!: string;
-  /** `SMS_INFOBIP_PASSWORD`: the password of the user. */
-  @Field('leyyo.core.PlainText')
+  /** `SMS_INFOBIP_API_KEY`: an API key of the account; instead of the username and password. */
+  @Field('leyyo.core.PlainText | undefined')
   @Secret()
   @Sealed()
-  password!: string;
+  apiKey: string | undefined;
+  /** `SMS_INFOBIP_USERNAME`: the username of the Infobip user; instead of the API key. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  username: string | undefined;
+  /** `SMS_INFOBIP_PASSWORD`: the password of the user. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  password: string | undefined;
   /** `SMS_INFOBIP_NOTIFY_URL`: where Infobip posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
   notifyUrl: string | undefined;

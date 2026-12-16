@@ -1,5 +1,6 @@
 {
   "leyyo.sms.infobip.SmsInfobipConfig": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.apiKey": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.applicationId": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.baseUrl": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.callTimeoutMs": "2.0.0",

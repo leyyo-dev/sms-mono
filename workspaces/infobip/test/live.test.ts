@@ -7,13 +7,14 @@ import { SMS_INFOBIP_CONFIG, SmsInfobip } from '@leyyo/sms-infobip';
 import { attachFetch } from './fake-api.ts';
 
 // Sends one real SMS through Infobip when the account and the recipient are set:
-// SMS_INFOBIP_BASE_URL, SMS_INFOBIP_USERNAME, SMS_INFOBIP_PASSWORD and SMS_INFOBIP_TEST_TO
-// (SMS_INFOBIP_FROM is optional). Skipped otherwise. It prints nothing: no secret, no number.
+// SMS_INFOBIP_BASE_URL, SMS_INFOBIP_API_KEY (or SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD)
+// and SMS_INFOBIP_TEST_TO (SMS_INFOBIP_FROM is optional). Skipped otherwise. It prints nothing:
+// no secret, no number.
 const env = testTool.envOf('SMS_INFOBIP');
 const isSet =
   env['baseUrl'] !== undefined &&
-  env['username'] !== undefined &&
-  env['password'] !== undefined &&
+  (env['apiKey'] !== undefined ||
+    (env['username'] !== undefined && env['password'] !== undefined)) &&
   env['testTo'] !== undefined;
 
 afterAll(() => {
