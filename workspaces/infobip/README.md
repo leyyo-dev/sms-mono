@@ -49,23 +49,24 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsInfobip.configure(SMS_INFOBIP_CONFIG); // `main`, SMS_INFOBIP_*
 ```
 
-| Option          | `SMS_INFOBIP_*`   | Default            | What it is                                                                                                   |
-| --------------- | ----------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `baseUrl`       | `BASE_URL`        | required           | the base URL of the account (`https://xxxxx.api.infobip.com`)                                                |
-| `insecure`      | `INSECURE_REASON` | none               | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
-| `apiKey`        | `API_KEY`         | this or `username` | an API key of the account, sent as `Authorization: App <key>`                                                |
-| `username`      | `USERNAME`        | this or `apiKey`   | the username of an Infobip user, the user of Basic                                                           |
-| `password`      | `PASSWORD`        | with `username`    | the password of the user                                                                                     |
-| `notifyUrl`     | `NOTIFY_URL`      | the subscription's | `webhooks.delivery.url`: where Infobip posts delivery reports                                                |
-| `entityId`      | `ENTITY_ID`       | none               | `options.platform.entityId` (CPaaS X)                                                                        |
-| `applicationId` | `APPLICATION_ID`  | none               | `options.platform.applicationId` (CPaaS X)                                                                   |
-| `from`          | `FROM`            | none               | the sender of the messages that give none                                                                    |
-| `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute           | one send; also the client's limit; `0` for none                                                              |
-| `eager`         | `EAGER`           | off                | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+| Option           | `SMS_INFOBIP_*`    | Default            | What it is                                                                                                   |
+| ---------------- | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `baseUrl`        | `BASE_URL`         | required           | the base URL of the account (`https://xxxxx.api.infobip.com`)                                                |
+| `insecure`       | `INSECURE_REASON`  | none               | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `apiKey`         | `API_KEY`          | this or `username` | an API key of the account, sent as `Authorization: App <key>`                                                |
+| `username`       | `USERNAME`         | this or `apiKey`   | the username of an Infobip user, the user of Basic                                                           |
+| `password`       | `PASSWORD`         | with `username`    | the password of the user                                                                                     |
+| `shouldUseToken` | `SHOULD_USE_TOKEN` | no                 | trade the user for an OAuth 2.0 token sent as `Bearer` instead of Basic on every request                     |
+| `notifyUrl`      | `NOTIFY_URL`       | the subscription's | `webhooks.delivery.url`: where Infobip posts delivery reports                                                |
+| `entityId`       | `ENTITY_ID`        | none               | `options.platform.entityId` (CPaaS X)                                                                        |
+| `applicationId`  | `APPLICATION_ID`   | none               | `options.platform.applicationId` (CPaaS X)                                                                   |
+| `from`           | `FROM`             | none               | the sender of the messages that give none                                                                    |
+| `callTimeoutMs`  | `CALL_TIMEOUT_MS`  | 1 minute           | one send; also the client's limit; `0` for none                                                              |
+| `eager`          | `EAGER`            | off                | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
 
 Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_INFOBIP_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
-`baseUrl`, `apiKey`, `username` and `password` are sealed. Every account has its own base URL, so
+`baseUrl`, `apiKey`, `username`, `password` and `shouldUseToken` are sealed. Every account has its own base URL, so
 there is no default: without it the connect stops (`leyyo.sms.infobip.missing-base-url`), as it
 does without an API key or a username and password (`leyyo.sms.infobip.missing-credentials`) and
 with both (`leyyo.sms.infobip.two-credentials`). The client sends no
@@ -76,9 +77,11 @@ correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no 
 Infobip takes four schemes: an API key (`Authorization: App <key>`), Basic, an IBSSO session token
 (`Authorization: IBSSO <token>`) and an OAuth 2.0 token (`Bearer`). The driver sends an **API
 key** through the client's `signer` (`apiKey`; give it a key with the SMS scope only) or **Basic**
-of an Infobip user (`username`, `password`; a user that may only send SMS). The OAuth 2.0
-token (`POST /auth/1/oauth2/token`) is not used: it is made from the same username and password,
-sent in the form body (`oidcClientCredentials` sends them as Basic only).
+of an Infobip user (`username`, `password`; a user that may only send SMS). With
+`shouldUseToken` the user is traded for an **OAuth 2.0 token** (`POST /auth/1/oauth2/token`, the
+username and password as `client_id` and `client_secret` in the form body: `oidcClientCredentials`
+of `@leyyo/http` with `clientAuth: 'post'`), sent as `Bearer` and kept until it expires, so the
+password leaves the service once per token. An API key wins over it.
 
 ## How it sends
 

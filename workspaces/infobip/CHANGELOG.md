@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19 (2026-12-17)
+
+Infobip: trade the user for an OAuth token (shouldUseToken)
+
 ## 0.1.18 (2026-12-16)
 
 Telnyx takes an encoding option (sms-17); Infobip takes an API key as App beside Basic (sms-21)

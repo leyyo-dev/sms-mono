@@ -20,6 +20,12 @@ export interface SmsInfobipOptions extends SmsOptions {
   readonly username?: string | undefined;
   /** The password of the user. */
   readonly password?: string | undefined;
+  /**
+   * Trade the username and password for an OAuth 2.0 token (`POST /auth/1/oauth2/token`, both in
+   * the form body) and send the token as `Bearer` until it expires, so the password leaves the
+   * service once per token instead of with every request; Basic when off or missing.
+   */
+  readonly shouldUseToken?: boolean | undefined;
   /** `webhooks.delivery.url`: where Infobip posts the delivery reports; the subscription's when missing. */
   readonly notifyUrl?: string | undefined;
   /** `options.platform.entityId`: the entity of the messages (CPaaS X). */
@@ -57,6 +63,10 @@ export class SmsInfobipConfig implements SmsInfobipOptions {
   @Secret()
   @Sealed()
   password: string | undefined;
+  /** `SMS_INFOBIP_SHOULD_USE_TOKEN`: trade the user for an OAuth token; Basic when missing. */
+  @Field('boolean | undefined')
+  @Sealed()
+  shouldUseToken: boolean | undefined;
   /** `SMS_INFOBIP_NOTIFY_URL`: where Infobip posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
   notifyUrl: string | undefined;

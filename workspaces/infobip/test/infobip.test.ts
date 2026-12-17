@@ -241,6 +241,32 @@ describe('the API key', () => {
   });
 });
 
+describe('the OAuth token', () => {
+  test('[sms-t633] shouldUseToken trades the user for a token in the form body and sends it as Bearer', async () => {
+    const before = api.requests().length;
+    api.next.push({
+      body: { access_token: 'velo-token', token_type: 'Bearer', expires_in: 7200 },
+    });
+    const sms = await connected({ shouldUseToken: true });
+    await sms.send({ to: ['+12025550142'], text: 'Your bike waits at the branch.' });
+    await sms.send({ to: ['+12025550143'], text: 'Your bike waits at the branch.' });
+    const [grant, ...sends] = api.requests().slice(before);
+    assert.equal(grant?.method, 'POST');
+    assert.equal(grant.path, '/auth/1/oauth2/token');
+    testMatch.same(Object.fromEntries(new URLSearchParams(grant.text)), {
+      grant_type: 'client_credentials',
+      client_id: KEYS.username,
+      client_secret: KEYS.password,
+    });
+    assert.equal(grant.headers.authorization, undefined);
+    // One token for both sends; the password is not sent again.
+    testMatch.same(
+      sends.map((r) => r.headers.authorization),
+      ['Bearer velo-token', 'Bearer velo-token'],
+    );
+  });
+});
+
 describe('package', () => {
   test('[sms-t156] the config', () => {
     assert.equal(SMS_INFOBIP_CONFIG, 'leyyo.sms.infobip.SmsInfobipConfig');

@@ -11,5 +11,6 @@
   "leyyo.sms.infobip.SmsInfobipConfig.notifyUrl": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.password": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.reportSecret": "2.0.0",
+  "leyyo.sms.infobip.SmsInfobipConfig.shouldUseToken": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.username": "2.0.0"
 }

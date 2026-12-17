@@ -27,6 +27,7 @@ import {
   HttpClientCanceledError,
   HttpClientNetworkError,
   HttpClientTimeoutError,
+  oidcClientCredentials,
 } from '@leyyo/http';
 import { SmsInfobipConfig, type SmsInfobipOptions } from './config/infobip.config.ts';
 
@@ -99,7 +100,9 @@ const CODES: Readonly<Record<string, SmsErrorClass>> = {
 /**
  * Infobip over its SMS API (`POST /sms/3/messages`), through `HttpClient` of `@leyyo/http`,
  * without the SDK: one message with every recipient as a destination, authenticated with an API
- * key (`Authorization: App <key>`, the client's `signer`) or Basic of an Infobip user.
+ * key (`Authorization: App <key>`, the client's `signer`) or Basic of an Infobip user, or with a
+ * `Bearer` token traded for that user (`shouldUseToken`; `oidcClientCredentials` of `@leyyo/http`
+ * with `clientAuth: 'post'`, kept until it expires).
  * `SmsInfobip.configure(SMS_INFOBIP_CONFIG)` reads `SMS_INFOBIP_*`,
  * `.configure({ baseUrl, apiKey })` or `.configure({ baseUrl, username, password })` takes the
  * options. The application attaches an
@@ -180,7 +183,7 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
    * `leyyo.sms.infobip.missing-credentials`, `leyyo.sms.infobip.two-credentials`.
    */
   protected open(): Promise<HttpClient> {
-    const { baseUrl, apiKey, username, password, callTimeoutMs } = this.resolved();
+    const { baseUrl, apiKey, username, password, shouldUseToken, callTimeoutMs } = this.resolved();
     if (!baseUrl) {
       throw new DeveloperError(
         'leyyo.sms.infobip.missing-base-url',
@@ -229,7 +232,17 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         shouldPropagate: false,
         ...(apiKey
           ? { signer: () => ({ authorization: `App ${apiKey}` }) }
-          : { basicAuth: { user: username ?? '', password: password ?? '' } }),
+          : shouldUseToken === true
+            ? {
+                // Infobip takes the user only in the form body (client_secret_post).
+                tokenProvider: oidcClientCredentials({
+                  tokenUrl: new URL('/auth/1/oauth2/token', baseUrl).href,
+                  clientId: username ?? '',
+                  clientSecret: password ?? '',
+                  clientAuth: 'post',
+                }),
+              }
+            : { basicAuth: { user: username ?? '', password: password ?? '' } }),
         // 0 leaves the time to the client's provider.
         ...(timeoutMs === 0 ? {} : { timeoutMs }),
       }),
