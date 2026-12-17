@@ -41,6 +41,13 @@ dataSourceContractSuite<SmsBase>(9, {
   inject: (name) => InjectSms(name),
   // Health checks and metrics through the core contracts, read from testTool.infra().
   infra: true,
+  // The memory connection opens at bootstrap by default; the contract keeps that. `lazy` tests the
+  // open on the first send (dsr.3.8), sms-t291 and the tests after it what is the area's own. The
+  // memory connection cannot hold its open, so it has no `hold`.
+  lazy: {
+    setup: (name) => SmsMemory.create(name).configure({ from: 'Velo', eager: false }),
+    native: (connection) => connection.native,
+  },
   reset: () => {
     connections.$testReset();
     // Forgets the metrics; they are created again at their first use.

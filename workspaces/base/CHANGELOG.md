@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.32 (2026-12-17)
+
+Lazy part of the data-source contract suite (test-153)
+
 ## 0.1.31 (2026-12-17)
 
 Count SMS parts with the Turkish single shift table for Netgsm, Verimor and Mutlucell (sms-11)

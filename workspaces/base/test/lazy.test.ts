@@ -1,8 +1,8 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { config, connections, testResets } from '@leyyo/core';
-import { testMatch, testTool } from '@leyyo/core/testing';
-import { SmsHost, SmsInvalidError, SmsUnavailableError, smses } from '@leyyo/sms';
+import { testTool } from '@leyyo/core/testing';
+import { SmsHost, SmsInvalidError, smses } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
 
 afterEach(async () => {
@@ -17,56 +17,31 @@ afterEach(async () => {
 const MESSAGE = { to: '+12025550142', text: 'Hi' };
 
 describe('connections opened on their first send', () => {
-  test('[sms-t291] a connection stays closed at start, healthy while optional (a required one is opened by its check), and opens on its first send, once for concurrent ones, as on its first ping; nothing inbound may use it', async () => {
+  test('[sms-t291] a first ping opens an idle connection too, once for concurrent pings; the first send uses the sender of the options; nothing inbound may use it', async () => {
     config.load({ sources: [testTool.source()] });
-    const infra = testTool.infra();
-    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).optional().attach();
-    const needed = SmsMemory.named('needed').configure({ eager: false }).attach();
+    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
     const other = SmsMemory.named('pinged').configure({ eager: false }).attach();
     assert.equal(sms.direction, 'outbound');
     const host = new SmsHost();
     await host.connect();
     try {
-      assert.equal(sms.isConnected, false);
       const connection = connections.find('sms', 'main');
-      assert.equal(connection?.isIdle, true);
-      const check = infra.checks.get('sms-main');
-      assert.ok(check !== undefined);
-      testMatch.same(await check.check(new AbortController().signal), {
-        status: 'UP',
-        details: { connection: 'idle' },
-      });
+      assert.ok(connection !== undefined);
       assert.equal(
         await testTool.rejectionCodeOf(() => {
           connection.use('AlertListener', 'inbound');
         }),
         'leyyo.core.connections.inbound-on-outbound',
       );
-      const open = vi.spyOn(sms, 'connect');
-      const sent = await Promise.all([1, 2, 3].map(() => sms.send(MESSAGE)));
-      assert.equal(sent.length, 3);
-      assert.equal(sms.isConnected, true);
-      // One open: `connect` is called by the first use only, the others wait for it.
-      assert.equal(open.mock.calls.length, 1);
-      // A first ping opens an idle connection too, once for concurrent pings.
+      // A first ping opens an idle connection, once for concurrent pings.
       assert.equal(other.isConnected, false);
       const pingOpen = vi.spyOn(other, 'connect');
       await Promise.all([1, 2, 3].map(() => other.ping()));
       assert.equal(other.isConnected, true);
       assert.equal(pingOpen.mock.calls.length, 1);
-      assert.equal(sms.sent.length, 3);
-      // The sender of the options reached the driver also through the first send.
+      // The sender of the options reaches the driver also through the first send.
+      await sms.send(MESSAGE);
       assert.equal(sms.sent[0]?.from?.value, 'Velo');
-      assert.equal(connection.isIdle, false);
-      await check.check(new AbortController().signal);
-      // A required connection left idle is opened by its check, so a server that is down reads
-      // DOWN before the first call.
-      assert.equal(needed.isConnected, false);
-      const neededCheck = infra.checks.get('sms-needed');
-      assert.ok(neededCheck !== undefined);
-      // The check resolves (UP) with what the ping gives, nothing.
-      assert.equal(await neededCheck.check(new AbortController().signal), undefined);
-      assert.equal(needed.isConnected, true);
     } finally {
       await host.close();
     }
@@ -121,24 +96,6 @@ describe('connections opened on their first send', () => {
     } finally {
       await host.close();
     }
-  });
-
-  test('[sms-t325] after shutdown a send fails with SmsUnavailableError and never opens the connection again', async () => {
-    config.load({ sources: [testTool.source()] });
-    const sms = SmsMemory.create().configure({ from: 'Velo', eager: false }).attach();
-    const host = new SmsHost();
-    await host.connect();
-    await sms.send(MESSAGE);
-    assert.equal(sms.isConnected, true);
-    await host.close();
-    assert.equal(sms.isConnected, false);
-    const open = vi.spyOn(sms, 'connect');
-    for (const send of [sms.send(MESSAGE), sms.send(MESSAGE)]) {
-      await assert.rejects(send, SmsUnavailableError);
-    }
-    assert.equal(open.mock.calls.length, 0);
-    assert.equal(sms.isConnected, false);
-    assert.equal(sms.sent.length, 1);
   });
 
   test('[sms-t296] a memory connection opens at start, so its native reads at once; eager: false or SMS_EAGER=false leave it for its first use', async () => {
