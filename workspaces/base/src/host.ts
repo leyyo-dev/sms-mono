@@ -52,9 +52,10 @@ export class SmsHost {
   @OnShutdown()
   async close(): Promise<void> {
     connections.stop('sms');
+    // A close builds nothing: a setup left without .attach() was never started.
     await Promise.all(
-      smses
-        .list()
+      smses.$leyyo
+        .attached()
         .map((d) => closing.quietly(() => d.close(), { area: 'sms', connection: d.name })),
     );
   }
