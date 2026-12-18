@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.clickatell.SmsClickatellConfig": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.apiKey": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.baseUrl": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.eager": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.from": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.insecure": "2.0.0",
+  "leyyo.sms.clickatell.SmsClickatellConfig.reportSecret": "2.0.0"
+}

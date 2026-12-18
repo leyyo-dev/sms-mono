@@ -38,6 +38,16 @@ Workspaces (each versions on its own):
 | `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`: Verimor's `v2/send.json` through `HttpClient`                                                                                  |
 | `workspaces/mutlucell`    | `@leyyo/sms-mutlucell`    | `SmsMutlucell`: Mutlucell's XML gateway through `HttpClient`                                                                                 |
 | `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`: Mobildev's XML API through `HttpClient`, one number per call                                                                  |
+| `workspaces/clickatell`   | `@leyyo/sms-clickatell`   | `SmsClickatell`: Clickatell's One API (`v1/message`) through `HttpClient`, no SDK                                                            |
+| `workspaces/smsto`        | `@leyyo/sms-smsto`        | `SmsSmsto`: SMS.to's `sms/send` with a bearer key, through `HttpClient`, no SDK; one number per call                                         |
+| `workspaces/smsapi`       | `@leyyo/sms-smsapi`       | `SmsSmsapi`: SMSAPI's `sms.do` (.com or .pl) with an OAuth token, through `HttpClient`, no SDK                                               |
+| `workspaces/mocean`       | `@leyyo/sms-mocean`       | `SmsMocean`: MoceanSMS's `rest/2/sms` through `HttpClient`, no SDK                                                                           |
+| `workspaces/msg91`        | `@leyyo/sms-msg91`        | `SmsMsg91`: MSG91's Flow API (approved templates) through `HttpClient`, no SDK                                                               |
+| `workspaces/ovh`          | `@leyyo/sms-ovh`          | `SmsOvh`: OVHcloud's `sms/{serviceName}/jobs`, signed `X-Ovh-*`, through `HttpClient`, no SDK                                                |
+| `workspaces/smsfactor`    | `@leyyo/sms-smsfactor`    | `SmsSmsfactor`: SMSFactor's `send` through `HttpClient`, no SDK; one number per call                                                         |
+| `workspaces/websms`       | `@leyyo/sms-websms`       | `SmsWebsms`: websms (LINK Mobility Austria) `smsmessaging/text` through `HttpClient`, no SDK                                                 |
+| `workspaces/cellsynt`     | `@leyyo/sms-cellsynt`     | `SmsCellsynt`: Cellsynt's HTTP gateway (`sms.php`, a form) through `HttpClient`; one number per call                                         |
+| `workspaces/cm`           | `@leyyo/sms-cm`           | `SmsCm`: CM.com's Business Messaging API, SMS channel only, through `HttpClient`, no SDK                                                     |
 
 The decisions of the base and of each driver are in `docs/design.md`; the providers without a driver
 (Google Cloud, Yandex Cloud, Bird) and the open work are in `docs/todo.md` of leyyo/common-mono.

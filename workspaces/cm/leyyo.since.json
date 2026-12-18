@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.cm.SmsCmConfig": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.baseUrl": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.eager": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.from": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.insecure": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.productToken": "2.0.0",
+  "leyyo.sms.cm.SmsCmConfig.reportSecret": "2.0.0"
+}

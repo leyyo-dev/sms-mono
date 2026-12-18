@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.smsto.SmsSmstoConfig": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.bypassOptout": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.eager": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.from": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.insecure": "2.0.0",
+  "leyyo.sms.smsto.SmsSmstoConfig.reportSecret": "2.0.0"
+}

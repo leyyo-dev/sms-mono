@@ -27,6 +27,16 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 | `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`      | `HttpClient`                               | built |
 | `workspaces/mutlucell`    | `@leyyo/sms-mutlucell`    | `SmsMutlucell`    | `HttpClient` (XML built without a library) | built |
 | `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`     | `HttpClient` (XML built without a library) | built |
+| `workspaces/clickatell`   | `@leyyo/sms-clickatell`   | `SmsClickatell`   | `HttpClient` (no SDK)                      | built |
+| `workspaces/smsto`        | `@leyyo/sms-smsto`        | `SmsSmsto`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/smsapi`       | `@leyyo/sms-smsapi`       | `SmsSmsapi`       | `HttpClient` (no SDK)                      | built |
+| `workspaces/mocean`       | `@leyyo/sms-mocean`       | `SmsMocean`       | `HttpClient` (no SDK)                      | built |
+| `workspaces/msg91`        | `@leyyo/sms-msg91`        | `SmsMsg91`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/ovh`          | `@leyyo/sms-ovh`          | `SmsOvh`          | `HttpClient`, its own `X-Ovh-*` signer     | built |
+| `workspaces/smsfactor`    | `@leyyo/sms-smsfactor`    | `SmsSmsfactor`    | `HttpClient` (no SDK)                      | built |
+| `workspaces/websms`       | `@leyyo/sms-websms`       | `SmsWebsms`       | `HttpClient` (no SDK)                      | built |
+| `workspaces/cellsynt`     | `@leyyo/sms-cellsynt`     | `SmsCellsynt`     | `HttpClient` (no SDK)                      | built |
+| `workspaces/cm`           | `@leyyo/sms-cm`           | `SmsCm`           | `HttpClient` (no SDK)                      | built |
 
 ## The base
 
@@ -215,6 +225,8 @@ documents it relied on and its live test. In short:
 - **Netgsm**: its API v3 (`ext-api.netgsm.com.tr/sms/v3/send`) with a token of `/auth/v3/token`,
   kept until 5 minutes before it expires, one login for concurrent sends; not
   `oidcClientCredentials`, since the login is no OAuth grant.
+  A template goes to `/sms/v3/send/template` (2026-12-18, sms-13), one entry per recipient,
+  at most 20; its id is a number.
 - **İletimerkezi**: `POST /v1/send-sms/json`, the key and its hash in the body, İYS options.
 - **Verimor**: `POST /v2/send.json`, the credentials in the body, the campaign id as plain text.
 - **Mutlucell**: the XML gateway (`smsgw-ws/sndblkex`), escaped by hand (its only REST API is for
@@ -223,5 +235,34 @@ documents it relied on and its live test. In short:
   and password as elements, one number per call (the separator of a list in `Numbers` is not
   documented), the answer plain text (`ID: <id>` or a two-digit code); its newer JSON API signs
   every request (`X-Signature`, HMAC-SHA256) but is documented inconsistently, so it is not used.
+- **Clickatell** (sms-328): the One API, `POST /v1/message`, the integration's API key as it is
+  in `Authorization` (the client's `signer`), one message per recipient, at most 100 a request;
+  the older SMS Gateway takes no new accounts. `ping` reads `GET /v1/balance`.
+- **SMS.to** (sms-330): `POST /sms/send`, Bearer; only a send to one number answers a
+  `message_id`, so one number per call; a scheduled send goes as one personalized call with a
+  `campaign_id`. Errors carry only a text, mapped by it, then by status.
+- **SMSAPI** (sms-332): `POST /sms.do`, a form with `format=json`, an OAuth token as Bearer;
+  `api.smsapi.com` by default, `api.smsapi.pl` for Polish accounts; an id, parts and error per
+  number. `ping` is `GET /profile`.
+- **MoceanSMS** (sms-338): `POST /rest/2/sms`, a form, a token as Bearer or the key and secret in
+  the form (never both), at most 500 numbers, a status per number.
+- **MSG91** (sms-339): the Flow API (`POST /api/v5/flow`, `authkey` header), approved DLT
+  templates only, so texts and validity are refused; one request id for the whole send.
+- **OVHcloud** (sms-341): `POST /sms/{serviceName}/jobs` on the regional API (eu, ca, us); every
+  request signed by the client's `signer` (`$1$` and SHA-1 of the secret, consumer key, method,
+  URL, body and timestamp joined by `+`), the timestamp on the API's clock from `GET /auth/time`.
+- **SMSFactor** (sms-347): `POST /send`, Bearer; the answer counts filtered numbers without naming
+  them, so one campaign per number; `ping` is `GET /credits`.
+- **websms** (sms-354): `POST /rest/smsmessaging/text`, a token as Bearer or Basic; a 200 for
+  success and failure alike, told apart by `statusCode`; one `transferId` per request, no
+  scheduling.
+- **Cellsynt** (sms-357): `POST /sms.php`, a form so the password stays out of URLs; the answer is
+  plain text (`OK: <ids>` or `Error: <text>`); one number per call, as the answer to a list is
+  not documented.
+- **CM.com** (sms-358): `POST /v1.0/message`, `X-CM-PRODUCTTOKEN`, `allowedChannels: ['SMS']`;
+  the answer has no id of its own, so the driver sends a fresh reference as the `messageId`, the
+  key of its reports.
+- Not built: Clockwork SMS (sms-329), merged into TextAnywhere in April 2021, its site redirects
+  there; WhatsApp Business (sms-333) waits for a decision whether it belongs here.
 - The Turkish drivers choose the operators' Turkish character set when the text fits it, and say
   that the base counts Turkish letters as UCS-2.

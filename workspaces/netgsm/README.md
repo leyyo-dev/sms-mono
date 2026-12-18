@@ -86,6 +86,13 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
 - **Body**: `sender`, `messages`, `encoding`, `iysFilter`, `startAt` (`sendAt`), `stopAt`
   (`sendAt` or now, plus `validityMs`), `partnerCode`, `referenceId` (`reference`), `appName`.
   Times are written on the wall clock of Istanbul with its offset (`2026-09-10T09:00:00+03:00`).
+- **Templates** (2026-12-18, sms-13): a message with a `template` goes to
+  `POST /sms/v3/send/template` with `templates`, one entry per recipient
+  (`{ templateId, recipient, params }`): the template's id as a number, its `data` as `params`
+  (the names of the template's `${name}` placeholders). The text is Netgsm's, so `encoding` goes
+  only when the options force one; the other fields are those of a text. Netgsm takes 1 to 20
+  entries a call. List the account's templates and their ids in Netgsm's panel or with
+  `GET /sms/v3/templates`.
 - **Numbers**: E.164 as it is (`+905XXXXXXXXX`, `+4915...`), the API's standard form. A number
   abroad needs the account's permission for abroad; without it the record is refused
   (`NO_INTERNATIONAL_PERMISSION`).
@@ -99,8 +106,8 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
   | What                                                                                              | `field`    |
   | ------------------------------------------------------------------------------------------------- | ---------- |
   | no sender, a short code, or a phone number that is not Turkish                                    | `from`     |
-  | a `template`: Netgsm's templates are not mapped                                                   | `template` |
-  | more than 100 recipients                                                                          | `to`       |
+  | a `template` whose id is not a number                                                             | `template` |
+  | more than 100 recipients, or more than 20 with a template                                         | `to`       |
   | a `validityMs` above 21 hours (Netgsm cuts the window between `startAt` and `stopAt` to 21 hours) | `validity` |
   | a `sendAt` more than 18 months ahead                                                              | `send-at`  |
 

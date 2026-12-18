@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.eager": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.from": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.insecure": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.pushType": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.reportSecret": "2.0.0",
+  "leyyo.sms.smsfactor.SmsSmsfactorConfig.token": "2.0.0"
+}

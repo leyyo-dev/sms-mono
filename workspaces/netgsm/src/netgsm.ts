@@ -80,6 +80,12 @@ const MAX_SCHEDULE_MONTHS = 18;
 /** The longest `referenceId`; a longer reference is dropped. */
 const MAX_REFERENCE = 50;
 
+/** The most recipients of one call with a template: Netgsm takes 1 to 20 entries. */
+const MAX_TEMPLATE_RECIPIENTS = 20;
+
+/** The id of a Netgsm template: a number. */
+const TEMPLATE_ID = /^[1-9]\d{0,15}$/;
+
 /** A Turkish number in E.164, its national part captured. */
 const TURKISH = /^\+90(\d{10})$/;
 
@@ -138,7 +144,8 @@ const ISTANBUL = new Intl.DateTimeFormat('en-US', {
  * provider (`@leyyo/http-fetch`).
  *
  * A message goes as one job (`jobId`) of one record per recipient; Netgsm answers the records it
- * refused (`rejectedItems`), which are refused results. Templates are refused, tags dropped.
+ * refused (`rejectedItems`), which are refused results. A template goes to
+ * `POST /sms/v3/send/template` (sms-13); tags are dropped.
  * Opening makes no call: the first send logs in.
  */
 export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
@@ -224,7 +231,7 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     await this._tokenOf(native, signal);
     try {
       const { body } = await native.post<NetgsmAnswer | undefined>(
-        'sms/v3/send',
+        wire.template === undefined ? 'sms/v3/send' : 'sms/v3/send/template',
         this._bodyOf(wire, sender),
         { signal, retry: false },
       );
@@ -327,11 +334,11 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     const refuse = (field: string): never => {
       throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
-    if (wire.template !== undefined) {
-      // Netgsm's templates (POST /sms/v3/send/template) are not mapped.
+    if (wire.template !== undefined && !TEMPLATE_ID.test(wire.template.id)) {
       refuse('template');
     }
-    if (wire.to.length > SMS_NETGSM_MAX_RECIPIENTS) {
+    const most = wire.template === undefined ? SMS_NETGSM_MAX_RECIPIENTS : MAX_TEMPLATE_RECIPIENTS;
+    if (wire.to.length > most) {
       refuse('to');
     }
     if (wire.validityMs !== undefined && wire.validityMs > MAX_VALIDITY_MS) {
@@ -359,16 +366,31 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     return from?.kind === 'phone' ? TURKISH.exec(from.value)?.[1] : undefined;
   }
 
-  /** The body of `POST /sms/v3/send`. */
+  /**
+   * The body of `POST /sms/v3/send`, or of `POST /sms/v3/send/template` for a template: one entry
+   * per recipient with the template's id as a number and its values as `params`; the text is
+   * Netgsm's, so the encoding is sent only when the options force one.
+   */
   private _bodyOf(wire: WireSms, sender: string): Record<string, unknown> {
-    const { iysFilter, partnerCode, appName } = this.resolved();
+    const { iysFilter, partnerCode, appName, encoding } = this.resolved();
     const text = wire.text ?? '';
-    const { reference, sendAt, validityMs } = wire;
+    const { reference, sendAt, validityMs, template } = wire;
     const start = sendAt ?? new Date();
     return {
       sender,
-      messages: wire.to.map((recipient) => ({ text, recipient })),
-      encoding: this._encodingOf(text),
+      ...(template === undefined
+        ? {
+            messages: wire.to.map((recipient) => ({ text, recipient })),
+            encoding: this._encodingOf(text),
+          }
+        : {
+            templates: wire.to.map((recipient) => ({
+              templateId: Number(template.id),
+              recipient,
+              ...(template.data === undefined ? {} : { params: template.data }),
+            })),
+            ...(encoding === undefined ? {} : { encoding }),
+          }),
       ...(iysFilter === undefined ? {} : { iysFilter }),
       ...(sendAt === undefined ? {} : { startAt: this._istanbul(sendAt) }),
       ...(validityMs === undefined

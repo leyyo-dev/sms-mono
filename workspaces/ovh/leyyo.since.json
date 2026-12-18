@@ -1,0 +1,18 @@
+{
+  "leyyo.sms.ovh.SmsOvhConfig": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.applicationKey": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.applicationSecret": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.baseUrl": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.canReply": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.consumerKey": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.eager": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.from": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.insecure": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.isCommercial": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.login": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.priority": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.region": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.reportSecret": "2.0.0",
+  "leyyo.sms.ovh.SmsOvhConfig.serviceName": "2.0.0"
+}

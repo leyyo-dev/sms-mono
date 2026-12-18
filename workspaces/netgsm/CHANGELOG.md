@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.19 (2026-12-18)
+
+sms: ten global gateways (Clickatell, SMS.to, SMSAPI, Mocean, MSG91, OVHcloud, SMSFactor, websms, Cellsynt, CM.com); Netgsm templates (sms-13)
+
 ## 0.1.18 (2026-12-17)
 
 Count SMS parts with the Turkish single shift table for Netgsm, Verimor and Mutlucell (sms-11)

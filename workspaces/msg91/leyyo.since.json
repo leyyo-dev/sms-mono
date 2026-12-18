@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.msg91.SmsMsg91Config": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.authKey": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.baseUrl": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.callTimeoutMs": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.eager": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.from": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.insecure": "2.0.0",
+  "leyyo.sms.msg91.SmsMsg91Config.reportSecret": "2.0.0"
+}

@@ -346,3 +346,63 @@ refused at attach, or at start when the options come from a config, never ignore
 **sms-e300** sms-t298 — A driver that lists `request` in its `connectionScopes` runs per request;
 a connection of that scope never opens at start: `eager: true` and `SMS_EAGER=true` are refused
 (`leyyo.sms.eager-request`), and a driver's default eagerness is ignored.
+
+## Netgsm templates (2026-12-18)
+
+**Situation.** A bike rental in Istanbul sends its one-time codes through Netgsm with a template
+approved in Netgsm's panel (`Kodunuz: ${code}`), so the text cannot drift from what was approved.
+
+**In NestJS.** Netgsm's SDK has its own `sendTemplate` call with its own body; the code that sends
+a text and the code that sends a template are two different integrations.
+
+**What Leyyo offers.** The same `send` with a `template`: the Netgsm driver posts it to
+`/sms/v3/send/template`, one entry per recipient with the template's id and its values, and
+refuses an id that is not a number or more than 20 recipients before the call.
+
+```ts
+await sms.send({ to: '+905551234567', template: { id: '1234567', data: { code: '4821' } } });
+```
+
+**What it brings.**
+
+- Switching from a text to an approved template is one field, not a new integration.
+- The same template message works with Alibaba Cloud, Tencent Cloud, Huawei Cloud and Netgsm.
+
+**sms-u642** sms-t634
+
+## Ten more SMS gateways (2026-12-18)
+
+**Situation.** A rental service grows into Poland, France, India, Austria and Malaysia. Each
+market has its own gateway that local customers trust and that prices local numbers well:
+SMSAPI, OVHcloud or SMSFactor, MSG91, websms, MoceanSMS; and the sales team signed Clickatell,
+CM.com, Cellsynt or SMS.to for the rest of the world.
+
+**In NestJS.** Each gateway is one more client written by hand (or one more SDK), with its own
+message shape, its own errors and no health check.
+
+**What Leyyo offers.** One driver per gateway, each a named connection with the same `send`, the
+same errors and the same delivery reports (`report`), read from `SMS_<DRIVER>_*`:
+
+```ts
+SmsSmsapi.named('pl').configure(SMS_SMSAPI_CONFIG); // SMS_SMSAPI_PL_TOKEN, ...
+SmsOvh.named('fr').configure(SMS_OVH_CONFIG); // signs every request with X-Ovh-*
+SmsMsg91.named('in').configure(SMS_MSG91_CONFIG); // DLT templates only
+SmsClickatell.configure(SMS_CLICKATELL_CONFIG); // `main`
+```
+
+**What it brings.**
+
+- A new market is a new connection in the setup; the code that sends stays as it is.
+- What a gateway cannot take (a template, a schedule, a validity, a numeric sender) fails with
+  `SmsInvalidError` before the call, the same way for every gateway, instead of an error code of
+  each provider.
+
+**sms-u770** sms-t655, sms-t669, sms-t720, sms-t693, sms-t746, sms-t734, sms-t680, sms-t758,
+sms-t643, sms-t707
+
+**sms-e771** sms-t748 — MSG91's SMS API sends only approved (DLT) templates: a message with a text
+is refused (`field: 'text'`) before the call, not sent by a route that India's operators would
+drop.
+
+**sms-e772** sms-t708 — CM.com answers no id of its own: the driver gives every send a fresh
+reference as its `messageId`, so delivery reports still match their send.

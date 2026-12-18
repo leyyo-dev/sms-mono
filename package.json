@@ -41,6 +41,16 @@
     "workspaces/verimor",
     "workspaces/mutlucell",
     "workspaces/mobildev",
+    "workspaces/clickatell",
+    "workspaces/smsto",
+    "workspaces/smsapi",
+    "workspaces/mocean",
+    "workspaces/msg91",
+    "workspaces/ovh",
+    "workspaces/smsfactor",
+    "workspaces/websms",
+    "workspaces/cellsynt",
+    "workspaces/cm",
     "workspaces/http"
   ],
   "engines": {

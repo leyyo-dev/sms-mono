@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.mocean.SmsMoceanConfig": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.apiKey": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.apiSecret": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.apiToken": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.baseUrl": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.eager": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.from": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.insecure": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.notifyUrl": "2.0.0",
+  "leyyo.sms.mocean.SmsMoceanConfig.reportSecret": "2.0.0"
+}

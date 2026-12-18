@@ -27,7 +27,7 @@ smsSuite(1, async () => {
   await sms.connect();
   return {
     sms,
-    // Netgsm's templates are not mapped.
+    // The suite's template id is no number, which Netgsm's template ids are.
     refuses: ['template'],
     failNext: (failure) => {
       api.next.push(FAILURES[failure]);

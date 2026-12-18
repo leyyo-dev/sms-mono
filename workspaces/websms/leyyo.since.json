@@ -1,0 +1,15 @@
+{
+  "leyyo.sms.websms.SmsWebsmsConfig": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.accessToken": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.contentCategory": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.eager": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.from": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.isTest": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.notifyUrl": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.password": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.websms.SmsWebsmsConfig.username": "2.0.0"
+}

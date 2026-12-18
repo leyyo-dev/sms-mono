@@ -165,6 +165,48 @@ describe('the request', () => {
     assert.equal(body['startAt'], undefined);
   });
 
+  test('[sms-t634] a template: one entry per recipient on /sms/v3/send/template, its values as params', async () => {
+    const sms = await connected();
+    const before = api.requests().length;
+    const sent = await sms.send({
+      to: ['+12025550142', '+447700900123'],
+      template: { id: '1234567', data: { code: '4821', branch: 'Kadıköy' } },
+      reference: 'R-1001',
+    });
+    const send = since(before).find((r) => r.path.startsWith('/sms/'));
+    assert.equal(send?.path, '/sms/v3/send/template');
+    testMatch.same(bodyOf(send), {
+      sender: 'Velo',
+      templates: [
+        {
+          templateId: 1234567,
+          recipient: '+12025550142',
+          params: { code: '4821', branch: 'Kadıköy' },
+        },
+        {
+          templateId: 1234567,
+          recipient: '+447700900123',
+          params: { code: '4821', branch: 'Kadıköy' },
+        },
+      ],
+      referenceId: 'R-1001',
+    });
+    testMatch.same(sent.accepted, ['+12025550142', '+447700900123']);
+    // Without values no params; a forced encoding goes along, the text being Netgsm's.
+    const turkish = await connected({ encoding: 'TURKISH' }, 'turkish');
+    const at = api.requests().length;
+    await turkish.send({ to: '+12025550142', template: { id: '42' } });
+    const plain = api
+      .requests()
+      .slice(at)
+      .find((r) => r.path.startsWith('/sms/'));
+    testMatch.same(bodyOf(plain), {
+      sender: 'Velo',
+      templates: [{ templateId: 42, recipient: '+12025550142' }],
+      encoding: 'TURKISH',
+    });
+  });
+
   test('[sms-t184] refused before the call: the sender, a template, too many numbers, the times', async () => {
     const sms = await connected({ from: undefined });
     const before = api.requests().length;
@@ -178,8 +220,11 @@ describe('the request', () => {
       ['from', { to: '+12025550142', text: 'Hi' }],
       ['from', { from: '12345', to: '+12025550142', text: 'Hi' }],
       ['from', { from: '+12025550100', to: '+12025550142', text: 'Hi' }],
+      // Netgsm's template ids are numbers; at most 20 recipients a call.
       ['template', { from: 'Velo', to: '+12025550142', template: { id: 'T1' } }],
+      ['template', { from: 'Velo', to: '+12025550142', template: { id: '0' } }],
       ['to', { from: 'Velo', to: many, text: 'Hi' }],
+      ['to', { from: 'Velo', to: many.slice(0, 21), template: { id: '42' } }],
       [
         'validity',
         { from: 'Velo', to: '+12025550142', text: 'Hi', validityMs: 21 * 3_600_000 + 1 },

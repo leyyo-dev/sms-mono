@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.cellsynt.SmsCellsyntConfig": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.baseUrl": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.eager": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.from": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.insecure": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.password": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.reportSecret": "2.0.0",
+  "leyyo.sms.cellsynt.SmsCellsyntConfig.username": "2.0.0"
+}
