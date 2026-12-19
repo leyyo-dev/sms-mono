@@ -188,6 +188,44 @@ await delayedJobs.cancel(id); // or reschedule(id, { delayMs })
 - With `records` the message is not sent once its records are gone, in the trash or moved on
   (`@leyyo/delayed-entity`, loaded only then).
 
+## Entity notifications
+
+`@leyyo/sms/notification` is the SMS channel of the notifications of `@leyyo/entity` (an optional
+peer, only its types; entity-970): a record hook's `ctx.notify(recipients, notification)` goes out
+as an SMS through the SMS connection of a name, whatever driver is attached to it.
+
+```ts
+import { notifier } from '@leyyo/entity';
+import { SmsNotificationChannel } from '@leyyo/sms/notification';
+
+notifier.use(new SmsNotificationChannel()); // the channel `sms`, through the connection `main`
+
+class BikeReady extends EntityNotification {
+  readonly name = 'velo.rental.BikeReady';
+  override readonly channels = ['inbox', 'sms'];
+  override render(channel: string): NotificationContent {
+    return channel === 'sms' ? { text: 'Your bike is ready.' } : this.toData();
+  }
+  toData(): NotificationContent {
+    return { bike: 'B-7' };
+  }
+}
+
+await ctx.notify({ id: customer.id, addresses: { sms: '+12025550142' } }, new BikeReady());
+```
+
+- The SMS goes to the recipient's address of the channel (`addresses.sms`, E.164); without one the
+  delivery fails with `leyyo.sms.notification.no-address` (sms-t773, sms-t775).
+- Its content is what the notification renders for the channel: `{ text }` or
+  `{ template: { id, data } }`, with an optional `from`; anything else is
+  `leyyo.sms.notification.no-content` (sms-t774, sms-t775).
+- `new SmsNotificationChannel({ name, connection })` gives it another name (`sms` by default) or
+  another connection (`main` by default, resolved on every send).
+- A send that fails rejects, so the delivery stays in the outbox and is tried again; it is parked
+  after its tries like every delivery (sms-t776). The delivery's id goes as the message's
+  `reference`. An SMS cannot be taken back: a delivery that comes twice (the outbox delivers at
+  least once) may go twice.
+
 ## Delivery reports
 
 `report({ url, headers, body })` reads a delivery report (the provider's webhook) exactly as it came

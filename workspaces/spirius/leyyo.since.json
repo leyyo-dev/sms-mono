@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.spirius.SmsSpiriusConfig": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.baseUrl": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.eager": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.from": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.insecure": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.isDryRun": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.notifyUrl": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.password": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.reportSecret": "2.0.0",
+  "leyyo.sms.spirius.SmsSpiriusConfig.username": "2.0.0"
+}

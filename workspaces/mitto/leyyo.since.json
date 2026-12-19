@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.mitto.SmsMittoConfig": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.apiKey": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.baseUrl": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.eager": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.from": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.insecure": "2.0.0",
+  "leyyo.sms.mitto.SmsMittoConfig.reportSecret": "2.0.0"
+}

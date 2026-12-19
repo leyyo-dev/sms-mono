@@ -1,0 +1,15 @@
+{
+  "leyyo.sms.bandwidth.SmsBandwidthConfig": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.accountId": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.applicationId": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.baseUrl": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.clientId": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.clientSecret": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.eager": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.from": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.insecure": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.priority": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.reportSecret": "2.0.0",
+  "leyyo.sms.bandwidth.SmsBandwidthConfig.tokenUrl": "2.0.0"
+}

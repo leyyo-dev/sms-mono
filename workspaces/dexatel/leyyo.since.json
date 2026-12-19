@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.dexatel.SmsDexatelConfig": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.apiKey": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.baseUrl": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.eager": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.from": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.insecure": "2.0.0",
+  "leyyo.sms.dexatel.SmsDexatelConfig.webhookSecret": "2.0.0"
+}

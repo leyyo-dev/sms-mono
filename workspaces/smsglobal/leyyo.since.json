@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.apiSecret": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.eager": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.from": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.insecure": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.notifyUrl": "2.0.0",
+  "leyyo.sms.smsglobal.SmsSmsglobalConfig.reportSecret": "2.0.0"
+}

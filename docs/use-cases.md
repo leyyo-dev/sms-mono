@@ -406,3 +406,60 @@ drop.
 
 **sms-e772** sms-t708 — CM.com answers no id of its own: the driver gives every send a fresh
 reference as its `messageId`, so delivery reports still match their send.
+
+## Entity notifications by SMS (2026-12-18)
+
+**Situation.** A bike rental tells a customer that the bike is ready when the rental record moves
+to `ready`: in the app's inbox, and by SMS for the customers who chose it.
+
+**In NestJS.** The hook that changes the record calls the SMS client itself, inside or after the
+transaction; a failed send is lost or blocks the write, and each channel is wired by hand.
+
+**What Leyyo offers.** The record hook sends one notification with `ctx.notify`; the outbox of
+`@leyyo/entity` delivers it per recipient and channel, and `SmsNotificationChannel` of
+`@leyyo/sms/notification` sends the SMS through the connection of its name, whatever driver is
+attached to it:
+
+```ts
+notifier.use(new SmsNotificationChannel()); // `sms`, through the connection `main`
+await ctx.notify({ id: customer.id, addresses: { sms: customer.phone } }, new BikeReady(rental));
+```
+
+**What it brings.**
+
+- The SMS goes only when the write commits, and a failed send stays in the outbox and is tried
+  again, without holding the write back.
+- One notification class says what each channel sends; changing the SMS provider changes no hook.
+
+**sms-u777** sms-t773, sms-t774, sms-t775, sms-t776
+
+## Sixteen more SMS gateways, signed reports checked (2026-12-19)
+
+**Situation.** A rental service sends in more markets: Textmagic and Bandwidth in North America,
+Messente, Spirius, Skebby, Octopush, Mitto, seven.io, GatewayAPI and tyntec in Europe, SMS.ru in
+Russia, Kaleyra and Dexatel for India and Armenia, eSMS in Vietnam, BulkSMSNigeria in Nigeria and
+SMSGlobal in Australia. Several of them sign their delivery reports.
+
+**In NestJS.** Each gateway is one more client and one more webhook handler written by hand; a
+handler that forgets to check the signature takes forged reports.
+
+**What Leyyo offers.** One driver per gateway with the same `send` and `report`. A gateway that
+signs its reports has them checked by its own signature (Messente, seven.io with its timestamp
+and nonce, GatewayAPI, Dexatel); the others by the secret of the report address. Bandwidth uses
+the OAuth 2.0 client it now requires, SMSGlobal its MAC signature on every request.
+
+```ts
+SmsSeven.named('de').configure(SMS_SEVEN_CONFIG); // SMS_SEVEN_DE_API_KEY, _SIGNING_KEY
+SmsBandwidth.named('us').configure(SMS_BANDWIDTH_CONFIG); // client id and secret, OAuth 2.0
+const reports = await smses.get('de').report({ url, headers, body }); // signature checked
+```
+
+**What it brings.**
+
+- A new market is one more connection; the code that sends and the route of the reports stay.
+- A forged or replayed report is refused with `SmsReportSignatureError` before it changes a
+  message's status, whatever the gateway.
+
+**sms-u985** sms-t856, sms-t830, sms-t817, sms-t870, sms-t802, sms-t790, sms-t778, sms-t841,
+sms-t894, sms-t883, sms-t906, sms-t932, sms-t972, sms-t960, sms-t918, sms-t945, sms-t827,
+sms-t852, sms-t955

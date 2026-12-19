@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.textmagic.SmsTextmagicConfig": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.apiKey": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.baseUrl": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.eager": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.from": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.insecure": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.reportSecret": "2.0.0",
+  "leyyo.sms.textmagic.SmsTextmagicConfig.username": "2.0.0"
+}

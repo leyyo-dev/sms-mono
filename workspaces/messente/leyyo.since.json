@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.messente.SmsMessenteConfig": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.baseUrl": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.dlrUrl": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.eager": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.from": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.insecure": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.password": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.priority": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.textStore": "2.0.0",
+  "leyyo.sms.messente.SmsMessenteConfig.username": "2.0.0"
+}

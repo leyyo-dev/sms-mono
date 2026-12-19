@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.kaleyra.SmsKaleyraConfig": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.apiKey": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.baseUrl": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.callbackProfileId": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.eager": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.from": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.insecure": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.messageType": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.region": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.reportSecret": "2.0.0",
+  "leyyo.sms.kaleyra.SmsKaleyraConfig.sid": "2.0.0"
+}

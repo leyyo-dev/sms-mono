@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.smsru.SmsSmsruConfig": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.apiId": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.eager": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.from": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.insecure": "2.0.0",
+  "leyyo.sms.smsru.SmsSmsruConfig.reportSecret": "2.0.0"
+}

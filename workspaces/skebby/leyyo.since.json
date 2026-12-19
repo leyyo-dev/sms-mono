@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.skebby.SmsSkebbyConfig": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.accessToken": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.baseUrl": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.eager": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.from": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.insecure": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.messageType": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.password": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.reportSecret": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.userKey": "2.0.0",
+  "leyyo.sms.skebby.SmsSkebbyConfig.username": "2.0.0"
+}

@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.seven.SmsSevenConfig": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.apiKey": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.baseUrl": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.eager": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.from": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.insecure": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.reportUrl": "2.0.0",
+  "leyyo.sms.seven.SmsSevenConfig.signingKey": "2.0.0"
+}

@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.octopush.SmsOctopushConfig": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.apiKey": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.baseUrl": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.eager": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.from": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.insecure": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.login": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.purpose": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.reportSecret": "2.0.0",
+  "leyyo.sms.octopush.SmsOctopushConfig.smsType": "2.0.0"
+}

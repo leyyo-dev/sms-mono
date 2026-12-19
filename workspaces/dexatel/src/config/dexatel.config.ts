@@ -1,0 +1,64 @@
+import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
+import type { SmsOptions } from '@leyyo/sms';
+
+/** The FQN of `SmsDexatelConfig`, its token in `.configure(...)`. */
+export const SMS_DEXATEL_CONFIG = 'leyyo.sms.dexatel.SmsDexatelConfig';
+
+/** The address of Dexatel's API when the options give none. */
+export const SMS_DEXATEL_BASE_URL = 'https://api.dexatel.com';
+
+/**
+ * The options of a Dexatel connection: the API key of the account, sent as the header
+ * `X-Dexatel-Key` of every send.
+ */
+export interface SmsDexatelOptions extends SmsOptions {
+  /** The API key of the account, from the Dexatel dashboard. */
+  readonly apiKey: string;
+  /** The address of the API; `https://api.dexatel.com` when missing (a proxy, a test). */
+  readonly baseUrl?: string | undefined;
+  /**
+   * The `secret` of the delivery webhook (`event: DELIVERY`), with which Dexatel signs every
+   * report (`X-Dexatel-Signature`); `report` checks the signature with it.
+   */
+  readonly webhookSecret?: string | undefined;
+}
+
+/**
+ * The config of a Dexatel connection, `SMS_DEXATEL_*`, read only when a connection uses it
+ * (`.configure(SMS_DEXATEL_CONFIG)`). The driver uses no SDK, so there are no aliases.
+ */
+@Config(SMS_DEXATEL_CONFIG, { prefix: 'SMS_DEXATEL', onDemand: true })
+export class SmsDexatelConfig implements SmsDexatelOptions {
+  /** `SMS_DEXATEL_API_KEY`: the API key of the account. */
+  @Field('leyyo.core.PlainText')
+  @Secret()
+  @Sealed()
+  apiKey!: string;
+  /** `SMS_DEXATEL_BASE_URL`: the address of the API; `https://api.dexatel.com` when missing. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  baseUrl: string | undefined;
+  /** `SMS_DEXATEL_WEBHOOK_SECRET`: the secret of the delivery webhook, which signs the reports. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  webhookSecret: string | undefined;
+  /** `SMS_DEXATEL_FROM`: the sender of the messages that give none (a sender name, a number). */
+  @Field('leyyo.core.PlainText | undefined')
+  from: string | undefined;
+  /**
+   * `SMS_DEXATEL_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no
+   * limit.
+   */
+  @Field('leyyo.core.Integer | undefined')
+  callTimeoutMs: number | undefined;
+  /**
+   * `SMS_DEXATEL_EAGER`: the connection opens at start; off when missing (it opens on its first
+   * send). `SMS_EAGER` wins over it.
+   */
+  @Field('boolean | undefined')
+  eager: boolean | undefined;
+  /** `SMS_DEXATEL_INSECURE_REASON`: the exception from the transport policy, with its reason. */
+  @Field(TransportInsecureConfig)
+  insecure!: TransportInsecureConfig;
+}

@@ -7,36 +7,52 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 
 ## Packages
 
-| Folder                    | Package                   | Class             | Library                                    | State |
-| ------------------------- | ------------------------- | ----------------- | ------------------------------------------ | ----- |
-| `workspaces/base`         | `@leyyo/sms`              | `SmsBase`         | none                                       | built |
-| `workspaces/twilio`       | `@leyyo/sms-twilio`       | `SmsTwilio`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/vonage`       | `@leyyo/sms-vonage`       | `SmsVonage`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/plivo`        | `@leyyo/sms-plivo`        | `SmsPlivo`        | `HttpClient` (no SDK)                      | built |
-| `workspaces/telnyx`       | `@leyyo/sms-telnyx`       | `SmsTelnyx`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/sinch`        | `@leyyo/sms-sinch`        | `SmsSinch`        | `HttpClient` (no SDK)                      | built |
-| `workspaces/clicksend`    | `@leyyo/sms-clicksend`    | `SmsClicksend`    | `HttpClient` (no SDK)                      | built |
-| `workspaces/infobip`      | `@leyyo/sms-infobip`      | `SmsInfobip`      | `HttpClient` (no SDK)                      | built |
-| `workspaces/aws`          | `@leyyo/sms-aws`          | `SmsAws`          | `@aws-sdk/client-pinpoint-sms-voice-v2`    | built |
-| `workspaces/acs`          | `@leyyo/sms-acs`          | `SmsAcs`          | `HttpClient`, `azureHmacSigner`            | built |
-| `workspaces/alibaba`      | `@leyyo/sms-alibaba`      | `SmsAlibaba`      | `HttpClient`, `alibabaCloudSigner`         | built |
-| `workspaces/tencent`      | `@leyyo/sms-tencent`      | `SmsTencent`      | `HttpClient`, `tencentCloudSigner`         | built |
-| `workspaces/huawei`       | `@leyyo/sms-huawei`       | `SmsHuawei`       | `HttpClient`, `huaweiWsseSigner`           | built |
-| `workspaces/netgsm`       | `@leyyo/sms-netgsm`       | `SmsNetgsm`       | `HttpClient`                               | built |
-| `workspaces/iletimerkezi` | `@leyyo/sms-iletimerkezi` | `SmsIletimerkezi` | `HttpClient`                               | built |
-| `workspaces/verimor`      | `@leyyo/sms-verimor`      | `SmsVerimor`      | `HttpClient`                               | built |
-| `workspaces/mutlucell`    | `@leyyo/sms-mutlucell`    | `SmsMutlucell`    | `HttpClient` (XML built without a library) | built |
-| `workspaces/mobildev`     | `@leyyo/sms-mobildev`     | `SmsMobildev`     | `HttpClient` (XML built without a library) | built |
-| `workspaces/clickatell`   | `@leyyo/sms-clickatell`   | `SmsClickatell`   | `HttpClient` (no SDK)                      | built |
-| `workspaces/smsto`        | `@leyyo/sms-smsto`        | `SmsSmsto`        | `HttpClient` (no SDK)                      | built |
-| `workspaces/smsapi`       | `@leyyo/sms-smsapi`       | `SmsSmsapi`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/mocean`       | `@leyyo/sms-mocean`       | `SmsMocean`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/msg91`        | `@leyyo/sms-msg91`        | `SmsMsg91`        | `HttpClient` (no SDK)                      | built |
-| `workspaces/ovh`          | `@leyyo/sms-ovh`          | `SmsOvh`          | `HttpClient`, its own `X-Ovh-*` signer     | built |
-| `workspaces/smsfactor`    | `@leyyo/sms-smsfactor`    | `SmsSmsfactor`    | `HttpClient` (no SDK)                      | built |
-| `workspaces/websms`       | `@leyyo/sms-websms`       | `SmsWebsms`       | `HttpClient` (no SDK)                      | built |
-| `workspaces/cellsynt`     | `@leyyo/sms-cellsynt`     | `SmsCellsynt`     | `HttpClient` (no SDK)                      | built |
-| `workspaces/cm`           | `@leyyo/sms-cm`           | `SmsCm`           | `HttpClient` (no SDK)                      | built |
+| Folder                      | Package                     | Class               | Library                                    | State |
+| --------------------------- | --------------------------- | ------------------- | ------------------------------------------ | ----- |
+| `workspaces/base`           | `@leyyo/sms`                | `SmsBase`           | none                                       | built |
+| `workspaces/twilio`         | `@leyyo/sms-twilio`         | `SmsTwilio`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/vonage`         | `@leyyo/sms-vonage`         | `SmsVonage`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/plivo`          | `@leyyo/sms-plivo`          | `SmsPlivo`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/telnyx`         | `@leyyo/sms-telnyx`         | `SmsTelnyx`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/sinch`          | `@leyyo/sms-sinch`          | `SmsSinch`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/clicksend`      | `@leyyo/sms-clicksend`      | `SmsClicksend`      | `HttpClient` (no SDK)                      | built |
+| `workspaces/infobip`        | `@leyyo/sms-infobip`        | `SmsInfobip`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/aws`            | `@leyyo/sms-aws`            | `SmsAws`            | `@aws-sdk/client-pinpoint-sms-voice-v2`    | built |
+| `workspaces/acs`            | `@leyyo/sms-acs`            | `SmsAcs`            | `HttpClient`, `azureHmacSigner`            | built |
+| `workspaces/alibaba`        | `@leyyo/sms-alibaba`        | `SmsAlibaba`        | `HttpClient`, `alibabaCloudSigner`         | built |
+| `workspaces/tencent`        | `@leyyo/sms-tencent`        | `SmsTencent`        | `HttpClient`, `tencentCloudSigner`         | built |
+| `workspaces/huawei`         | `@leyyo/sms-huawei`         | `SmsHuawei`         | `HttpClient`, `huaweiWsseSigner`           | built |
+| `workspaces/netgsm`         | `@leyyo/sms-netgsm`         | `SmsNetgsm`         | `HttpClient`                               | built |
+| `workspaces/iletimerkezi`   | `@leyyo/sms-iletimerkezi`   | `SmsIletimerkezi`   | `HttpClient`                               | built |
+| `workspaces/verimor`        | `@leyyo/sms-verimor`        | `SmsVerimor`        | `HttpClient`                               | built |
+| `workspaces/mutlucell`      | `@leyyo/sms-mutlucell`      | `SmsMutlucell`      | `HttpClient` (XML built without a library) | built |
+| `workspaces/mobildev`       | `@leyyo/sms-mobildev`       | `SmsMobildev`       | `HttpClient` (XML built without a library) | built |
+| `workspaces/clickatell`     | `@leyyo/sms-clickatell`     | `SmsClickatell`     | `HttpClient` (no SDK)                      | built |
+| `workspaces/smsto`          | `@leyyo/sms-smsto`          | `SmsSmsto`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/smsapi`         | `@leyyo/sms-smsapi`         | `SmsSmsapi`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/mocean`         | `@leyyo/sms-mocean`         | `SmsMocean`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/msg91`          | `@leyyo/sms-msg91`          | `SmsMsg91`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/ovh`            | `@leyyo/sms-ovh`            | `SmsOvh`            | `HttpClient`, its own `X-Ovh-*` signer     | built |
+| `workspaces/smsfactor`      | `@leyyo/sms-smsfactor`      | `SmsSmsfactor`      | `HttpClient` (no SDK)                      | built |
+| `workspaces/websms`         | `@leyyo/sms-websms`         | `SmsWebsms`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/cellsynt`       | `@leyyo/sms-cellsynt`       | `SmsCellsynt`       | `HttpClient` (no SDK)                      | built |
+| `workspaces/cm`             | `@leyyo/sms-cm`             | `SmsCm`             | `HttpClient` (no SDK)                      | built |
+| `workspaces/textmagic`      | `@leyyo/sms-textmagic`      | `SmsTextmagic`      | `HttpClient` (no SDK)                      | built |
+| `workspaces/bandwidth`      | `@leyyo/sms-bandwidth`      | `SmsBandwidth`      | `HttpClient`, `oidcClientCredentials`      | built |
+| `workspaces/messente`       | `@leyyo/sms-messente`       | `SmsMessente`       | `HttpClient`, `@leyyo/webhook-signature`   | built |
+| `workspaces/smsru`          | `@leyyo/sms-smsru`          | `SmsSmsru`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/kaleyra`        | `@leyyo/sms-kaleyra`        | `SmsKaleyra`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/octopush`       | `@leyyo/sms-octopush`       | `SmsOctopush`       | `HttpClient` (no SDK)                      | built |
+| `workspaces/mitto`          | `@leyyo/sms-mitto`          | `SmsMitto`          | `HttpClient` (no SDK)                      | built |
+| `workspaces/seven`          | `@leyyo/sms-seven`          | `SmsSeven`          | `HttpClient`, `@leyyo/webhook-signature`   | built |
+| `workspaces/esms`           | `@leyyo/sms-esms`           | `SmsEsms`           | `HttpClient` (no SDK)                      | built |
+| `workspaces/spirius`        | `@leyyo/sms-spirius`        | `SmsSpirius`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/bulksmsnigeria` | `@leyyo/sms-bulksmsnigeria` | `SmsBulksmsnigeria` | `HttpClient` (no SDK)                      | built |
+| `workspaces/dexatel`        | `@leyyo/sms-dexatel`        | `SmsDexatel`        | `HttpClient` (no SDK)                      | built |
+| `workspaces/tyntec`         | `@leyyo/sms-tyntec`         | `SmsTyntec`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/smsglobal`      | `@leyyo/sms-smsglobal`      | `SmsSmsglobal`      | `HttpClient`, its own MAC signer           | built |
+| `workspaces/skebby`         | `@leyyo/sms-skebby`         | `SmsSkebby`         | `HttpClient` (no SDK)                      | built |
+| `workspaces/gatewayapi`     | `@leyyo/sms-gatewayapi`     | `SmsGatewayapi`     | `HttpClient`, `@leyyo/webhook-signature`   | built |
 
 ## The base
 
@@ -62,6 +78,12 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
   and `sms_segments_total{connection}`.
 - `SmsMemory` (`prv.6.8`) keeps what it was asked to send and can refuse numbers, fail the next
   send or every open; it opens at start unless `eager: false`; `smsSuite` of `@leyyo/sms-testing` (a test-only package: a dev dependency, with Vitest) is the behaviour every driver must pass.
+
+- `@leyyo/sms/notification` is the SMS channel of the notifications of `@leyyo/entity`
+  (entity-970, 2026-12-18): a subpath of the base, like `/delayed`, with `@leyyo/entity` an
+  optional peer of which it imports only types, so no package of its own. It rethrows every
+  failed send, so the delivery stays in the outbox and is parked after its tries; it never drops
+  one, as a dropped notification is lost without a trace.
 
 ## Decisions
 
@@ -262,7 +284,59 @@ documents it relied on and its live test. In short:
 - **CM.com** (sms-358): `POST /v1.0/message`, `X-CM-PRODUCTTOKEN`, `allowedChannels: ['SMS']`;
   the answer has no id of its own, so the driver sends a fresh reference as the `messageId`, the
   key of its reports.
+- **Textmagic** (sms-365): `POST /api/v2/messages`, `X-TM-Username` and `X-TM-Key` (the client's
+  `signer`); only a send to one number answers a `messageId`, so one number per call; a scheduled
+  send is one call answered by `scheduleId`. No codes of its own: a 400 naming `phones` is an
+  invalid number, else the status.
+- **Bandwidth** (sms-368): `POST /api/v2/users/{accountId}/messages` with `applicationId`; OAuth
+  2.0 client credentials only (`oidcClientCredentials`), since Bandwidth turned off its API users
+  (Basic) on 2026-12-02; several numbers in `to` make a group MMS, so one number per call.
+- **Messente** (sms-378): `POST /v1/omnimessage` with a single `sms` channel entry, so it never
+  falls back to another channel; Basic; one recipient per omnimessage. Reports are signed:
+  `X-Messente-Signature`, HMAC-SHA256 of the raw body keyed with the API password
+  (`@leyyo/webhook-signature`).
+- **SMS.ru** (sms-381): `POST /sms/send`, a form with `api_id` and `json=1` (the key never in a
+  URL), up to 100 numbers, a status per number; `ping` is the free `POST /auth/check`. Its
+  callback format is not documented publicly; it was read from existing handlers.
+- **Kaleyra** (sms-382): `POST /v1/{SID}/messages` on the account's pod (sg, in, eu), `api-key`
+  header; templates only on the Indian pod; reports through callback profiles.
+- **Octopush** (sms-393): `POST /v1/public/sms-campaign/send`, `api-login` and `api-key` headers,
+  one campaign per message, at most 500 numbers; the ticket is the id, no id per number.
+- **Mitto** (sms-396): `POST /sms`, `X-Mitto-API-Key`, calls only from allowed IPs; one number per
+  call, as its bulk answer does not say whose ids it gives; `responseCode` other than 0 is an
+  error, also in a 200.
+- **seven.io** (sms-408, formerly Sms77): `POST /api/sms`, a form, `X-Api-Key`; return codes 100
+  and 101 per message. Webhooks are signed (`X-Signature` over timestamp, nonce, method, URL and
+  the MD5 of the body), checked with a 30-second window and each nonce once.
+- **eSMS** (sms-335, Vietnam): `SendMultipleMessage_V4_post_json`, the API key and secret key in
+  the JSON body, a registered brand name; `CodeResult` 100 is success. Callbacks are unsigned and
+  checked by the secret of their address.
+- **Spirius** (sms-399, Sweden): `POST /v1/sms/mt/send`, Basic of the API account, at most 50
+  numbers; the `transactionId` keys the JSON status webhooks, checked by the secret of their
+  address.
+- **BulkSMSNigeria** (sms-380): `POST /api/v2/sms`, Bearer; one unsigned JSON callback per
+  recipient once final, checked by the secret of its address; `BSNG-*` codes mapped first.
+- **Dexatel** (sms-412): `POST /v1/messages`, SMS channel only, `X-Dexatel-Key`; reports of a
+  `DELIVERY` webhook signed in `X-Dexatel-Signature` (HMAC-SHA256 of the body, keyed with the
+  webhook's secret).
+- **tyntec** (sms-370): `POST /messaging/v1/sms`, `apikey` header, a sender required; reports are
+  the message status posted to `callbackUrl`, checked by the secret of its address.
+- **SMSGlobal** (sms-397): `POST /v2/sms` with its MAC authentication (HMAC-SHA256 over the
+  timestamp, nonce, method, path, host and port) computed by the client's `signer`; receipts go to
+  `notifyUrl`, checked by the secret of its address.
+- **Skebby** (sms-373): `POST /API/v1.0/REST/sms` with the `user_key` and `Access_token` of
+  `GET /token` (no expiry) given in the options, so the password never leaves the setup; reports
+  to the callback address set in its panel, checked by its secret.
+- **GatewayAPI** (sms-398): the Mobile Messaging API (`POST /mobile/multi`) on
+  `messaging.gatewayapi.com` or `.eu`, `Authorization: Token <token>`; the legacy `/rest/mtsms`,
+  which GatewayAPI deprecates, is not used. Webhook events are signed (`Signature: v1=<hex>`,
+  HMAC-SHA256 of the body; `@leyyo/webhook-signature`).
 - Not built: Clockwork SMS (sms-329), merged into TextAnywhere in April 2021, its site redirects
   there; WhatsApp Business (sms-333) waits for a decision whether it belongs here.
+- Not built either (checked 2026-12-18): shut down or merged (Textlocal India and UK, Zipwhip,
+  Pswin into LINK Mobility, Smstrade into CM.com, Hoiio, Smsgateway.me, Upsidewireless), domains
+  gone or reused (Alfa-cell, Livesms, Ozioma, Sendsms247, Vsms, Dsms, Msg360, Ra, Jolis, the
+  Ooredoo one, Smss, BearSMS), and no public HTTP API (Global Voice, Thesmsworld, Yamamah, Qsms,
+  Proovl, Mimsms, Torpedos, Instant Alerts, Aobox).
 - The Turkish drivers choose the operators' Turkish character set when the text fits it, and say
   that the base counts Turkish letters as UCS-2.

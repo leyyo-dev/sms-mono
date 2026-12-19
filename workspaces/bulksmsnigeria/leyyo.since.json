@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.apiToken": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.baseUrl": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.eager": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.from": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.gateway": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.insecure": "2.0.0",
+  "leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig.reportSecret": "2.0.0"
+}

@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.esms.SmsEsmsConfig": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.apiKey": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.eager": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.from": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.sandbox": "2.0.0",
+  "leyyo.sms.esms.SmsEsmsConfig.secretKey": "2.0.0"
+}

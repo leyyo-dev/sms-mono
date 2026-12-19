@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.tyntec.SmsTyntecConfig": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.apiKey": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.baseUrl": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.eager": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.from": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.insecure": "2.0.0",
+  "leyyo.sms.tyntec.SmsTyntecConfig.reportSecret": "2.0.0"
+}

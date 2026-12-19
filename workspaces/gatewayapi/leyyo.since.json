@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.baseUrl": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.eager": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.from": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.insecure": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.region": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.reportSecret": "2.0.0",
+  "leyyo.sms.gatewayapi.SmsGatewayapiConfig.token": "2.0.0"
+}
