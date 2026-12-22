@@ -60,6 +60,7 @@ SmsAws.configure(SMS_AWS_CONFIG); // `main`, SMS_AWS_*
 | `keyword`                | `KEYWORD`                  | none                       | the program name of a registered US short code                                                                |
 | `protectConfigurationId` | `PROTECT_CONFIGURATION_ID` | none                       | the protect configuration of every message                                                                    |
 | `isDryRun`               | `IS_DRY_RUN`               | `false`                    | `DryRun`: AWS checks the messages, sends none, charges nothing                                                |
+| `reportTopicArn`         | `REPORT_TOPIC_ARN`         | none                       | the ARN of the Amazon SNS topic of the delivery reports; `report` needs it                                    |
 | `from`                   | `FROM`                     | none                       | the sender of the messages that give none                                                                     |
 | `connectTimeoutMs`       | `CONNECT_TIMEOUT_MS`       | 10 seconds                 | the connect of every request                                                                                  |
 | `callTimeoutMs`          | `CALL_TIMEOUT_MS`          | 1 minute                   | one send; also the SDK's request limit; `0` for none                                                          |
@@ -69,7 +70,7 @@ Since 2026-12-02 (common-1660) an `endpoint` that leaves the machine without TLS
 
 The region and the credentials are those of `@leyyo/cloud-aws` (the region also from
 `AWS_REGION`); half a key pair, two sources or a role option without `roleArn` fail at connect
-(`leyyo.cloud.aws.*`). `region`, the credentials, `endpoint` and `originationIdentity` are sealed.
+(`leyyo.cloud.aws.*`). `region`, the credentials, `endpoint`, `originationIdentity` and `reportTopicArn` are sealed.
 `.native(...)` takes the SDK's client config (`PinpointSMSVoiceV2ClientConfig`: a credential
 provider, `logger`, `useFipsEndpoint`, ...); `region`, `endpoint`, `maxAttempts`, `requestHandler`
 and, when the options name a credential source, `credentials` are the driver's: given there, they
@@ -124,6 +125,135 @@ no `Context`, no protect configuration and no dry run; a sender is picked with m
 (`AWS.SNS.SMS.SenderID`, `AWS.MM.SMS.OriginationNumber`), and an origination identity needs a
 resource policy before SNS may use it. End User Messaging is the API AWS develops.
 
+## Delivery reports
+
+End User Messaging SMS writes the events of a message (`TEXT_QUEUED`, `TEXT_SUCCESSFUL`,
+`TEXT_DELIVERED`, `TEXT_BLOCKED`, ...) to the event destinations of its configuration set
+(`configurationSetName`): CloudWatch, Firehose or Amazon SNS. Only Amazon SNS reaches a webhook,
+through an HTTP/S subscription of the topic, and `report` reads what that subscription posts. It
+needs `@leyyo/http` and an http-client provider (`@leyyo/http-fetch`) for the two calls it makes
+to Amazon SNS (the certificate, the confirmation); sending needs neither.
+
+```ts
+SmsAws.configure({
+  region: 'eu-west-1',
+  configurationSetName: 'velo',
+  reportTopicArn: 'arn:aws:sns:eu-west-1:123456789012:velo-sms-events',
+});
+
+@HttpApi('/sms')
+class SmsReportApi {
+  @Post('/aws/reports')
+  @SmsReports('aws') // @leyyo/sms-http: hands the call to `report`, 401 for one it refuses
+  @Input('unknown')
+  @Output('undefined')
+  @Status(204)
+  aws(_input: unknown, ctx?: HandlerContext): Promise<void> {
+    for (const report of ctx?.get(SMS_REPORTS) ?? []) {
+      // report.messageId, report.status ('sent', 'delivered', 'failed', ...), report.reason
+    }
+    return Promise.resolve();
+  }
+}
+```
+
+- **Setting it up**: an Amazon SNS topic whose access policy lets `sms-voice.amazonaws.com`
+  publish (AWS's console makes one with "New Amazon SNS topic"); an Amazon SNS event destination
+  of the configuration set with the SMS events; an HTTPS subscription of the topic to
+  `https://<host>/sms/aws/reports` with **raw message delivery off** (its default); the ARN of
+  the topic as `reportTopicArn` (`SMS_AWS_REPORT_TOPIC_ARN`). A topic signs with
+  `SignatureVersion` 1 (SHA-1) unless its attribute says 2:
+
+  ```sh
+  aws sns set-topic-attributes --topic-arn <the topic> \
+    --attribute-name SignatureVersion --attribute-value 2
+  aws sns subscribe --topic-arn <the topic> --protocol https \
+    --notification-endpoint https://<host>/sms/aws/reports
+  ```
+
+- **The topic.** Amazon SNS signs the messages of every topic of every account with the same
+  certificates, so a valid signature alone says only "from Amazon SNS". `TopicArn` of the message
+  must equal `reportTopicArn`; another one is refused before anything is fetched. Without
+  `reportTopicArn` no report is read (`leyyo.sms.aws.missing-report-topic`).
+- **The signature**, as AWS documents it: the string to sign is `{name}\n{value}\n` for `Message`,
+  `MessageId`, `Subject` (only when the message has one), `Timestamp`, `TopicArn`, `Type` of a
+  `Notification`, and for `Message`, `MessageId`, `SubscribeURL`, `Timestamp`, `Token`,
+  `TopicArn`, `Type` of a `SubscriptionConfirmation` or `UnsubscribeConfirmation`; `Signature`
+  (base64) is its SHA1withRSA signature for `SignatureVersion` 1 and its SHA256withRSA signature
+  for 2, under the public key of the X.509 certificate at `SigningCertURL` (`node:crypto`:
+  `X509Certificate`, `createVerify`). A signed field with a line break (but `Message` and
+  `Subject`) is refused, as AWS's own validator does.
+- **The certificate** is fetched only from an address that is `https`, on the default port,
+  without credentials or a query, ends in `.pem`, and whose host is a regional endpoint of Amazon
+  SNS: `^sns\.[a-z0-9-]{3,}\.amazonaws\.com(\.cn)?$` (`sns.<region>.amazonaws.com`, the China
+  regions under `.amazonaws.com.cn`), the default pattern of AWS's message validator. Otherwise
+  the sender of a forged message would name its own certificate, or a host for this server to
+  call. It is fetched once per address through `HttpClient` of `@leyyo/http` (one attempt, 10
+  seconds, 64 KiB, no correlation id) and its key kept (the last 8 addresses); a certificate
+  outside its validity is refused. The chain of the certificate is not checked: it comes over TLS
+  from the Amazon SNS host, as in AWS's validator.
+- **The confirmation.** Amazon SNS first posts a `SubscriptionConfirmation`. When its topic and
+  signature hold, the driver confirms it with a `GET` of its `SubscribeURL` (the same host rule)
+  and answers no reports; the subscription then delivers. So whoever may subscribe an endpoint to
+  the topic of `reportTopicArn` gets it confirmed: keep the topic's access policy to the account.
+  An `UnsubscribeConfirmation` is verified and answered with no reports; its `SubscribeURL`
+  (which would subscribe again) is never visited.
+- **Refused** (`SmsReportSignatureError`, 401): a body that is no JSON object, another `Type`,
+  another topic, a missing signed field, a `SignatureVersion` other than 1 and 2, a certificate
+  address off Amazon SNS, an answer that is no certificate, a signature that does not match, and
+  a delivery with `x-amz-sns-rawdelivery: true` (raw message delivery posts the event alone,
+  without a signature: nothing could be verified). When Amazon SNS cannot be reached for the
+  certificate or the confirmation, the error of the client is thrown instead (a 5xx, so Amazon
+  SNS delivers again).
+- **The reports**: one for a `Notification` whose `Message` is an SMS event (`eventType`
+  `TEXT_*`) with a `messageId`; `destinationPhoneNumber` is `to`, `eventTimestamp` (Unix
+  milliseconds) `at`, `messageStatus` the provider's status, and `messageStatusDescription` the
+  `reason` of a message that is not on its way or delivered. Voice and MMS events, and a message
+  that is no event, give none. `isFinal`, `context` (the `reference` and the tags of the send),
+  the parts and the price are not in `SmsReport`.
+
+  | `messageStatus`                                                                                     | `status`    |
+  | --------------------------------------------------------------------------------------------------- | ----------- |
+  | `ACCEPTED`, `QUEUED`                                                                                | `queued`    |
+  | `SENT`, `PENDING`, `SUCCESSFUL` (accepted by the carrier)                                           | `sent`      |
+  | `DELIVERED`                                                                                         | `delivered` |
+  | `FAILED`, `UNREACHABLE`, `CARRIER_UNREACHABLE`                                                      | `failed`    |
+  | `TTL_EXPIRED`                                                                                       | `expired`   |
+  | `INVALID`, `INVALID_MESSAGE`, `BLOCKED`, `CARRIER_BLOCKED`, `SPAM`, `UNROUTABLE`, `PROTECT_BLOCKED` | `rejected`  |
+  | `UNKNOWN`, anything else                                                                            | `unknown`   |
+
+  AWS notes that, depending on the country, `TEXT_SUCCESSFUL` may stand for `TEXT_DELIVERED`
+  (a carrier that sends no handset receipt), and that a final event may take up to 72 hours,
+  after which the status is `UNKNOWN`.
+
+Relied on, read 2026-12-19:
+
+- [Verifying the signatures of Amazon SNS messages](https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message.html)
+  and [its steps](https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message-verify-message-signature.html):
+  `SignatureVersion` 1 is SHA-1 and 2 SHA-256, the fields of the string to sign per `Type` in
+  byte order, each as name, line break, value, line break, the certificate from `SigningCertURL`
+  over HTTPS on a trusted AWS domain (`https://sns.us-east-1.amazonaws.com`), "reject any message
+  with an unexpected TopicArn".
+- [Configuring the message signature version](https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message-configure-message-signature.html):
+  topics default to `SignatureVersion` 1; the `set-topic-attributes` command.
+- [HTTP/HTTPS subscription confirmation JSON format](https://docs.aws.amazon.com/sns/latest/dg/http-subscription-confirmation-json.html)
+  and [notification JSON format](https://docs.aws.amazon.com/sns/latest/dg/http-notification-json.html):
+  the fields of both messages, "visit the `SubscribeURL`" to confirm, `Subject` only when given.
+- [Amazon SNS raw message delivery](https://docs.aws.amazon.com/sns/latest/dg/sns-large-payload-raw-message-delivery.html):
+  the header `x-amz-sns-rawdelivery: true` and a body without the JSON formatting.
+- [`aws-js-sns-message-validator`](https://github.com/aws/aws-js-sns-message-validator/blob/master/index.js)
+  of AWS: the host pattern `/^sns\.[a-zA-Z0-9\-]{3,}\.amazonaws\.com(\.cn)?$/`, the `.pem` path
+  without a query, no line breaks in the signed fields, a 64 KiB and 10 second limit on the
+  certificate, `RSA-SHA1` / `RSA-SHA256`.
+- [Event types for SMS, MMS, and voice](https://docs.aws.amazon.com/sms-voice/latest/userguide/configuration-sets-event-types.html)
+  and [Example event data](https://docs.aws.amazon.com/sms-voice/latest/userguide/configuration-sets-event-format.html):
+  the `TEXT_*` event types, the SMS event (`eventType`, `eventTimestamp`, `isFinal`,
+  `destinationPhoneNumber`, `messageId`, `messageStatus` with its values,
+  `messageStatusDescription`, `context`), the 72 hours.
+- [Create an Amazon SNS event destination](https://docs.aws.amazon.com/sms-voice/latest/userguide/configuration-sets-sns-add.html)
+  and [Amazon SNS access policy](https://docs.aws.amazon.com/sms-voice/latest/userguide/configuration-sets-sns-creating-role.html):
+  the event destination and the policy for `sms-voice.amazonaws.com`.
+
 ## Errors
 
 The SDK's error `name` with its `Reason` first, then the name, then the status
@@ -156,8 +286,11 @@ read 2026-11-21.
 
 `smsSuite` and the driver's own checks run against a fake of the API on a local HTTP server
 (`vitestKit.useHttpServer` of `@leyyo/test`), reached through the SDK's `endpoint` with fixed fake
-credentials; the fake answers JSON 1.0 errors (`__type`, `Reason`, `Fields`). No test reaches the
-network.
+credentials; the fake answers JSON 1.0 errors (`__type`, `Reason`, `Fields`). The delivery
+reports (sms-t990, sms-t991, sms-t1019, sms-t1020) run against a fake of Amazon SNS that serves the
+certificate of a key pair made by the test: an X.509 certificate written as DER by the test
+(`test/sns-api.ts`; Node.js makes key pairs but no certificates), so the driver reads it with
+`X509Certificate` as it reads Amazon's. No test reaches the network.
 
 `test/live.test.ts` sends one real SMS when these are set, and is skipped otherwise; it prints no
 value:

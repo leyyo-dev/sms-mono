@@ -1,5 +1,6 @@
 import { afterEach, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
+import type { DeveloperError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SmsEncodingItems,
@@ -7,12 +8,17 @@ import {
   smses,
   smsSegmentTool,
   SmsShiftTableItems,
+  smsShiftTables,
 } from '@leyyo/sms';
+import { portugueseShiftTable } from '@leyyo/sms/shift/portuguese';
+import { spanishShiftTable } from '@leyyo/sms/shift/spanish';
+import { turkishShiftTable } from '@leyyo/sms/shift/turkish';
 import { SmsMemory } from '@leyyo/sms/testing';
 import { wireBuilder } from '../src/wire-builder.ts';
 
 afterEach(() => {
   smses.$testReset();
+  smsShiftTables.$testReset();
 });
 
 /** An open memory connection whose default sender is `Velo`. */
@@ -126,6 +132,7 @@ describe('segments', () => {
   });
 
   test('[sms-t628] with the Turkish shift table, Turkish letters take two septets and parts are 155 / 149', () => {
+    smsShiftTables.attach(turkishShiftTable);
     // Without the table a Turkish letter makes the text UCS-2.
     testMatch.like(smsSegmentTool.of('Şubede'), { encoding: 'ucs-2', units: 6 });
     testMatch.same(smsSegmentTool.of('Şubede', { shift: 'turkish' }), {
@@ -165,10 +172,68 @@ describe('segments', () => {
     });
     // A character in neither table is UCS-2 still.
     testMatch.like(smsSegmentTool.of('şubede 🚲', { shift: 'turkish' }), { encoding: 'ucs-2' });
-    assert.deepEqual([...SmsShiftTableItems], ['turkish']);
+    assert.deepEqual([...SmsShiftTableItems], ['turkish', 'spanish', 'portuguese']);
+  });
+
+  test('[sms-t1021] a shift table that is not attached is a developer error; attaching twice is fine', () => {
+    const error = testTool.errorOf(() => smsSegmentTool.of('Şubede', { shift: 'turkish' }));
+    assert.equal((error as DeveloperError).code, 'leyyo.sms.shift.not-attached');
+    // A text the default alphabet takes never asks for the table.
+    testMatch.like(smsSegmentTool.of('Bisiklet', { shift: 'turkish' }), { encoding: 'gsm-7' });
+    smsShiftTables.attach(turkishShiftTable);
+    smsShiftTables.attach(turkishShiftTable);
+    assert.deepEqual(
+      smsShiftTables.list().map((t) => t.name),
+      ['turkish'],
+    );
+    assert.equal(smsShiftTables.find('spanish'), undefined);
+    const other = testTool.errorOf(() => {
+      smsShiftTables.attach({ name: 'turkish', single: new Set('ş') });
+    });
+    assert.equal((other as DeveloperError).code, 'leyyo.sms.shift.duplicate');
+  });
+
+  test('[sms-t1022] the Spanish table counts its accented letters in two septets', () => {
+    smsShiftTables.attach(spanishShiftTable);
+    testMatch.same(smsSegmentTool.of('Código: ú', { shift: 'spanish' }), {
+      encoding: 'gsm-7',
+      units: 11,
+      segments: 1,
+      shift: 'spanish',
+    });
+    // ñ and ¿ are in the default alphabet: no table, no header.
+    testMatch.same(smsSegmentTool.of('¿Mañana?', { shift: 'spanish' }), {
+      encoding: 'gsm-7',
+      units: 8,
+      segments: 1,
+    });
+    testMatch.like(smsSegmentTool.of(`á${'a'.repeat(154)}`, { shift: 'spanish' }), {
+      units: 156,
+      segments: 2,
+    });
+    // A letter of another language's table is UCS-2 still.
+    assert.equal(smsSegmentTool.of('ação', { shift: 'spanish' }).encoding, 'ucs-2');
+  });
+
+  test('[sms-t1023] the Portuguese table counts ã, õ, ç and the circumflex letters', () => {
+    smsShiftTables.attach(portugueseShiftTable);
+    testMatch.same(smsSegmentTool.of('Ação nº 1: você', { shift: 'portuguese' }), {
+      encoding: 'ucs-2',
+      units: 15,
+      segments: 1,
+    });
+    testMatch.same(smsSegmentTool.of('Ação: você', { shift: 'portuguese' }), {
+      encoding: 'gsm-7',
+      units: 13,
+      segments: 1,
+      shift: 'portuguese',
+    });
+    // The Greek capitals the table repeats stay one septet of the default alphabet.
+    assert.equal(smsSegmentTool.of('Ωã', { shift: 'portuguese' }).units, 3);
   });
 
   test('[sms-t629] the wire counts the parts with the shift table of the driver', () => {
+    smsShiftTables.attach(turkishShiftTable);
     const connection = { name: 'tr', driver: 'memory', from: undefined, senderChars: [] };
     const message = { to: '+905321234567', text: 'Şubede' };
     testMatch.like(wireBuilder.build(message, { ...connection, shiftTable: 'turkish' }).counted, {

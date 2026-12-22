@@ -28,6 +28,23 @@ export const SMS_SINCH_OAUTH_BASE_URLS: Readonly<Partial<Record<SmsSinchRegion, 
   eu: 'https://zt.eu.sms.api.sinch.com',
 };
 
+/**
+ * The API of Sinch a connection sends through: `sms`, the standalone SMS REST API (batches), or
+ * `conversation`, the SMS channel of the Conversation API, where Sinch points new projects since
+ * the SMS REST API went on end of sale (2026-04-15).
+ */
+export type SmsSinchApi = 'sms' | 'conversation';
+
+/**
+ * The addresses of the Conversation API per region: the United States, Europe and Brazil. An app
+ * lives in one region, and its calls go to that one.
+ */
+export const SMS_SINCH_CONVERSATION_BASE_URLS: Readonly<Partial<Record<SmsSinchRegion, string>>> = {
+  us: 'https://us.conversation.api.sinch.com',
+  eu: 'https://eu.conversation.api.sinch.com',
+  br: 'https://br.conversation.api.sinch.com',
+};
+
 /** Sinch's token endpoint, where an access key gets its OAuth 2.0 token. */
 export const SMS_SINCH_TOKEN_URL = 'https://auth.sinch.com/oauth2/token';
 
@@ -37,9 +54,18 @@ export type SmsSinchDeliveryReport =
 
 /**
  * The options of a Sinch connection: a service plan and its API token, or a project and the
- * key of one of its access keys (OAuth 2.0, US and Europe only).
+ * key of one of its access keys (OAuth 2.0, US and Europe only); with `api: 'conversation'`, a
+ * project, an access key and a Conversation API app (US, Europe and Brazil).
  */
 export interface SmsSinchOptions extends SmsOptions {
+  /**
+   * The API the connection sends through: `sms` (the batches of the SMS REST API) when missing,
+   * or `conversation` (the SMS channel of the Conversation API), which needs `appId`, `projectId`,
+   * `keyId` and `keySecret`.
+   */
+  readonly api?: SmsSinchApi | undefined;
+  /** The Conversation API app that sends (`app_id`), with an SMS channel; `conversation` only. */
+  readonly appId?: string | undefined;
   /** The service plan, the account of the URL with an API token. */
   readonly servicePlanId?: string | undefined;
   /** The API token of the service plan, sent as `Authorization: Bearer`. */
@@ -67,6 +93,12 @@ export interface SmsSinchOptions extends SmsOptions {
    * `secret` of that address, checked by `report` (the provider signs no report).
    */
   readonly reportSecret?: string | undefined;
+  /**
+   * The `secret` of the Conversation API webhook (or `secret_for_overridden_callback_urls` of the
+   * app, with `callbackUrl`), with which Sinch signs its callbacks (`x-sinch-webhook-signature`);
+   * `report` checks the signature with it. `conversation` only.
+   */
+  readonly webhookSecret?: string | undefined;
 }
 
 /**
@@ -75,6 +107,14 @@ export interface SmsSinchOptions extends SmsOptions {
  */
 @Config(SMS_SINCH_CONFIG, { prefix: 'SMS_SINCH', onDemand: true })
 export class SmsSinchConfig implements SmsSinchOptions {
+  /** `SMS_SINCH_API`: `sms` or `conversation`; `sms` when missing. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  api: SmsSinchApi | undefined;
+  /** `SMS_SINCH_APP_ID`: the Conversation API app that sends. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  appId: string | undefined;
   /** `SMS_SINCH_SERVICE_PLAN_ID`: the service plan of the API token. */
   @Field('leyyo.core.PlainText | undefined')
   @Sealed()
@@ -122,6 +162,11 @@ export class SmsSinchConfig implements SmsSinchOptions {
   @Field('leyyo.core.PlainText | undefined')
   @Secret()
   reportSecret: string | undefined;
+  /** `SMS_SINCH_WEBHOOK_SECRET`: the secret of the Conversation API webhook, which signs the callbacks. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  webhookSecret: string | undefined;
   /** `SMS_SINCH_FROM`: the sender of the messages that give none (a number of the plan, a sender id). */
   @Field('leyyo.core.PlainText | undefined')
   from: string | undefined;

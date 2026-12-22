@@ -41,6 +41,12 @@ export interface SmsAcsOptions extends SmsOptions, AzureCredentialsOptions {
    * timeout, 60 to 43,200 seconds; ACS's default when missing.
    */
   readonly deliveryReportTimeoutS?: number | undefined;
+  /**
+   * The secret of the address Event Grid posts the delivery reports to: the query parameter
+   * `secret` of the webhook endpoint of the event subscription, checked by `report` (Event Grid
+   * signs no event).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -71,6 +77,10 @@ export class SmsAcsConfig extends azureCredentials.fieldsOf(Object) implements S
   /** `SMS_ACS_DELIVERY_REPORT_TIMEOUT_S`: how long ACS waits for a delivery report, 60 to 43,200 s. */
   @Field('leyyo.core.Integer | undefined')
   deliveryReportTimeoutS: number | undefined;
+  /** `SMS_ACS_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_ACS_FROM`: the sender of the messages that give none (a number or sender id of the resource). */
   @Field('leyyo.core.PlainText | undefined')
   from: string | undefined;

@@ -10,5 +10,6 @@
   "leyyo.sms.netgsm.SmsNetgsmConfig.iysFilter": "2.0.0",
   "leyyo.sms.netgsm.SmsNetgsmConfig.partnerCode": "2.0.0",
   "leyyo.sms.netgsm.SmsNetgsmConfig.password": "2.0.0",
+  "leyyo.sms.netgsm.SmsNetgsmConfig.reportSecret": "2.0.0",
   "leyyo.sms.netgsm.SmsNetgsmConfig.username": "2.0.0"
 }

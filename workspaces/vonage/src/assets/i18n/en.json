@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.vonage.SmsVonageSignatureMethod": {
+    "md5hash": "MD5 hash",
+    "md5": "MD5 HMAC",
+    "sha1": "SHA-1 HMAC",
+    "sha256": "SHA-256 HMAC",
+    "sha512": "SHA-512 HMAC"
+  }
+}

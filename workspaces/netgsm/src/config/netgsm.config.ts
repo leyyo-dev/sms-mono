@@ -41,6 +41,12 @@ export interface SmsNetgsmOptions extends SmsOptions {
   readonly appName?: string | undefined;
   /** The address of the API; `https://ext-api.netgsm.com.tr` when missing (the sandbox, a test). */
   readonly baseUrl?: string | undefined;
+  /**
+   * The secret of the address Netgsm posts the delivery reports to: the query parameter `secret`
+   * of the address registered with `POST /sms/v3/webhooks/report`, checked by `report` (Netgsm
+   * signs no report).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -86,6 +92,10 @@ export class SmsNetgsmConfig implements SmsNetgsmOptions {
    */
   @Field('boolean | undefined')
   eager: boolean | undefined;
+  /** `SMS_NETGSM_REPORT_SECRET`: the secret of the address of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_NETGSM_INSECURE_REASON`: the exception from the transport policy, with its reason. */
   @Field(TransportInsecureConfig)
   insecure!: TransportInsecureConfig;

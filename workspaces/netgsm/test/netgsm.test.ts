@@ -339,3 +339,49 @@ describe('package', () => {
     assert.equal(typeof SmsNetgsmConfig, 'function');
   });
 });
+
+describe("BTK's rule for sender ids", () => {
+  test('[sms-t1008] a sender id of fewer than 3 characters, with two spaces in a row or imitating a number is refused before the call', async () => {
+    const sms = await connected();
+    const before = api.requests().length;
+    for (const from of ['Ab', 'Ve  lo', 'O85O3O5I', '0850 I23']) {
+      const e = await testTool.rejectionOf(sms.send({ from, to: '+12025550142', text: 'Hi' }));
+      assert.ok(e instanceof SmsInvalidError, `${from}: ${String(e)}`);
+      assert.equal(e.params['field'], 'from');
+    }
+    assert.equal(api.requests().length, before);
+    // Letters that imitate no number pass: `O` and `I` in a name.
+    for (const from of ['Abc', 'OTO KIOSK 1', 'IO Velo 10']) {
+      await sms.send({ from, to: '+12025550142', text: 'Hi' });
+    }
+    assert.ok(api.requests().length > before);
+  });
+
+  test('[sms-t1009] the from of the options that breaks the rule stops the connect; a phone number or a short code is not checked', async () => {
+    for (const [name, from] of [
+      ['short', 'Ab'],
+      ['spaces', 'Ve  lo'],
+      ['digits', 'O85O3O5I'],
+    ] as const) {
+      const sms = SmsNetgsm.named(name)
+        .configure({ ...KEYS, from })
+        .attach();
+      assert.equal(
+        await testTool.rejectionCodeOf(sms.connect()),
+        'leyyo.sms.netgsm.wrong-sender-id',
+        from,
+      );
+    }
+    attachFetch();
+    for (const [name, from] of [
+      ['phone', '+12025550100'],
+      ['code', '12345'],
+      ['id', ' Velo '],
+    ] as const) {
+      const sms = SmsNetgsm.named(name)
+        .configure({ ...KEYS, baseUrl: api.url(), from })
+        .attach();
+      await sms.connect();
+    }
+  });
+});

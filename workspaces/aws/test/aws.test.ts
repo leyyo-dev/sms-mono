@@ -273,7 +273,7 @@ describe('package', () => {
       .decoratorsOf(SmsAwsConfig, { def: registry.get(Sealed) })
       .map((e) => e.member)
       .sort();
-    assert.equal(sealed.length, 11);
+    assert.equal(sealed.length, 12);
     testMatch.same(sealed, [
       'accessKeyId',
       'endpoint',
@@ -281,6 +281,7 @@ describe('package', () => {
       'originationIdentity',
       'profile',
       'region',
+      'reportTopicArn',
       'roleArn',
       'roleSessionName',
       'secretAccessKey',

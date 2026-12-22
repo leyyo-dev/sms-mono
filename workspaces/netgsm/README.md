@@ -65,10 +65,11 @@ SmsNetgsm.configure(SMS_NETGSM_CONFIG); // `main`, SMS_NETGSM_*
 | `from`          | `FROM`            | none                            | the sender of the messages that give none                                                                    |
 | `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                        | one send, the login included; also the client's limit; `0` for none                                          |
 | `eager`         | `EAGER`           | off                             | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+| `reportSecret`  | `REPORT_SECRET`   | none                            | the secret of the address of the delivery reports (`?secret=`); required by `report`                         |
 
 Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_NETGSM_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
-`username`, `password` and `baseUrl` are sealed. An empty user name or password stops the connect
+`username`, `password` and `baseUrl` are sealed; `password` and `reportSecret` are secrets. An empty user name or password stops the connect
 (`leyyo.sms.netgsm.missing-credentials`). The client sends no correlation id and no baggage.
 `connectTimeoutMs` is not used: opening makes no call.
 
@@ -103,13 +104,14 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
   would turn Turkish letters into Latin ones (`ş` to `s`).
 - **Refused before the call** (`SmsInvalidError` with the `field`):
 
-  | What                                                                                              | `field`    |
-  | ------------------------------------------------------------------------------------------------- | ---------- |
-  | no sender, a short code, or a phone number that is not Turkish                                    | `from`     |
-  | a `template` whose id is not a number                                                             | `template` |
-  | more than 100 recipients, or more than 20 with a template                                         | `to`       |
-  | a `validityMs` above 21 hours (Netgsm cuts the window between `startAt` and `stopAt` to 21 hours) | `validity` |
-  | a `sendAt` more than 18 months ahead                                                              | `send-at`  |
+  | What                                                                                                                    | `field`    |
+  | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
+  | no sender, a short code, or a phone number that is not Turkish                                                          | `from`     |
+  | a sender id that breaks BTK's rule: fewer than 3 characters, two spaces in a row, digits with `O` or `I` in their place | `from`     |
+  | a `template` whose id is not a number                                                                                   | `template` |
+  | more than 100 recipients, or more than 20 with a template                                                               | `to`       |
+  | a `validityMs` above 21 hours (Netgsm cuts the window between `startAt` and `stopAt` to 21 hours)                       | `validity` |
+  | a `sendAt` more than 18 months ahead                                                                                    | `send-at`  |
 
 - **Dropped**: `tags` (the API keeps none) and a `reference` longer than 50 characters (the limit
   of `referenceId`). Netgsm stretches a window shorter than 5 minutes (10 minutes from 1,000
@@ -123,7 +125,41 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
 - **Sender ids**: letters, digits and spaces only (no `senderChars`): Netgsm's API and its SDK
   check no characters and publish no list. The header must match the registered one exactly,
   case included (`GET /senders` lists them).
+- **BTK's rule for sender ids** (2026-12-19, sms-22): since 2026-04-01 the alphanumeric sender
+  id of an application's message in Turkey has 3 to 11 characters, does not start or end with a
+  space, has no two spaces in a row, and has no letters standing in for the digits of a number
+  (`O` for `0`, `I` for `1`). A `from` that breaks it is refused before the call
+  (`SmsInvalidError`, `field` `from`); the `from` of the options stops the connect
+  (`leyyo.sms.netgsm.wrong-sender-id`). The decision judges the intent of such letters, which code
+  cannot: the driver refuses only an id made of digits, `O` and `I` alone (`O85O3O5I`), never a
+  name with those letters (`OTO KIOSK 1`). An id of digits only never reaches the driver: the
+  base reads it as a short code or a phone number.
 - No retries (`docs/design.md`).
+
+## Delivery reports
+
+`report` reads Netgsm's delivery report webhook (2026-12-19, sms-290): a JSON body
+`{ numbers: [...] }` with one entry per recipient, pushed in groups to the address registered with
+`POST /sms/v3/webhooks/report` (one address per account). Netgsm signs no push, so the address
+carries the secret: register `https://.../sms/netgsm?secret=<reportSecret>`
+(`SMS_NETGSM_REPORT_SECRET`); a push with another secret or none is refused
+(`SmsReportSignatureError`), and without a `reportSecret` no report is read
+(`leyyo.sms.report.no-secret`). Netgsm can also send one header line of the account's choice with
+every push (`headers` of the registration); the driver does not check it, the application's
+endpoint may.
+
+- `messageId` is `jobid`, the `jobId` of a send (its `messageId`); `to` is the recipient in E.164
+  (Netgsm writes a Turkish number as ten digits; another form without `+` is left out, since its
+  form is not documented).
+- `status`: `1` is `delivered`; `2` (not delivered), `4`, `11`, `12`, `17` and `18` are `failed`;
+  `3`, `8`, `13`, `14`, `15`, `16`, `19`, `20` and `22` (a wrong number, refused by the operator,
+  a duplicate, no credit, the black list, İYS, NTS, no permission for abroad) are `rejected`;
+  another code is `unknown`. `providerStatus` is the code as text.
+- `reason`: `errorCode` for a `status` of `2` (`111` timeout, `112`, `113`, `114`, `115`, `116`
+  unknown subscriber, `117`, `119`), else the `status` code.
+- `at`: `deliveredDate`, which Netgsm writes on the clock of Turkey (UTC+3), in ISO 8601 (UTC).
+- Only finished messages are pushed, so no report is `queued` or `sent`. Any 2xx answer takes the
+  reports; Netgsm sends a failed push no second time (`GET /sms/v3/report` still has them).
 
 ## Errors
 
@@ -146,6 +182,28 @@ characters, `messages[].recipient` forms, `encoding` values and limits, `iysFilt
 message), [Create token](https://api-docs.netgsm.com.tr/auth/token/create-token/) (`username`,
 `password`, `scope`, `access_token`, `expires_in`, the login error codes and limits) and
 [the OpenAPI definition](https://api-docs.netgsm.com.tr/openapi/sms-v3.yaml), read 2026-11-21.
+
+## Documents
+
+Read on 2026-12-19, besides the documents each section above names:
+
+- Netgsm's [SMS API v3 documents](https://api-docs.netgsm.com.tr/) and their
+  [OpenAPI definition](https://api-docs.netgsm.com.tr/openapi/sms-v3.yaml), read 2026-12-19: they
+  now have a webhook for delivery reports
+  ([register](https://api-docs.netgsm.com.tr/sms/webhooks/register-report-webhook/): `POST /sms/v3/webhooks/report` with `url` and an optional `headers` line, one per account, 409 for a
+  second; the callback `deliveryReport` with `ReportWebhookPayload`: `numbers[]` of `jobid`,
+  `number`, `status`, `operator`, `msglen`, `deliveredDate`, `errorCode`, `referansID`, the tables
+  of `status` and `errorCode`, the times on the clock of Turkey, any 2xx as the answer, no second
+  try). The form of `number` is shown only as ten digits (`5XXXXXXXXX`); how a number abroad is
+  written there is not documented.
+- BTK's board decision [2025/DK-YED/398](https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/03/55cc1c4f-a85c-4505-8d76-43c2b3098046.pdf)
+  of 2025-12-16, "Arayan Hat Bilgisi (CLI) Kullanımına İlişkin Usul ve Esaslarda Değişiklik"
+  (found through the search of <https://www.btk.gov.tr/kurul-kararlari>), read 2026-12-19: it
+  adds paragraph 3 to article 7 of the CLI rules, for the alphanumeric sender id of the messages
+  of applications (A2P): (a) at least 3 and at most 11 characters; (b) not digits only, the
+  allocated short numbers of the national numbering plan aside, and no alphanumeric characters
+  used to imitate a number (its examples: `O` for `0`, `I` for `1`); (c) no space at its start or
+  end, no two or more spaces in a row. In force since 2026-04-01 (its article 4).
 
 ## Tests
 

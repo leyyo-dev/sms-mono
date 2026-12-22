@@ -97,12 +97,13 @@ application/xml; charset=utf-8`.
   (Turkish letters and every other character).
 - **Refused before the call** (`SmsInvalidError` with the `field`):
 
-  | What                                                               | `field`    |
-  | ------------------------------------------------------------------ | ---------- |
-  | a phone number or a short code as sender (an originator is a name) | `from`     |
-  | a `template`: the XML API has none                                 | `template` |
-  | a number that is not Turkish                                       | `to`       |
-  | a control character in the text                                    | `text`     |
+  | What                                                                                                                    | `field`    |
+  | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
+  | a phone number or a short code as sender (an originator is a name)                                                      | `from`     |
+  | a sender id that breaks BTK's rule: fewer than 3 characters, two spaces in a row, digits with `O` or `I` in their place | `from`     |
+  | a `template`: the XML API has none                                                                                      | `template` |
+  | a number that is not Turkish                                                                                            | `to`       |
+  | a control character in the text                                                                                         | `text`     |
 
 - **Dropped**: `reference` and `tags` (the format of `Tags` is not documented).
 - **Answer**: `ID: <id>` (with or without the space); the id is the recipient's `messageId`, and
@@ -114,6 +115,15 @@ application/xml; charset=utf-8`.
   dot (`VELO A.S`) is sent as it is. Mobildev publishes no character list; the dot comes from a
   working integration (2026-11-21). Other signs and Turkish letters are refused before the call
   until a source says Mobildev takes them.
+- **BTK's rule for sender ids** (2026-12-19, sms-22): since 2026-04-01 the alphanumeric sender
+  id of an application's message in Turkey has 3 to 11 characters, does not start or end with a
+  space, has no two spaces in a row, and has no letters standing in for the digits of a number
+  (`O` for `0`, `I` for `1`). A `from` that breaks it is refused before the call
+  (`SmsInvalidError`, `field` `from`); the `from` of the options stops the connect
+  (`leyyo.sms.mobildev.wrong-sender-id`). The decision judges the intent of such letters, which code
+  cannot: the driver refuses only an id made of digits, `O` and `I` alone (`O85O3O5I`), never a
+  name with those letters (`OTO KIOSK 1`). An id of digits only never reaches the driver: the
+  base reads it as a short code or a phone number.
 - **Delivery reports** (`MainReportRoot` with `Action` 3 and `MsgID`) are not read: delivery
   reports are not in the base (`docs/design.md`, decision 13).
 - No retries (`docs/design.md`).
@@ -154,6 +164,36 @@ The same document describes a newer JSON API (`/v1/transactional/send` with an A
 HMAC-SHA256 signature in `X-Signature`, and OAuth2 for campaigns), but its request and answer are
 shown inconsistently (both XML and JSON examples, placeholder answers); the driver stays on the XML
 API until that is settled.
+
+## Documents
+
+Read on 2026-12-19, besides the documents each section above names:
+
+- Mobildev's [integrator documentation](https://docs.mobildev.com/process/mobildev-api/entegrator),
+  read again 2026-12-19: still version 1.0, last changed 2025-03-26.
+  - The JSON API (sms-19) is still not settled. Its headers are given (`X-API-Key`,
+    `X-Timestamp`, `X-Nonce`, `X-Signature`: the hex HMAC-SHA256 of
+    `method\npath\ntimestamp\nnonce\nbody` with the API secret), but the body of
+    `POST /v1/transactional/send` is shown as the XML `MainmsgBody` in "İstek Gövdesi", whose
+    table documents `Action` only, and as JSON (`to`, `message`, in one example `template_id`) in
+    the code examples; the answer is shown as the text `ID:<id>` in one place and as a JSON
+    `success: true` in a test case; the answer of the status query is a heading, not a sample;
+    the signature of the curl example is the placeholder `hesaplanacak_hmac`. Missing for a
+    driver: one body (its fields and their types), one answer of a send and of an error, and how
+    the id of a message is read from it.
+  - Delivery reports (sms-290): only a query (`GET /v1/transactional/status/{message_id}`). The
+    document names webhooks for the end of a campaign, the end of an API key and a withdrawn
+    consent, "details from support", with no address field and no body; no push of delivery
+    reports is described, so the driver reads none (`report` answers
+    `leyyo.sms.report.unsupported`).
+- BTK's board decision [2025/DK-YED/398](https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/03/55cc1c4f-a85c-4505-8d76-43c2b3098046.pdf)
+  of 2025-12-16, "Arayan Hat Bilgisi (CLI) Kullanımına İlişkin Usul ve Esaslarda Değişiklik"
+  (found through the search of <https://www.btk.gov.tr/kurul-kararlari>), read 2026-12-19: it
+  adds paragraph 3 to article 7 of the CLI rules, for the alphanumeric sender id of the messages
+  of applications (A2P): (a) at least 3 and at most 11 characters; (b) not digits only, the
+  allocated short numbers of the national numbering plan aside, and no alphanumeric characters
+  used to imitate a number (its examples: `O` for `0`, `I` for `1`); (c) no space at its start or
+  end, no two or more spaces in a row. In force since 2026-04-01 (its article 4).
 
 ## Tests
 

@@ -54,6 +54,7 @@ SmsClicksend.configure(SMS_CLICKSEND_CONFIG); // `main`, SMS_CLICKSEND_*
 | `source`        | `SOURCE`          | none                         | `source` of every message: the name of the application                                                       |
 | `baseUrl`       | `BASE_URL`        | `https://rest.clicksend.com` | the address of the API (a proxy, a test)                                                                     |
 | `insecure`      | `INSECURE_REASON` | none                         | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `reportSecret`  | `REPORT_SECRET`   | none                         | the secret of the address of the delivery receipts (`?secret=`), checked by `report`                         |
 | `from`          | `FROM`            | none                         | the sender of the messages that give none                                                                    |
 | `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                     | one send; also the client's limit; `0` for none                                                              |
 | `eager`         | `EAGER`           | off                          | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
@@ -90,6 +91,32 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
   `SmsProviderError`.
 - No retries (`docs/design.md`).
 
+## Delivery reports
+
+`report` reads the delivery receipt ClickSend posts to the address of a delivery report rule with
+the action `URL` (Messaging Settings > SMS > Delivery Report Rules of the dashboard, or
+`POST /v3/automations/sms/receipts` with `action: "URL"`), one receipt per call. ClickSend
+documents no signature of that call, so the secret of the address is the check: give the rule the
+address with `?secret=<reportSecret>` (`SMS_CLICKSEND_REPORT_SECRET`); another secret or none is
+refused (`SmsReportSignatureError`).
+
+| Field of the receipt | In the report                                                                                                                     |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `message_id`         | `messageId` (the `message_id` of the send); a receipt without one gives no report                                                 |
+| `status_code`        | `providerStatus`; `201` is `delivered`, `200` `sent`, `301` `failed`; `300` and any other code `unknown`                          |
+| `error_code`         | `reason`, when it is not `null`                                                                                                   |
+| `timestamp`          | `at` (Unix seconds)                                                                                                               |
+| the others           | not read: `timestamp_send`, `status_text`, `error_text`, `custom_string`, `subaccount_id`, `message_type`; there is no `to` field |
+
+- `300` is a temporary network error that ClickSend sends again on its own, so it is `unknown`,
+  not `failed`: a later receipt tells. An expired receipt comes as `301` like every other failure
+  (only its text differs), so it is `failed`, not `expired`.
+- ClickSend's pages name the fields of a receipt but not the form of the call (a form body or
+  JSON), so the driver reads both: a body that starts with `{` as a JSON object, anything else as
+  a form body.
+- To try it, `POST /v3/sms/receipts` with `{ "url": "<the address>" }` makes ClickSend post a test
+  receipt (its `message_id` is of no real message).
+
 ## Errors
 
 The `response_code` of ClickSend's envelope (or a message's `status`) first, then the status
@@ -111,6 +138,24 @@ Relied on: [Send SMS](https://developers.clicksend.com/docs/messaging/sms/other/
 `message_id`, `message_parts`; "up to 1000 messages" per call in its Perl sample), and
 [the API overview](https://developers.clicksend.com/docs) (Basic of the API username and key, the
 HTTP status codes and the application status codes), read 2026-11-21.
+
+For the delivery receipts, read 2026-12-19:
+[Delivery receipts](https://developers.clicksend.com/docs/messaging/sms/other/delivery-receipts)
+and the `sms_receipt` schema of
+[the SMS OpenAPI document](https://developers.clicksend.com/docs/_spec/messaging/sms.yaml) (a
+receipt "can be received at your webhook URL"; its fields `timestamp_send`, `timestamp` in Unix
+format, `message_id`, `status_code`, `status_text`, `error_code` and `error_text` (`null` without
+an error), `custom_string`, `subaccount_id`, `message_type`; the test receipt of
+`POST /v3/sms/receipts`),
+[Create SMS Delivery Receipt Rule](https://developers.clicksend.com/docs/automations/sms/other/create-sms-delivery-receipt-rule)
+(`rule_name`, `match_type`, `action` with `URL` and `POLL`, `action_address`, `enabled`; unlike the
+inbound rule it documents no `webhook_type`),
+[the voice receipts](https://developers.clicksend.com/docs/_spec/messaging/voice-messaging.yaml)
+("the following variables will be posted to the URL specified", the same fields) and
+[the list of SMS gateway error codes](https://help.clicksend.com/article/8cc479qlbb-list-of-sms-gateway-error-codes)
+(200 passed to the network, queued or scheduled; 201 received on the handset; 300 a temporary
+error, sent again; 301 failed). No page describes a signature, a token or the addresses the calls
+come from; none says whether the SMS receipt is posted as a form or as JSON.
 
 ## Tests
 

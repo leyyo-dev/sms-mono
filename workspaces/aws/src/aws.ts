@@ -1,4 +1,4 @@
-import type { HookSet } from '@leyyo/core';
+import { DeveloperError, type HookSet } from '@leyyo/core';
 import {
   SMS_CALL_TIMEOUT_MS,
   SmsAuthenticationError,
@@ -15,7 +15,10 @@ import {
   type SmsErrorClass,
   type SmsHook,
   type SmsRecipientResult,
+  type SmsReport,
+  type SmsReportStatus,
   type SmsSettings,
+  type WireReport,
   type WireSms,
   type SmsTransport,
 } from '@leyyo/sms';
@@ -27,6 +30,7 @@ import type {
   SendTextMessageCommandInput,
 } from '@aws-sdk/client-pinpoint-sms-voice-v2';
 import { SmsAwsConfig, type SmsAwsOptions } from './config/aws.config.ts';
+import { SnsVerifier } from './sns-verifier.ts';
 
 /**
  * The library's own options of `.native(...)`: the SDK's client config (`credentials` as a
@@ -123,6 +127,43 @@ const NAMES: Readonly<Record<string, SmsErrorClass>> = {
 };
 
 /**
+ * The hosts of Amazon SNS a certificate or a confirmation may be on: the regional endpoint of the
+ * `aws`, `aws-us-gov` (`sns.<region>.amazonaws.com`) and `aws-cn` (`.amazonaws.com.cn`)
+ * partitions, the default pattern of the message validator of AWS.
+ */
+const SNS_HOST = /^sns\.[a-z0-9-]{3,}\.amazonaws\.com(\.cn)?$/;
+
+/** `messageStatus` of an event of End User Messaging SMS and where the message stands. */
+const AWS_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  // Accepted or queued at AWS.
+  ACCEPTED: 'queued',
+  QUEUED: 'queued',
+  // On its way: sent, in delivery, accepted by the carrier.
+  SENT: 'sent',
+  PENDING: 'sent',
+  SUCCESSFUL: 'sent',
+  // On the recipient's device.
+  DELIVERED: 'delivered',
+  // Not delivered.
+  FAILED: 'failed',
+  UNREACHABLE: 'failed',
+  CARRIER_UNREACHABLE: 'failed',
+  TTL_EXPIRED: 'expired',
+  // Refused: the number, the body, a block of the device, the carrier or the account.
+  INVALID: 'rejected',
+  INVALID_MESSAGE: 'rejected',
+  BLOCKED: 'rejected',
+  CARRIER_BLOCKED: 'rejected',
+  SPAM: 'rejected',
+  UNROUTABLE: 'rejected',
+  PROTECT_BLOCKED: 'rejected',
+  UNKNOWN: 'unknown',
+};
+
+/** The statuses whose description is no reason of a failure. */
+const FINE: ReadonlySet<SmsReportStatus> = new Set(['queued', 'sent', 'delivered']);
+
+/**
  * AWS End User Messaging SMS (formerly Amazon Pinpoint SMS and Voice, v2) over `SendTextMessage`,
  * through the AWS SDK (`@aws-sdk/client-pinpoint-sms-voice-v2`): the API needs SigV4 signing,
  * which only the SDK does well (`docs/design.md`). `SmsAws.configure(SMS_AWS_CONFIG)` reads
@@ -146,6 +187,106 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
    */
   protected override transportOf(options: SmsAwsOptions): readonly SmsTransport[] {
     return options.endpoint === undefined ? [] : [{ address: options.endpoint }];
+  }
+
+  /** The verifier of the Amazon SNS messages of the delivery reports, with its certificates. */
+  private _sns: SnsVerifier | undefined;
+
+  /**
+   * The events of a configuration set's Amazon SNS event destination, posted by an HTTP/S
+   * subscription of the topic (raw message delivery off): the topic is `reportTopicArn`, the
+   * signature of the SNS message holds (`SignatureVersion` 1 or 2, the certificate of
+   * `SigningCertURL` from an Amazon SNS host), then a `Notification` gives the report of its SMS
+   * event (`Message`), a `SubscriptionConfirmation` is confirmed with a `GET` of its
+   * `SubscribeURL` and gives none, as an `UnsubscribeConfirmation` (which is never visited).
+   * @throws {DeveloperError} `leyyo.sms.aws.missing-report-topic`.
+   * @see https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message.html
+   * @see https://docs.aws.amazon.com/sms-voice/latest/userguide/configuration-sets-event-format.html
+   */
+  protected override async reportsOf(wire: WireReport): Promise<readonly SmsReport[]> {
+    const { reportTopicArn } = this.resolved();
+    if (reportTopicArn === undefined || reportTopicArn === '') {
+      throw new DeveloperError(
+        'leyyo.sms.aws.missing-report-topic',
+        'Delivery reports of AWS need the ARN of their Amazon SNS topic',
+        {
+          connection: this.name,
+          driver: this.tech,
+          hint: 'Amazon SNS signs the messages of every topic of every account alike; only the topic tells the reports of this account from a message somebody else published.',
+          fix: "Set reportTopicArn (SMS_AWS_REPORT_TOPIC_ARN) to the ARN of the topic of the configuration set's event destination.",
+        },
+      );
+    }
+    if (wire.headers['x-amz-sns-rawdelivery'] === 'true') {
+      throw this.refuseReport('raw message delivery: the message carries no signature');
+    }
+    const message = this.reportJsonOf(wire);
+    if (message['TopicArn'] !== reportTopicArn) {
+      throw this.refuseReport('the TopicArn is not reportTopicArn');
+    }
+    this._sns ??= new SnsVerifier(
+      (reason) => this.refuseReport(reason),
+      (url) => this.isSnsUrl(url),
+    );
+    const type = await this._sns.verify(message);
+    if (type === 'SubscriptionConfirmation') {
+      await this._sns.confirm(message['SubscribeURL']);
+    }
+    return type === 'Notification' ? this._reportsOfEvent(message['Message']) : [];
+  }
+
+  /**
+   * Whether an address named by an Amazon SNS message (its certificate, its confirmation) may be
+   * called: `https` on the regional endpoint of Amazon SNS (`sns.<region>.amazonaws.com`, also
+   * `.amazonaws.com.cn`), on the default port. The body of a webhook names the address, so
+   * anything else would let its sender choose the key that verifies it, or a host this server
+   * calls. A test lets its fake through.
+   */
+  protected isSnsUrl(url: URL): boolean {
+    return url.protocol === 'https:' && url.port === '' && SNS_HOST.test(url.hostname);
+  }
+
+  /**
+   * The report of the event in `Message` of a notification: a `TEXT_*` event of End User
+   * Messaging SMS with its `messageId`; none for anything else (a voice or MMS event, a message
+   * that is no event).
+   */
+  private _reportsOfEvent(message: unknown): readonly SmsReport[] {
+    let event: unknown;
+    try {
+      event = JSON.parse(String(message));
+    } catch {
+      return [];
+    }
+    if (typeof event !== 'object' || event === null) {
+      return [];
+    }
+    const fields = event as Readonly<Record<string, unknown>>;
+    const text = (name: string): string | undefined => {
+      const value = fields[name];
+      return typeof value === 'string' && value !== '' ? value : undefined;
+    };
+    const eventType = text('eventType');
+    const messageId = text('messageId');
+    if (eventType?.startsWith('TEXT_') !== true || messageId === undefined) {
+      return [];
+    }
+    const to = text('destinationPhoneNumber');
+    const providerStatus = text('messageStatus') ?? eventType.slice('TEXT_'.length);
+    const status = AWS_STATUSES[providerStatus] ?? 'unknown';
+    const description = text('messageStatusDescription');
+    const timestamp = fields['eventTimestamp'];
+    const at = typeof timestamp === 'number' ? new Date(timestamp) : undefined;
+    return [
+      {
+        messageId,
+        ...(to === undefined ? {} : { to }),
+        status,
+        providerStatus,
+        ...(FINE.has(status) || description === undefined ? {} : { reason: description }),
+        ...(at === undefined || Number.isNaN(at.getTime()) ? {} : { at: at.toISOString() }),
+      },
+    ];
   }
 
   /** The setup of an AWS End User Messaging SMS connection; `main` without a name. */

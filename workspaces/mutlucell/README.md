@@ -93,12 +93,13 @@ opening makes no call.
   `default` would turn Turkish letters into Latin ones (`ş` to `s`).
 - **Refused before the call** (`SmsInvalidError` with the `field`):
 
-  | What                                                               | `field`    |
-  | ------------------------------------------------------------------ | ---------- |
-  | a phone number or a short code as sender (an originator is a name) | `from`     |
-  | a `template`: Mutlucell has none                                   | `template` |
-  | a number that is not Turkish                                       | `to`       |
-  | a control character in the text                                    | `text`     |
+  | What                                                                                                                    | `field`    |
+  | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
+  | a phone number or a short code as sender (an originator is a name)                                                      | `from`     |
+  | a sender id that breaks BTK's rule: fewer than 3 characters, two spaces in a row, digits with `O` or `I` in their place | `from`     |
+  | a `template`: Mutlucell has none                                                                                        | `template` |
+  | a number that is not Turkish                                                                                            | `to`       |
+  | a control character in the text                                                                                         | `text`     |
 
 - **Dropped**: `reference` and `tags` (the gateway keeps neither).
 - **Answer**: `$<id>#<credits>`; the id is the message's `messageId`. The answer has no result per
@@ -111,6 +112,15 @@ opening makes no call.
   differ by one on long texts.
 - **Sender ids**: letters, digits and spaces only (no `senderChars`): Mutlucell publishes no
   character list.
+- **BTK's rule for sender ids** (2026-12-19, sms-22): since 2026-04-01 the alphanumeric sender
+  id of an application's message in Turkey has 3 to 11 characters, does not start or end with a
+  space, has no two spaces in a row, and has no letters standing in for the digits of a number
+  (`O` for `0`, `I` for `1`). A `from` that breaks it is refused before the call
+  (`SmsInvalidError`, `field` `from`); the `from` of the options stops the connect
+  (`leyyo.sms.mutlucell.wrong-sender-id`). The decision judges the intent of such letters, which code
+  cannot: the driver refuses only an id made of digits, `O` and `I` alone (`O85O3O5I`), never a
+  name with those letters (`OTO KIOSK 1`). An id of digits only never reaches the driver: the
+  base reads it as a short code or a phone number.
 - No retries (`docs/design.md`).
 
 ## Errors
@@ -135,6 +145,32 @@ Relied on: Mutlucell's [API documents](https://www.mutlucell.com.tr/toplusmsapi/
 for the address, the content type and `$id#credits`, `hm_xml_olustururken_dikkat_edilme.htm` for
 the escaping and the 8 MB limit, `hm_hata_kodlari.htm`, `hm_kontr_sorgulama.htm` and
 `hm_trke_karakterli_sms_gnderimi.htm`), read 2026-11-21.
+
+## Documents
+
+Read on 2026-12-19, besides the documents each section above names:
+
+- Mutlucell's [API documents](https://www.mutlucell.com.tr/toplusmsapi/), every page of their
+  table of contents, read 2026-12-19 (the pages have no date):
+  - Delivery reports (sms-290): only queries, `hm_paket_raporu.htm` (`POST /smsgw-ws/gtblkrprtex` with the package id; a line per number with its status code `0` to
+    `15`) and `hm_gnderim_raporlari.htm` (`POST /smsgw-ws/gtsummaryex`, the packages of a time
+    range), to be asked at most every 15 minutes. No page describes a push to an address of the
+    account (no callback or webhook), so the driver reads no delivery reports (`report` answers
+    `leyyo.sms.report.unsupported`).
+  - Numbers abroad (sms-15): `hm_numbs_elementi.htm` says the format of a number does not matter
+    and shows Turkish numbers only (`533 111 22 33`, `(90) 533 0001122`, `05420001100`,
+    `905050101010`; `+905551112233` on `hm_diger_dillerle_sms_gnderimi.htm`). No page says how a
+    number of another country is written (with `00`, with `+`, or not at all) or that the gateway
+    sends abroad, so the driver still refuses numbers outside Turkey.
+  - `hm_originatr_nedir.htm`: an originator has at most 11 characters and no Turkish letters.
+- BTK's board decision [2025/DK-YED/398](https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/03/55cc1c4f-a85c-4505-8d76-43c2b3098046.pdf)
+  of 2025-12-16, "Arayan Hat Bilgisi (CLI) Kullanımına İlişkin Usul ve Esaslarda Değişiklik"
+  (found through the search of <https://www.btk.gov.tr/kurul-kararlari>), read 2026-12-19: it
+  adds paragraph 3 to article 7 of the CLI rules, for the alphanumeric sender id of the messages
+  of applications (A2P): (a) at least 3 and at most 11 characters; (b) not digits only, the
+  allocated short numbers of the national numbering plan aside, and no alphanumeric characters
+  used to imitate a number (its examples: `O` for `0`, `I` for `1`); (c) no space at its start or
+  end, no two or more spaces in a row. In force since 2026-04-01 (its article 4).
 
 ## Tests
 

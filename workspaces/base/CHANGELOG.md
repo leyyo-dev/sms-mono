@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.35 (2026-12-23)
+
+sms: verification (/verify, four drivers), delivery reports in five more drivers, shift tables as sub-entries, Vonage signed requests, Alibaba template API, BTK sender ids; new sms-bird and sms-yandex; Sinch conversation API (sms-290, sms-632, sms-12, sms-10, sms-14, sms-22, sms-3, sms-4, sms-5)
+
 ## 0.1.33 (2026-12-18)
 
 Move the pool onto core's dataSourcePools (common-1980)

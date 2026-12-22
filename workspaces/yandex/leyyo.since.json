@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.yandex.SmsYandexConfig": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.accessKeyId": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.baseUrl": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.callTimeoutMs": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.eager": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.from": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.iamToken": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.insecure": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.region": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.secretAccessKey": "0.1.0",
+  "leyyo.sms.yandex.SmsYandexConfig.smsType": "0.1.0"
+}

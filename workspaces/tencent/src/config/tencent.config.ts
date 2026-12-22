@@ -39,6 +39,11 @@ export interface SmsTencentOptions extends SmsOptions {
    * `https://sms.intl.tencentcloudapi.com` for an international account (or a test server).
    */
   readonly endpoint?: string | undefined;
+  /**
+   * The secret of the address Tencent posts the status callbacks to: the query parameter `secret`
+   * of that address, checked by `report` (Tencent documents no signature of the callback).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -76,6 +81,10 @@ export class SmsTencentConfig implements SmsTencentOptions {
   @Field('leyyo.core.PlainText | undefined')
   @Sealed()
   endpoint: string | undefined;
+  /** `SMS_TENCENT_REPORT_SECRET`: the secret of the address of the status callbacks. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_TENCENT_FROM`: the sender id (`SenderId`) of the messages to other countries that give none. */
   @Field('leyyo.core.PlainText | undefined')
   from: string | undefined;

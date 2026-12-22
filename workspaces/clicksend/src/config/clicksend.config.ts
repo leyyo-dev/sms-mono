@@ -17,6 +17,11 @@ export interface SmsClicksendOptions extends SmsOptions {
   readonly source?: string | undefined;
   /** The address of the API; `https://rest.clicksend.com` when missing (a proxy, a test server). */
   readonly baseUrl?: string | undefined;
+  /**
+   * The secret of the address ClickSend posts the delivery receipts to: the query parameter
+   * `secret` of that address, checked by `report` (ClickSend documents no signature).
+   */
+  readonly reportSecret?: string | undefined;
 }
 
 /**
@@ -41,6 +46,10 @@ export class SmsClicksendConfig implements SmsClicksendOptions {
   @Field('leyyo.core.PlainText | undefined')
   @Sealed()
   baseUrl: string | undefined;
+  /** `SMS_CLICKSEND_REPORT_SECRET`: the secret of the address of the delivery receipts. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  reportSecret: string | undefined;
   /** `SMS_CLICKSEND_FROM`: the sender of the messages that give none (a number, an alpha tag). */
   @Field('leyyo.core.PlainText | undefined')
   from: string | undefined;

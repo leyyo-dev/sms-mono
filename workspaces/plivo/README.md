@@ -126,6 +126,15 @@ the deprecated `dlt_*`, `message_uuid`, `api_id`),
 numbers, `invalid_number`) and [API responses](https://docs.plivo.com/docs/messaging/api/response)
 (the statuses and `{ api_id, error }`), read 2026-11-21.
 
+Read again on 2026-12-19 for the bulk `dst`:
+[bulk messaging](https://docs.plivo.com/docs/messaging/api/message/bulk-messaging) says "A unique
+message_uuid is generated for each valid destination number, and the entire list of UUIDs is
+returned in the message_uuid parameter in the response body", with an answer of two uuids and one
+`invalid_number`, and [send a message](https://www.plivo.com/docs/messaging/api/message/send-a-message)
+shows an answer of one uuid. Neither says that the uuids follow the order of the numbers of
+`dst`, and the answer carries no number next to a uuid, so the driver still sends one call per
+recipient.
+
 ## Tests
 
 `smsSuite` and the driver's own checks run against a fake of the Message API on a local HTTP

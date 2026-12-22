@@ -10,3 +10,9 @@ export {
   type SmsSuiteTarget,
 } from './suite.ts';
 export { smsTransportCheck, type SmsTransportCase } from './transport.ts';
+export {
+  smsVerifySuite,
+  type SmsVerifySuiteFactory,
+  type SmsVerifySuiteFailure,
+  type SmsVerifySuiteTarget,
+} from './verify-suite.ts';

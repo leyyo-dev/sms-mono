@@ -5,8 +5,10 @@ import { SmsConnectionScopeItems } from './sms-connection-scope.ts';
 import { SmsEncodingItems } from './sms-encoding.ts';
 import { SmsReportStatusItems } from './sms-report-status.ts';
 import { SmsSenderKindItems } from './sms-sender-kind.ts';
+import { SmsShiftTableItems } from './sms-shift-table.ts';
 
 defineLiteral(SmsConnectionScopeItems, 'leyyo.sms.SmsConnectionScope');
 defineLiteral(SmsEncodingItems, 'leyyo.sms.SmsEncoding');
 defineLiteral(SmsSenderKindItems, 'leyyo.sms.SmsSenderKind');
 defineLiteral(SmsReportStatusItems, 'leyyo.sms.SmsReportStatus');
+defineLiteral(SmsShiftTableItems, 'leyyo.sms.SmsShiftTable');

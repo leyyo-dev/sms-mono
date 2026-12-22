@@ -86,17 +86,27 @@ in the account's SMS settings (else 401). The client sends no correlation id, no
   recipient abroad it is left out, as Verimor asks; Verimor then chooses from the text.
 - **Refused before the call** (`SmsInvalidError` with the `field`):
 
-  | What                                                                            | `field`    |
-  | ------------------------------------------------------------------------------- | ---------- |
-  | a phone number or a short code as sender (`NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED`) | `from`     |
-  | a `template`: Verimor has none                                                  | `template` |
-  | more than 50,000 recipients                                                     | `to`       |
-  | a `validityMs` above 48 hours                                                   | `validity` |
+  | What                                                                                                                    | `field`    |
+  | ----------------------------------------------------------------------------------------------------------------------- | ---------- |
+  | a phone number or a short code as sender (`NUMERIC_SOURCE_ADDRESS_NOT_ALLOWED`)                                         | `from`     |
+  | a sender id that breaks BTK's rule: fewer than 3 characters, two spaces in a row, digits with `O` or `I` in their place | `from`     |
+  | a `template`: Verimor has none                                                                                          | `template` |
+  | more than 50,000 recipients                                                                                             | `to`       |
+  | a `validityMs` above 48 hours                                                                                           | `validity` |
 
 - **Sender ids**: letters, digits, spaces and `*`, `-`, `.` (`senderChars`), the characters of
   Verimor's header rules (`INVALID_HEADER_NAME` of `POST /v2/header_requests`); Turkish letters
   are refused before the call. One older page of Verimor allows letters, digits and spaces only;
   the API's own error text is taken as the rule.
+- **BTK's rule for sender ids** (2026-12-19, sms-22): since 2026-04-01 the alphanumeric sender
+  id of an application's message in Turkey has 3 to 11 characters, does not start or end with a
+  space, has no two spaces in a row, and has no letters standing in for the digits of a number
+  (`O` for `0`, `I` for `1`). A `from` that breaks it is refused before the call
+  (`SmsInvalidError`, `field` `from`); the `from` of the options stops the connect
+  (`leyyo.sms.verimor.wrong-sender-id`). The decision judges the intent of such letters, which code
+  cannot: the driver refuses only an id made of digits, `O` and `I` alone (`O85O3O5I`), never a
+  name with those letters (`OTO KIOSK 1`). An id of digits only never reaches the driver: the
+  base reads it as a short code or a phone number.
 - **Dropped**: `tags` (the API keeps none).
 - **Answer**: the plain-text campaign id is the message's `messageId`; the answer has no result
   per recipient, so every recipient is accepted. An answer that is no number fails with
@@ -137,6 +147,19 @@ Relied on: [Verimor SMS API document](https://github.com/verimor/SMS-API/blob/ma
 ISO 8601, `datacoding` and its rule for numbers abroad, 50,000 messages a request, the plain-text
 answers, the error texts, the part limits, the request limits), read 2026-11-21 (last changed
 2026-03-18).
+
+## Documents
+
+Read on 2026-12-19, besides the documents each section above names:
+
+- BTK's board decision [2025/DK-YED/398](https://www.btk.gov.tr/s3/web-btk-site/7708c26c-5161-4919-8b3d-daa31d4ac8fb/2026/03/55cc1c4f-a85c-4505-8d76-43c2b3098046.pdf)
+  of 2025-12-16, "Arayan Hat Bilgisi (CLI) Kullanımına İlişkin Usul ve Esaslarda Değişiklik"
+  (found through the search of <https://www.btk.gov.tr/kurul-kararlari>), read 2026-12-19: it
+  adds paragraph 3 to article 7 of the CLI rules, for the alphanumeric sender id of the messages
+  of applications (A2P): (a) at least 3 and at most 11 characters; (b) not digits only, the
+  allocated short numbers of the national numbering plan aside, and no alphanumeric characters
+  used to imitate a number (its examples: `O` for `0`, `I` for `1`); (c) no space at its start or
+  end, no two or more spaces in a row. In force since 2026-04-01 (its article 4).
 
 ## Tests
 

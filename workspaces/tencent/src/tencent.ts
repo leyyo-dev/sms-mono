@@ -18,6 +18,9 @@ import {
   type SmsSettings,
   type SmsTemplate,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
   type SmsTransport,
 } from '@leyyo/sms';
 import {
@@ -110,6 +113,12 @@ const FAMILIES: Readonly<Record<string, SmsErrorClass>> = {
   InternalError: SmsProviderError,
 };
 
+/** `report_status` of a status callback. */
+const REPORT_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  SUCCESS: 'delivered',
+  FAIL: 'failed',
+};
+
 /** A variable of a Tencent template: `{1}`, `{2}`, ... */
 const VARIABLE = /^[1-9]\d*$/;
 
@@ -142,6 +151,54 @@ export class SmsTencent extends SmsBase<HttpClient, SmsTencentOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('tencent', name, settings, undefined, hooks);
+  }
+
+  /**
+   * The statuses of a status callback (a JSON array, up to 100 entries of one or several sends):
+   * checked by the secret of its address (`reportSecret`, the query parameter `secret`), since
+   * Tencent documents no signature of the callback. The `messageId` is `sid` (the `SerialNo` of a
+   * send). `user_receive_time` has no documented time zone, so it is left out.
+   * @see https://www.tencentcloud.com/document/api/382/43547
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    let items: unknown;
+    try {
+      items = JSON.parse(wire.body);
+    } catch {
+      throw this.refuseReport('a body that is no JSON');
+    }
+    if (!Array.isArray(items)) {
+      throw this.refuseReport('a body that is no list of statuses');
+    }
+    return items.flatMap((r: unknown): SmsReport[] => {
+      const item = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      const sid = item['sid'];
+      if (typeof sid !== 'string' || sid === '') {
+        return [];
+      }
+      const nation = item['nationcode'];
+      const mobile = item['mobile'];
+      const providerStatus = typeof item['report_status'] === 'string' ? item['report_status'] : '';
+      const status = REPORT_STATUSES[providerStatus] ?? 'unknown';
+      const code = item['errmsg'];
+      return [
+        {
+          messageId: sid,
+          ...(typeof nation === 'string' &&
+          typeof mobile === 'string' &&
+          /^\d+$/.test(nation) &&
+          /^\d+$/.test(mobile)
+            ? { to: `+${nation}${mobile}` }
+            : {}),
+          status,
+          providerStatus,
+          ...(status !== 'delivered' && typeof code === 'string' && code !== ''
+            ? { reason: code }
+            : {}),
+        },
+      ];
+    });
   }
 
   /**

@@ -6,3 +6,9 @@ export {
   type SmsMemoryMessage,
   type SmsMemoryOptions,
 } from './memory.ts';
+export {
+  SmsVerifyMemory,
+  SmsVerifyMemorySetup,
+  type SmsVerifyMemoryEntry,
+  type SmsVerifyMemoryOptions,
+} from './verify-memory.ts';

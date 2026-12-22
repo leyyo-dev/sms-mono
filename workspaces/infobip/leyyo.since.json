@@ -12,5 +12,20 @@
   "leyyo.sms.infobip.SmsInfobipConfig.password": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.reportSecret": "2.0.0",
   "leyyo.sms.infobip.SmsInfobipConfig.shouldUseToken": "2.0.0",
-  "leyyo.sms.infobip.SmsInfobipConfig.username": "2.0.0"
+  "leyyo.sms.infobip.SmsInfobipConfig.username": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.apiKey": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.applicationId": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.baseUrl": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.eager": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.emailFrom": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.emailMessageId": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.from": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.insecure": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.messageId": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.password": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.shouldLookUp": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.username": "2.0.0",
+  "leyyo.sms.infobip.SmsVerifyInfobipConfig.voiceMessageId": "2.0.0"
 }

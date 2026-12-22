@@ -7,12 +7,13 @@ import { SMS_VONAGE_CONFIG, SmsVonage } from '@leyyo/sms-vonage';
 import { attachFetch } from './fake-api.ts';
 
 // Sends one real SMS through Vonage when the account, a sender and the recipient are all set:
-// SMS_VONAGE_API_KEY, SMS_VONAGE_API_SECRET, SMS_VONAGE_FROM and SMS_VONAGE_TEST_TO. Skipped
+// SMS_VONAGE_API_KEY, SMS_VONAGE_API_SECRET (or SMS_VONAGE_SIGNATURE_SECRET, with
+// SMS_VONAGE_SIGNATURE_METHOD, for a signed send), SMS_VONAGE_FROM and SMS_VONAGE_TEST_TO. Skipped
 // otherwise. It prints nothing: no secret, no number.
 const env = testTool.envOf('SMS_VONAGE');
 const isSet =
   env['apiKey'] !== undefined &&
-  env['apiSecret'] !== undefined &&
+  (env['apiSecret'] !== undefined || env['signatureSecret'] !== undefined) &&
   env['from'] !== undefined &&
   env['testTo'] !== undefined;
 

@@ -1,7 +1,7 @@
 {
   "name": "@leyyo/sms-sinch",
-  "version": "0.1.17",
-  "description": "The Sinch driver of the Leyyo SMS senders: its SMS REST API (batches) through HttpClient of @leyyo/http, without the SDK",
+  "version": "0.1.18",
+  "description": "The Sinch driver of the Leyyo SMS senders: its SMS REST API (batches) or the SMS channel of its Conversation API, and its Verification API (one-time codes), through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
@@ -31,6 +31,11 @@
       "@leyyo/sms-mono": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./verify": {
+      "@leyyo/sms-mono": "./src/verify/index.ts",
+      "types": "./dist/verify/index.d.ts",
+      "default": "./dist/verify/index.js"
     }
   },
   "files": [
@@ -58,8 +63,9 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
-    "@leyyo/http": "^2.0.46"
+    "@leyyo/sms": "^0.1.35",
+    "@leyyo/http": "^2.0.46",
+    "@leyyo/webhook-signature": "^0.1.4"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.144",
@@ -67,6 +73,7 @@
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.27"
+    "@leyyo/test": "^2.0.27",
+    "@leyyo/webhook-signature": "^0.1.4"
   }
 }

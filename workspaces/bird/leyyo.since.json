@@ -1,0 +1,15 @@
+{
+  "leyyo.sms.bird.SmsBirdConfig": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.apiKey": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.baseUrl": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.callbackSecret": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.category": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.eager": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.from": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.insecure": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.messagingProfileId": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.region": "2.0.0",
+  "leyyo.sms.bird.SmsBirdConfig.webhookSecret": "2.0.0"
+}

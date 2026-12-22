@@ -59,6 +59,7 @@ class RentalNotifier {
 | `native`, `mapError(e, op?)`                  | the library's client; its errors turned into the classes                                                    |
 | `smses.get(name?)`, `smses.get(Class, name?)` | the connection of a name, typed by its class                                                                |
 | `smsSegmentTool.of(text, { shift })`          | the encoding and the parts of a text (GSM-7 or UCS-2), with a national shift table                          |
+| `smsShiftTables.attach(table)`                | makes a national shift table of `@leyyo/sms/shift/<language>` known to the count                            |
 
 ## Messages
 
@@ -149,8 +150,34 @@ single shift table first: `ç ğ ı ş Ğ İ Ş` take two septets, and its heade
 one part and 149 in each of more (`shift: 'turkish'` in the answer; sms-t628). A driver whose
 provider sends Turkish texts that way sets `shiftTable` (Netgsm, Verimor, Mutlucell), and the base
 counts its texts with it (sms-t629, sms-t630); without it a Turkish text counts as UCS-2. The
-Turkish locking shift table is not counted: it takes no character the single one doesn't. A
-provider's own count still wins in `results`.
+locking shift tables are not counted. A provider's own count still wins in `results`.
+
+The national tables are sub-entries of the package, one per language, so a process holds only
+those it counts with (sms-632); a table is attached once at start:
+
+| Sub-entry                     | Table                  | Two septets each (besides the default extension table) |
+| ----------------------------- | ---------------------- | ------------------------------------------------------ |
+| `@leyyo/sms/shift/turkish`    | `turkishShiftTable`    | `Ğ İ Ş ç ğ ı ş`                                        |
+| `@leyyo/sms/shift/spanish`    | `spanishShiftTable`    | `ç Á Í Ó Ú á í ó ú`                                    |
+| `@leyyo/sms/shift/portuguese` | `portugueseShiftTable` | `ê ç Ô ô Á á Ê À Í Ó Ú Ã Õ Â í ó ú ã õ â`              |
+
+```ts
+import { smsSegmentTool, smsShiftTables } from '@leyyo/sms';
+import { spanishShiftTable } from '@leyyo/sms/shift/spanish';
+
+smsShiftTables.attach(spanishShiftTable); // once, at start
+smsSegmentTool.of('Código: 4821', { shift: 'spanish' });
+// { encoding: 'gsm-7', units: 13, segments: 1, shift: 'spanish' }
+```
+
+- Attaching the same table again does nothing; a driver that sets `shiftTable` attaches its table
+  itself, so an application attaches one only for its own counts.
+- Counting with a table that is not attached is a developer error
+  (`leyyo.sms.shift.not-attached`), and so is another table under an attached name
+  (`leyyo.sms.shift.duplicate`; sms-t1021). A text the default alphabet takes never asks for the
+  table.
+- A letter of another language's table is UCS-2 still (sms-t1022, sms-t1023). The Indian
+  languages' tables (3GPP TS 23.038 A.2.4 and on) are not built: no driver sends with them.
 
 ## Sending at a time, whatever the driver
 
@@ -400,6 +427,60 @@ marks it down the same way; the other classes fail that send only.
 `sms_segments_total{connection}` (the parts of the accepted recipients). `outcome` is `ok`,
 `partial` (some recipients refused), `invalid`, `rejected`, `invalid-number`, `quota`, `timeout`,
 `unavailable`, `authentication` or `error`. Never a number, a text or a tag.
+
+## Verification (one-time codes)
+
+`@leyyo/sms/verify` is an area of its own for the providers' verification APIs (Twilio Verify,
+Vonage Verify, Infobip 2FA, Sinch Verification): the provider makes the code, sends it, keeps it
+and checks it, so the application stores no code. A driver is the `/verify` entry of its
+provider's package (`SmsVerifyTwilio` of `@leyyo/sms-twilio/verify`, `SmsVerifyVonage`,
+`SmsVerifyInfobip`, `SmsVerifySinch`), with its own config (`SMS_VERIFY_<DRIVER>_*`).
+
+```ts
+import { InjectSmsVerify, type SmsVerifyBase } from '@leyyo/sms/verify';
+import { SMS_VERIFY_TWILIO_CONFIG, SmsVerifyTwilio } from '@leyyo/sms-twilio/verify';
+
+SmsVerifyTwilio.configure(SMS_VERIFY_TWILIO_CONFIG).attach();
+
+class PhoneConfirmation {
+  @InjectSmsVerify() private accessor verify!: SmsVerifyBase;
+
+  start(phone: string) {
+    return this.verify.sendCode({ to: phone }); // { verificationId, to, channel, status: 'pending' }
+  }
+
+  async confirm(verificationId: string, code: string) {
+    const { isApproved, status } = await this.verify.checkCode({ verificationId, code });
+    return isApproved ? 'ok' : status; // 'pending' (wrong, try again) | 'expired' | 'failed'
+  }
+}
+```
+
+| Part                                              | What it is                                                                                          |
+| ------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `sendCode({ to, channel?, locale? })`             | starts a verification; `channel` is `sms` (default), `voice` or `email`, as the driver's `channels` |
+| `checkCode({ verificationId, code })`             | `{ verificationId, status, isApproved }`; a wrong code is an answer, never an error                 |
+| `smsVerifies.get(name?)`, `InjectSmsVerify(name)` | the connection of a name (`main` without one)                                                       |
+| `SmsVerifyHost` (joins on import)                 | opens eager connections at start, checks every config, health check `smsverify-<name>`              |
+| `SmsVerifyConfig`                                 | `SMS_VERIFY_EAGER`                                                                                  |
+
+- Statuses: `pending` (sent; also after a wrong code that may be tried again), `approved`,
+  `expired`, `failed` (no try left, or canceled). A verification the provider no longer knows is
+  `SmsVerifyNotFoundError`: start a new one.
+- Checked before the driver (`SmsVerifyInvalidError` with `field`): `to` (E.164, or an e-mail
+  address for `email`), `channel`, `locale` (a language tag), `verification-id`, `code` (3 to 12
+  letters and digits).
+- Errors: `SmsVerifyUnavailableError` (503, the only one that marks an optional connection down),
+  `SmsVerifyAuthenticationError`, `SmsVerifyQuotaError` (429), `SmsVerifyTimeoutError` (504,
+  `callTimeoutMs`, 1 minute by default), `SmsVerifyRejectedError` (422), `SmsVerifyNotFoundError`
+  (404), `SmsVerifyInvalidError` (400), `SmsVerifyProviderError` (502); the provider's code is
+  `reason`.
+- Metrics: `smsverify_calls_total{connection,op,outcome}`,
+  `smsverify_call_duration_seconds`, `smsverify_checks_total{connection,status}`; never a number,
+  a code or an id as a label.
+- In tests, `SmsVerifyMemory` of `@leyyo/sms/testing` sends nothing and keeps the code:
+  `verify.codeOf(verificationId)`; `failNext(e)`, `failOpen(e)`, and the options `codeLength`,
+  `ttlMs`, `maxAttempts`, `channels` (sms-t1055 to sms-t1060).
 
 ## Testing without a provider
 

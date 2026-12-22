@@ -107,6 +107,13 @@ timestamp within 5 minutes. One report per recipient of `payload.to[]`: `queued`
 `queued`, `sending_failed` and `delivery_failed` are `failed`, `delivery_unconfirmed` is `unknown`;
 the code of the first error is the reason.
 
+The public key of the portal (Keys & Credentials > Public Key) is the base64 of the raw 32 bytes
+of the ed25519 key: Telnyx's own Node SDK calls it the "Base64 string from Mission Control",
+decodes it and refuses anything but 32 bytes, and the Go, .NET and PHP samples of the webhook page
+use the decoded bytes as the key. The page itself names no format, and its Java sample passes the
+decoded bytes to `X509EncodedKeySpec` (an SPKI), so the driver keeps taking both: 32 bytes as the
+raw key, anything else as an SPKI DER.
+
 ## Errors
 
 The `code` of the first entry of `errors` first, then the status (`classOfStatus` of the base):
@@ -133,6 +140,18 @@ authentication, `from`, `messaging_profile_id`, a single `to`, `text`, `type`, `
 (5 minutes to 5 days ahead), [the messaging error codes](https://developers.telnyx.com/docs/messaging/messages/error-codes)
 and [the API error codes](https://developers.telnyx.com/docs/development/api-fundamentals/api-errors),
 read 2026-11-21.
+
+For the public key of the webhooks, read 2026-12-19:
+[receiving webhooks](https://developers.telnyx.com/docs/messaging/messages/receiving-webhooks)
+(`telnyx-signature-ed25519` is the "Base64-encoded Ed25519 signature" over
+`{timestamp}|{json_payload}`, a timestamp older than 5 minutes is refused, the key is found under
+Keys & Credentials > Public Key; no word on its format; Go
+`ed25519.PublicKey(pubKeyBytes)` of the base64-decoded key, Java `X509EncodedKeySpec`),
+[the webhook fundamentals](https://developers.telnyx.com/development/api-fundamentals/webhooks/receiving-webhooks)
+(the exact body bytes, no format of the key either) and
+[`src/lib/webhooks.ts` of telnyx-node](https://github.com/team-telnyx/telnyx-node/blob/master/src/lib/webhooks.ts)
+("Telnyx provides keys in base64 format", `Invalid public key: expected 32 bytes`, imported as a
+`raw` Ed25519 key).
 
 ## Tests
 

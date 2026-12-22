@@ -14,6 +14,7 @@ import {
   SmsUnavailableError,
   SmsEncodingItems,
   SmsSenderKindItems,
+  SmsShiftTableItems,
 } from '@leyyo/sms';
 import { SmsUncertainSendError } from '@leyyo/sms/delayed';
 import en from '../src/assets/i18n/en.json' with { type: 'json' };
@@ -39,7 +40,13 @@ describe('en texts', () => {
     for (const cls of classes) {
       assert.equal(typeof errors[cls.name], 'string', cls.name);
     }
-    testMatch.same(Object.keys(errors).sort(), classes.map((c) => c.name).sort());
+    // The verification area's classes share the root; sms-t1060 checks them.
+    testMatch.same(
+      Object.keys(errors)
+        .filter((n) => !n.startsWith('SmsVerify'))
+        .sort(),
+      classes.map((c) => c.name).sort(),
+    );
   });
 
   test('[sms-t108] each class answers its status', () => {
@@ -63,6 +70,7 @@ describe('en texts', () => {
       ['leyyo.sms.SmsEncoding', SmsEncodingItems],
       ['leyyo.sms.SmsSenderKind', SmsSenderKindItems],
       ['leyyo.sms.SmsReportStatus', SmsReportStatusItems],
+      ['leyyo.sms.SmsShiftTable', SmsShiftTableItems],
     ] as const) {
       assert.ok(texts[fqn] !== undefined, fqn);
       testMatch.same(Object.keys(texts[fqn]).sort(), [...items].sort());

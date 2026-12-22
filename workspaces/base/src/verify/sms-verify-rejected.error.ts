@@ -1,0 +1,12 @@
+import { ErrorDef, UnprocessableContentError } from '@leyyo/core';
+import { FQN } from '../namespace.ts';
+
+/**
+ * The provider refused the verification (422): a number it cannot reach or will not serve, a
+ * blocked destination, a channel the service lacks. `reason` carries the provider's code.
+ */
+@ErrorDef(FQN, {
+  message:
+    'Verification connection {{connection}} was refused the verification by the provider ({{op}})',
+})
+export class SmsVerifyRejectedError extends UnprocessableContentError {}

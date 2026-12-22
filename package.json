@@ -67,6 +67,8 @@
     "workspaces/smsglobal",
     "workspaces/skebby",
     "workspaces/gatewayapi",
+    "workspaces/bird",
+    "workspaces/yandex",
     "workspaces/http"
   ],
   "engines": {

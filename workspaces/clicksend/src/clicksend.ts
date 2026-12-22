@@ -17,6 +17,9 @@ import {
   type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
+  type SmsReport,
+  type SmsReportStatus,
+  type WireReport,
   type SmsTransport,
 } from '@leyyo/sms';
 import {
@@ -55,6 +58,17 @@ const SUCCESS = 'SUCCESS';
 
 /** An alpha tag of ClickSend: 3 to 11 characters, without spaces. */
 const ALPHA_TAG = /^[A-Za-z0-9+]{3,11}$/;
+
+/**
+ * The `status_code` of a delivery receipt: 200 passed to the network, 201 received on the handset,
+ * 301 failed for good. 300 (a temporary error that ClickSend sends again on its own) and any other
+ * code are `unknown`.
+ */
+const RECEIPT_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
+  '200': 'sent',
+  '201': 'delivered',
+  '301': 'failed',
+};
 
 /**
  * ClickSend's codes (`response_code` of the envelope, `status` of a message) that say more than
@@ -104,6 +118,40 @@ export class SmsClicksend extends SmsBase<HttpClient, SmsClicksendOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('clicksend', name, settings, undefined, hooks);
+  }
+
+  /**
+   * The delivery receipt of a delivery report rule with the action `URL` (one receipt per call):
+   * checked by the secret of its address (`reportSecret`, the query parameter `secret`), since
+   * ClickSend documents no signature. ClickSend's pages name the fields of a receipt but not the
+   * form of the call, so a form body and a JSON object are both read. A receipt names no
+   * recipient.
+   * @see https://developers.clicksend.com/docs/messaging/sms/other/delivery-receipts
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const fields: Readonly<Record<string, unknown>> = wire.body.trimStart().startsWith('{')
+      ? this.reportJsonOf(wire)
+      : this.reportFormOf(wire);
+    const messageId = this._receiptTextOf(fields['message_id']);
+    if (messageId === undefined) {
+      return [];
+    }
+    const code = this._receiptTextOf(fields['status_code']) ?? '';
+    const reason = this._receiptTextOf(fields['error_code']);
+    // Unix seconds.
+    const seconds = Number(this._receiptTextOf(fields['timestamp']));
+    return [
+      {
+        messageId,
+        status: RECEIPT_STATUSES[code] ?? 'unknown',
+        providerStatus: code,
+        ...(reason === undefined ? {} : { reason }),
+        ...(Number.isInteger(seconds) && seconds > 0
+          ? { at: new Date(seconds * 1000).toISOString() }
+          : {}),
+      },
+    ];
   }
 
   /**
@@ -254,6 +302,15 @@ export class SmsClicksend extends SmsBase<HttpClient, SmsClicksendOptions> {
       ...(typeof id === 'string' && id !== '' ? { messageId: id } : {}),
       ...(Number.isInteger(parts) && parts > 0 ? { segments: parts } : {}),
     };
+  }
+
+  /**
+   * A field of a receipt as text: a string or a number; none for an empty one and for `null`
+   * (also written out, as a form body does).
+   */
+  private _receiptTextOf(value: unknown): string | undefined {
+    const text = typeof value === 'number' ? String(value) : value;
+    return typeof text === 'string' && text !== '' && text !== 'null' ? text : undefined;
   }
 
   /** The error of a send ClickSend refused, by its code; `fallback` for another one. */

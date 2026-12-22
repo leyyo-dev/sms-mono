@@ -463,3 +463,220 @@ const reports = await smses.get('de').report({ url, headers, body }); // signatu
 **sms-u985** sms-t856, sms-t830, sms-t817, sms-t870, sms-t802, sms-t790, sms-t778, sms-t841,
 sms-t894, sms-t883, sms-t906, sms-t932, sms-t972, sms-t960, sms-t918, sms-t945, sms-t827,
 sms-t852, sms-t955
+
+## Segment counts for Spanish and Portuguese, and only the tables in use (2026-12-19)
+
+**Situation.** A service sends in Turkish, Spanish and Portuguese and shows the price of a text
+before it is sent. A provider that sends with a national shift table carries `ç`, `á` or `õ` in
+GSM-7 at two septets each; counted as UCS-2 the same text looks more than twice as expensive.
+
+**In NestJS.** A segment library is added per need, or the count is left to the provider's answer,
+which comes after the send.
+
+**What Leyyo offers.** The national single shift tables as sub-entries of the base, one per
+language, attached once:
+
+```ts
+import { smsSegmentTool, smsShiftTables } from '@leyyo/sms';
+import { portugueseShiftTable } from '@leyyo/sms/shift/portuguese';
+
+smsShiftTables.attach(portugueseShiftTable);
+smsSegmentTool.of('Código de confirmação: 4821', { shift: 'portuguese' });
+```
+
+**What it brings.**
+
+- Turkish, Spanish and Portuguese texts counted as the handset gets them (155 septets in one
+  part, 149 in each of more).
+- A process loads only the tables it uses; a driver that sends with one (Netgsm, Verimor,
+  Mutlucell) attaches its own.
+- A count with a table nobody attached stops with its fix, not with a wrong price.
+
+**sms-u1099** sms-t628, sms-t629, sms-t1021, sms-t1022, sms-t1023
+
+## One-time codes the application never sees (2026-12-19)
+
+**Situation.** Velo confirms a rider's phone number at sign-up and before a payout change. Making
+the code, storing it hashed, expiring it, counting wrong tries and limiting resends is security
+code every team writes again. Twilio Verify, Vonage Verify, Infobip 2FA and Sinch Verification do
+it at the provider, but each answers its own way: a wrong code is a 200 with `pending` at Twilio,
+a 400 at Vonage, a 200 with `pinError` at Infobip, and one of two answers at Sinch.
+
+**In NestJS.** There is no verification abstraction. A team installs the provider's SDK, wraps it
+in a provider of its own and writes the `try/catch` that tells "wrong code" from "expired" from
+"the provider is down", plus its own health indicator, metrics and timeout. Changing the provider
+changes every caller.
+
+**What Leyyo offers.** A verification connection per provider with one contract, in the `/verify`
+entry of the provider's SMS package:
+
+```ts
+import { smsVerifies } from '@leyyo/sms/verify';
+import { SMS_VERIFY_TWILIO_CONFIG, SmsVerifyTwilio } from '@leyyo/sms-twilio/verify';
+// or SmsVerifyVonage, SmsVerifyInfobip, SmsVerifySinch of their packages
+
+SmsVerifyTwilio.configure(SMS_VERIFY_TWILIO_CONFIG).attach(); // SMS_VERIFY_TWILIO_*
+
+const verify = smsVerifies.get();
+const { verificationId } = await verify.sendCode({ to: '+44 7700 900123', channel: 'sms' });
+const { isApproved, status } = await verify.checkCode({ verificationId, code: typed });
+// status: 'approved' | 'pending' (wrong, try again) | 'expired' | 'failed' (no try left)
+```
+
+**What it brings.**
+
+- A wrong code is an answer, never an exception, with every provider; only a verification the
+  provider no longer knows is an error (`SmsVerifyNotFoundError`): start a new one.
+- The code never enters the process, and the id holds no number and no code, so nothing sensitive
+  is stored or logged.
+- The same error classes (the provider's code as `reason`), call limit, health check and
+  `smsverify_*` metrics for every driver; switching the provider changes the setup line only.
+- SMS, a voice call or an e-mail by one `channel` field, where the provider offers it.
+- No SDK: `HttpClient` calls, Sinch's application signed requests made with `node:crypto`.
+- `SmsVerifyMemory` in tests: the test reads the code with `codeOf(verificationId)`, as the user
+  would read the message.
+
+**sms-u1100** sms-t1050, sms-t1051, sms-t1052, sms-t1053, sms-t1054, sms-t1055, sms-t1056,
+sms-t1057, sms-t1058, sms-t1059, sms-t1060, sms-t1066, sms-t1069, sms-t1074, sms-t1077, sms-t1082,
+sms-t1085, sms-t1090, sms-t1091, sms-t1094
+
+## Delivery reports of six more providers, and signed Vonage requests (2026-12-19)
+
+**Situation.** A service sends through Amazon, Azure, Tencent Cloud, ClickSend, Netgsm or Vonage
+and wants the delivery status of every message in its own table. Each of them posts another
+shape: an SNS envelope with a signature and a subscription to confirm, an Event Grid event with a
+validation handshake, a JSON array, a form. Vonage accounts may also require every request signed.
+
+**In NestJS.** One webhook controller per provider, each with its own verification code; the SNS
+signature and the Event Grid handshake are usually copied from a blog post.
+
+**What Leyyo offers.** The same `report({ url, headers, body })` on every connection; the driver
+verifies and reads its provider's shape.
+
+```ts
+const reports = await smses.get().report({ url, headers, body });
+// [{ messageId, to, status: 'delivered' | 'failed' | ..., reason?, at? }]
+```
+
+**What it brings.**
+
+- Amazon: only the configured topic is taken, its SNS signature verified with a certificate from
+  Amazon's own host; the subscription is confirmed by the driver.
+- Azure: the Event Grid validation is answered only towards Event Grid's own host.
+- Tencent Cloud, ClickSend and Netgsm: an address secret (`reportSecret`) guards the route, since
+  they sign nothing.
+- Vonage: with `signatureSecret` every request is signed and every signed receipt checked, with
+  the account's method (MD5 hash or an HMAC), within 5 minutes.
+- A report that cannot be verified is `SmsReportSignatureError`; it never changes a status.
+
+**sms-u1101** sms-t987, sms-t988, sms-t989, sms-t990, sms-t991, sms-t1019, sms-t1020, sms-t999,
+sms-t1000, sms-t1001, sms-t1002, sms-t1006, sms-t1007, sms-t992, sms-t993, sms-t994, sms-t995,
+sms-t996, sms-t997, sms-t998, sms-t1018
+
+## Sender ids the Turkish regulator forbids, refused before the call (2026-12-19)
+
+**Situation.** The BTK decision 2025/DK-YED/398 forbids sender ids that imitate a number or a
+public body. A message sent with one is dropped by the operator, and the sender learns it from a
+complaint.
+
+**In NestJS.** Nothing checks it; the provider's panel may, at registration.
+
+**What Leyyo offers.** The five Turkish drivers (Netgsm, İletimerkezi, Verimor, Mutlucell,
+Mobildev) refuse such a `from` before the call (`SmsInvalidError`, field `from`), and as the
+connection's own sender at start (`leyyo.sms.<driver>.wrong-sender-id`).
+
+**What it brings.**
+
+- A forbidden sender id fails in the first test, not in production.
+- The rule is read narrowly (an id of digits, `O`, `I` and spaces with at least one digit), so no
+  registered brand name is refused by mistake.
+
+**sms-u1102** sms-t1008, sms-t1009, sms-t1010, sms-t1011, sms-t1012, sms-t1013, sms-t1014,
+sms-t1015, sms-t1016, sms-t1017
+
+## Mainland templates of Alibaba Cloud through SendMessageWithTemplate (2026-12-19)
+
+**Situation.** An account of Alibaba Cloud's international site sends template messages to the
+Chinese mainland; its templates belong to `SendMessageWithTemplate`, not to `SendSms`.
+
+**In NestJS.** A second hand-written call with its own signature and error table.
+
+**What Leyyo offers.** One option on the driver that is there: `templateApi:
+'send-message-with-template'` (`SMS_ALIBABA_TEMPLATE_API`); `send-sms` stays the default.
+
+**What it brings.**
+
+- The same `send({ to, template })`; a number outside `+86` is refused before the call, and each
+  number gets its own result.
+
+**sms-u1103** sms-t1003, sms-t1004, sms-t1005
+
+## Bird, on its current platform API (2026-12-19)
+
+**Situation.** A rental service sends its pickup codes through Bird. Its account is on the Bird
+platform (`bk_` keys, a host per region), not on the legacy MessageBird API, and Bird signs the
+events it posts.
+
+**In NestJS.** A client written by hand: the host picked by region, one request per recipient, and
+a webhook handler that must rebuild the Standard Webhooks signature over the raw body before it
+trusts an event.
+
+**What Leyyo offers.** `SmsBird`, with the same `send` and `report` as every SMS driver. The key
+names its region, each recipient gets its own message id, and an event is verified before it
+becomes a report.
+
+```ts
+SmsBird.configure(SMS_BIRD_CONFIG); // SMS_BIRD_API_KEY, _CATEGORY, _WEBHOOK_SECRET
+const sent = await smses.get().send({ to, text: 'Your bike waits at the branch.' });
+const reports = await smses.get().report({ url, headers, body }); // signature checked
+```
+
+**What it brings.**
+
+- A send to several numbers answers a result per number; one refused number does not lose the
+  others.
+- A forged, altered or stale event is refused with `SmsReportSignatureError`, also during a
+  rotation of the signing secret.
+- A scheduled send, which Bird does not take yet, is refused before the call instead of failing at
+  the provider.
+
+**sms-u1104** sms-t1036, sms-t1038, sms-t1039, sms-t1040, sms-t1041, sms-t1042, sms-t1043,
+sms-t1044, sms-t1045
+
+## Sinch through the Conversation API, and SMS to Russian numbers through Yandex Cloud (2026-12-19)
+
+**Situation.** Sinch put its standalone SMS REST API on end of sale on 15 April 2026 and points new
+projects to the SMS channel of its Conversation API; a service with an old service plan and a new
+project needs both. Another service runs in Yandex Cloud and wants its SMS to Russian numbers on
+the same bill and access rules, through Cloud Notification Service.
+
+**In NestJS.** For Sinch a second client next to the first: another host, body and answer, and a
+second webhook handler. For Yandex `@aws-sdk/client-sns` pointed at another endpoint, wrapped by
+hand, with the checks of the number and the sender written after the first refused sends.
+
+**What Leyyo offers.** `api: 'conversation'` on the Sinch driver that is already there, and
+`@leyyo/sms-yandex`, a driver without the AWS SDK:
+
+```ts
+SmsSinch.named('new').configure({
+  api: 'conversation',
+  appId,
+  projectId,
+  keyId,
+  keySecret,
+  region: 'eu',
+  webhookSecret,
+});
+SmsYandex.configure(SMS_YANDEX_CONFIG); // SMS_YANDEX_ACCESS_KEY_ID, _SECRET_ACCESS_KEY, _FROM
+```
+
+**What it brings.**
+
+- Moving to the API Sinch now sells is a change of options, not of the code that sends; each
+  recipient has its own message id, and a callback with a wrong signature changes no status.
+- Yandex: the static access key signs the requests (`awsSigV4Signer`) or an IAM token goes as
+  Bearer; a number outside Russia, a template, a send time or a text over 1,600 characters fails
+  before the call; Yandex's own codes come out as the area's errors.
+
+**sms-u1105** sms-t1046, sms-t1047, sms-t1048, sms-t1049, sms-t1024, sms-t1025, sms-t1026,
+sms-t1027, sms-t1028, sms-t1029, sms-t1030, sms-t1031, sms-t1032, sms-t1033, sms-t1034, sms-t1035

@@ -6,6 +6,7 @@
   "leyyo.sms.clicksend.SmsClicksendConfig.eager": "2.0.0",
   "leyyo.sms.clicksend.SmsClicksendConfig.from": "2.0.0",
   "leyyo.sms.clicksend.SmsClicksendConfig.insecure": "2.0.0",
+  "leyyo.sms.clicksend.SmsClicksendConfig.reportSecret": "2.0.0",
   "leyyo.sms.clicksend.SmsClicksendConfig.source": "2.0.0",
   "leyyo.sms.clicksend.SmsClicksendConfig.username": "2.0.0"
 }

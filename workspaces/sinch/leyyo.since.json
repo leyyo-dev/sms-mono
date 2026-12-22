@@ -1,6 +1,8 @@
 {
   "leyyo.sms.sinch.SmsSinchConfig": "2.0.0",
+  "leyyo.sms.sinch.SmsSinchConfig.api": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.apiToken": "2.0.0",
+  "leyyo.sms.sinch.SmsSinchConfig.appId": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.baseUrl": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.callTimeoutMs": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.callbackUrl": "2.0.0",
@@ -15,5 +17,16 @@
   "leyyo.sms.sinch.SmsSinchConfig.region": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.reportSecret": "2.0.0",
   "leyyo.sms.sinch.SmsSinchConfig.servicePlanId": "2.0.0",
-  "leyyo.sms.sinch.SmsSinchConfig.tokenUrl": "2.0.0"
+  "leyyo.sms.sinch.SmsSinchConfig.tokenUrl": "2.0.0",
+  "leyyo.sms.sinch.SmsSinchConfig.webhookSecret": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.applicationKey": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.applicationSecret": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.auth": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.eager": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.emailFrom": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.emailTemplate": "2.0.0",
+  "leyyo.sms.sinch.SmsVerifySinchConfig.insecure": "2.0.0"
 }

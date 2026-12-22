@@ -144,6 +144,128 @@ and `OAuth2` schemes), [Send SMS messages](https://www.infobip.com/docs/api/chan
 [response status and error codes](https://www.infobip.com/docs/essentials/api-essentials/response-status-and-error-codes)
 and [the base URL](https://infobip.com/docs/essentials/api-essentials/base-url), read 2026-11-21.
 
+## Verification
+
+`SmsVerifyInfobip` (the `@leyyo/sms-infobip/verify` entry) is the Infobip driver of the
+verification connections of `@leyyo/sms/verify`: Infobip 2FA makes the one-time code (the PIN),
+sends it, keeps it and checks it; the application never sees it. It calls the **2FA API**
+(`POST /2fa/2/pin`, `/2fa/2/pin/voice`, `/2fa/2/pin/email`, `POST /2fa/2/pin/{pinId}/verify`)
+through `HttpClient` of `@leyyo/http`, without the SDK. It extends `SmsVerifyBase`, so it has the
+same `sendCode`, `checkCode`, setup, health check, metrics and errors as every verification
+driver; `SmsVerifyHost` (it joins the application when `@leyyo/sms/verify` is imported) reads its
+config at start and opens it on its first call.
+
+The **2FA application** (how long a PIN lives, how many tries it takes, the limits) and its
+**message templates** (the text with the `{{pin}}` placeholder, the length and kind of the PIN,
+the sender, the language of a call) are made beforehand in Infobip's portal or with its API; the
+connection takes their ids. The driver creates neither.
+
+```ts
+import { FetchProvider } from '@leyyo/http-fetch';
+import { smsVerifies } from '@leyyo/sms/verify';
+import { SMS_VERIFY_INFOBIP_CONFIG, SmsVerifyInfobip } from '@leyyo/sms-infobip/verify';
+
+FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
+SmsVerifyInfobip.configure(SMS_VERIFY_INFOBIP_CONFIG).attach(); // `main`, SMS_VERIFY_INFOBIP_*
+
+const verify = smsVerifies.get(); // or `@InjectSmsVerify() accessor verify!: SmsVerifyBase`
+const { verificationId } = await verify.sendCode({ to: '+44 7700 900123' }); // or channel: 'voice'
+const { isApproved, status } = await verify.checkCode({ verificationId, code: '1598' });
+```
+
+| Option           | `SMS_VERIFY_INFOBIP_*` | Default            | What it is                                                                                                   |
+| ---------------- | ---------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `baseUrl`        | `BASE_URL`             | required           | the base URL of the account (`https://xxxxx.api.infobip.com`)                                                |
+| `apiKey`         | `API_KEY`              | this or `username` | an API key of the account (the `2fa:pin:send` scope), sent as `Authorization: App <key>`                     |
+| `username`       | `USERNAME`             | this or `apiKey`   | the username of an Infobip user, the user of Basic                                                           |
+| `password`       | `PASSWORD`             | with `username`    | the password of the user                                                                                     |
+| `applicationId`  | `APPLICATION_ID`       | required           | `applicationId`: the 2FA application                                                                         |
+| `messageId`      | `MESSAGE_ID`           | required           | `messageId`: the message template of an SMS code                                                             |
+| `voiceMessageId` | `VOICE_MESSAGE_ID`     | `messageId`        | the message template a voice code is read from                                                               |
+| `emailMessageId` | `EMAIL_MESSAGE_ID`     | no `email` channel | the e-mail message template; with it the connection offers `email`                                           |
+| `from`           | `FROM`                 | the template's     | `from` of an SMS code: the sender id, over the template's `senderId`                                         |
+| `emailFrom`      | `EMAIL_FROM`           | the template's     | `from` of an e-mail code                                                                                     |
+| `shouldLookUp`   | `SHOULD_LOOK_UP`       | Infobip's (`true`) | `ncNeeded` of an SMS code: look the number up (Number Lookup) before sending                                 |
+| `insecure`       | `INSECURE_REASON`      | none               | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
+| `callTimeoutMs`  | `CALL_TIMEOUT_MS`      | 1 minute           | one call; also the client's limit; `0` for none                                                              |
+| `eager`          | `EAGER`                | off                | open the connection at start, not on its first call; `SMS_VERIFY_EAGER` wins over it                         |
+
+`baseUrl`, `apiKey`, `username`, `password` and `applicationId` are sealed. A connection named
+other than `main` reads `SMS_VERIFY_INFOBIP_<NAME>_*`; a second language or text is a second
+connection with its own `messageId`. The connect stops without the base URL
+(`leyyo.sms.infobip.verify-missing-base-url`), without an API key or a username and password
+(`verify-missing-credentials`), with both (`verify-two-credentials`) and without the application
+or the template (`verify-missing-template`). An `http://` `baseUrl` off loopback is refused when
+the connection is attached (`leyyo.core.transport.refused`) unless it has `insecure: { reason }`.
+
+### How it verifies
+
+- **Connect** makes no call, and `ping` only checks that the connection is open.
+- **`sendCode`** posts `{ applicationId, messageId, to }` to the path of the channel: `sms`
+  `/2fa/2/pin` (with `from`, and `?ncNeeded=` when `shouldLookUp` is given), `voice`
+  `/2fa/2/pin/voice` (the voice template, else the SMS one; no `from`), `email`
+  `/2fa/2/pin/email` (the e-mail template, `to` an e-mail address, `from` when `emailFrom` is
+  given). Numbers go without `+`. The answer's `pinId` is the `verificationId`. An SMS answer with
+  `smsStatus: MESSAGE_NOT_SENT` is `SmsVerifyRejectedError` (the reason
+  `NC_DESTINATION_NOT_REACHABLE` when the lookup says so, else `MESSAGE_NOT_SENT`).
+- **Refused before the call** (`SmsVerifyInvalidError`): a `locale` (`field: 'locale'`), since the
+  language is the template's; the `email` channel without `emailMessageId` (`field: 'channel'`).
+- **`checkCode`** posts `{ pin }` to `/2fa/2/pin/{pinId}/verify`; Infobip answers `200` for a
+  wrong PIN too:
+
+  | Infobip answers                                    | `status`                 |
+  | -------------------------------------------------- | ------------------------ |
+  | `verified: true`                                   | `approved`               |
+  | `pinError: WRONG_PIN`, `attemptsRemaining` above 0 | `pending`                |
+  | `pinError: WRONG_PIN`, `attemptsRemaining: 0`      | `failed`                 |
+  | `pinError: NO_MORE_PIN_ATTEMPTS`                   | `failed`                 |
+  | `pinError: TTL_EXPIRED`                            | `expired`                |
+  | `verified: false` with another `pinError`, or none | `failed`                 |
+  | `404` (`NOT_FOUND`: no such PIN)                   | `SmsVerifyNotFoundError` |
+  | an answer without `verified`                       | `SmsVerifyProviderError` |
+
+  A wrong code never throws.
+
+- **Channels**: `sms` and `voice`; `email` with `emailMessageId`.
+- No retries: a call that failed may have sent a code.
+
+### Errors of a verification
+
+The `messageId` of an error answer (`requestError.serviceException`) first, then the status
+(`classOfStatus` of the base); the `messageId` is the `reason` of the error.
+
+| Infobip answers                                           | Error                          |
+| --------------------------------------------------------- | ------------------------------ |
+| `UNAUTHORIZED`, `FORBIDDEN`; 401, 403                     | `SmsVerifyAuthenticationError` |
+| `TOO_MANY_REQUESTS`; 429                                  | `SmsVerifyQuotaError`          |
+| `BAD_REQUEST`; `MESSAGE_NOT_SENT`; another 4xx            | `SmsVerifyRejectedError`       |
+| `NOT_FOUND`; 404                                          | `SmsVerifyNotFoundError`       |
+| 502, 503; Infobip not reached                             | `SmsVerifyUnavailableError`    |
+| 408, 504; the client's or the call's time limit           | `SmsVerifyTimeoutError`        |
+| `GENERAL_ERROR`; another 5xx; an answer without a `pinId` | `SmsVerifyProviderError`       |
+
+### Not built
+
+- Creating and changing the 2FA application and its message templates
+  (`/2fa/2/applications...`).
+- `placeholders` (and `landingPagePlaceholders`) of a PIN request, `trackDelivery`, resending a
+  PIN (`/2fa/2/pin/{pinId}/resend...`) and the verification status of a number
+  (`GET /2fa/2/applications/{appId}/verifications`).
+- The OAuth 2.0 token (`shouldUseToken` of the SMS driver) and the IBSSO scheme.
+- `callStatus` of a voice answer and `emailStatus` of an e-mail answer are not read: the 2FA
+  document names one value of each (`PENDING_ACCEPTED`) and no value that means "not sent".
+
+Relied on, read 2026-12-19:
+[the 2FA OpenAPI document](https://api.infobip.com/platform/1/openapi/2fa) (version 3.291.1: the
+three send paths with `StartAuthenticationRequest` and `StartEmailAuthenticationRequest`, `ncNeeded`,
+`smsStatus` and `ncStatus`, `VerifyPinResponse` with `verified`, `attemptsRemaining` and the
+`pinError` values `TTL_EXPIRED`, `WRONG_PIN`, `NO_MORE_PIN_ATTEMPTS`, the `ApiException` answers
+400, 401, 403, 404, 429 and 500, the `APIKeyHeader` and `Basic` schemes, the `2fa:pin:send`
+scope), [Using the 2FA API](https://www.infobip.com/docs/2fa-service/using-2fa-api) (the
+application, the template, the same flow for voice and e-mail) and
+[response status and error codes](https://www.infobip.com/docs/essentials/api-essentials/response-status-and-error-codes)
+(no 2FA codes of its own).
+
 ## Tests
 
 `smsSuite` and the driver's own checks run against a fake of the SMS API on a local HTTP server
@@ -162,3 +284,7 @@ npx vitest run test/live.test.ts
 
 `SMS_INFOBIP_USERNAME` and `SMS_INFOBIP_PASSWORD` stand in for the API key with Basic.
 `SMS_INFOBIP_FROM` gives a sender; without it Infobip uses the account's default.
+
+The verification driver runs `smsVerifySuite` of `@leyyo/sms-testing` and its own checks
+(`test/verify-suite.test.ts`, `test/verify.test.ts`) against a fake of the 2FA API on a local HTTP
+server (`test/fake-verify-api.ts`); it has no live test yet.

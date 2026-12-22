@@ -33,6 +33,12 @@ export interface SmsAwsOptions extends SmsOptions, AwsCredentialsOptions {
   readonly protectConfigurationId?: string | undefined;
   /** `DryRun`: AWS checks the messages but sends none (not charged). */
   readonly isDryRun?: boolean | undefined;
+  /**
+   * The ARN of the Amazon SNS topic of the configuration set's event destination
+   * (`arn:aws:sns:<region>:<account>:<topic>`): `report` reads the delivery reports of this topic
+   * only, since Amazon SNS signs the messages of every account's topics alike.
+   */
+  readonly reportTopicArn?: string | undefined;
 }
 
 /**
@@ -70,6 +76,10 @@ export class SmsAwsConfig extends awsCredentials.fieldsOf(Object) implements Sms
   /** `SMS_AWS_IS_DRY_RUN`: AWS checks the messages but sends none. */
   @Field('boolean | undefined')
   isDryRun: boolean | undefined;
+  /** `SMS_AWS_REPORT_TOPIC_ARN`: the ARN of the Amazon SNS topic of the delivery reports. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Sealed()
+  reportTopicArn: string | undefined;
   /** `SMS_AWS_FROM`: the sender of the messages that give none (a number or sender id of the account). */
   @Field('leyyo.core.PlainText | undefined')
   from: string | undefined;

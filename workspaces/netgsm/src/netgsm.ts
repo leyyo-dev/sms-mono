@@ -6,20 +6,23 @@ import {
   SmsInvalidError,
   SmsInvalidNumberError,
   SmsProviderError,
-  SmsQuotaError,
   SmsRejectedError,
   SmsSetup,
   SmsTimeoutError,
   SmsUnavailableError,
   smsSegmentTool,
+  smsShiftTables,
   type SmsDelivery,
   type SmsErrorClass,
   type SmsHook,
   type SmsRecipientResult,
+  type SmsReport,
   type SmsSettings,
+  type WireReport,
   type WireSms,
   type SmsTransport,
 } from '@leyyo/sms';
+import { turkishShiftTable } from '@leyyo/sms/shift/turkish';
 import {
   HttpClient,
   HttpClientCanceledError,
@@ -32,6 +35,29 @@ import {
   type SmsNetgsmEncoding,
   type SmsNetgsmOptions,
 } from './config/netgsm.config.ts';
+import {
+  CODES,
+  DELIVERED_DATE,
+  E164,
+  ISTANBUL,
+  LETTER,
+  MAX_REFERENCE,
+  MAX_SCHEDULE_MONTHS,
+  MAX_SENDER_ID,
+  MAX_TEMPLATE_RECIPIENTS,
+  MAX_VALIDITY_MS,
+  MIN_SENDER_ID,
+  NATIONAL,
+  NETGSM_STATUSES,
+  NOT_DELIVERED,
+  NUMBER_LIKE,
+  NUMBER_REASONS,
+  RENEW_BEFORE_MS,
+  SCOPE,
+  SUSPENDED,
+  TEMPLATE_ID,
+  TURKISH,
+} from './constants.ts';
 
 /** The setup of `SmsNetgsm`: `.configure(...)`, `.attach()`. */
 export class SmsNetgsmSetup extends SmsSetup<SmsNetgsm, SmsNetgsmOptions> {}
@@ -64,77 +90,6 @@ interface CachedToken {
   readonly value: string;
   readonly renewAt: number;
 }
-
-/** The scope of the token: sending SMS only. */
-const SCOPE = 'sms:send';
-
-/** How long before its end a token is renewed: 5 minutes. */
-const RENEW_BEFORE_MS = 5 * 60 * 1000;
-
-/** The longest validity: Netgsm cuts a window between `startAt` and `stopAt` to 21 hours. */
-const MAX_VALIDITY_MS = 21 * 60 * 60 * 1000;
-
-/** How far ahead `startAt` may be: 18 months. */
-const MAX_SCHEDULE_MONTHS = 18;
-
-/** The longest `referenceId`; a longer reference is dropped. */
-const MAX_REFERENCE = 50;
-
-/** The most recipients of one call with a template: Netgsm takes 1 to 20 entries. */
-const MAX_TEMPLATE_RECIPIENTS = 20;
-
-/** The id of a Netgsm template: a number. */
-const TEMPLATE_ID = /^[1-9]\d{0,15}$/;
-
-/** A Turkish number in E.164, its national part captured. */
-const TURKISH = /^\+90(\d{10})$/;
-
-/** The reasons of a refused record that are about the number. */
-const NUMBER_REASONS = new Set(['INVALID_RECIPIENT', 'NO_INTERNATIONAL_PERMISSION']);
-
-/** The message of a 429 for an account whose sending is suspended. */
-const SUSPENDED = 'sending is suspended for this account';
-
-/** Netgsm's error codes (`code` of its answer) that say more than the status. */
-const CODES: Readonly<Partial<Record<string, SmsErrorClass>>> = {
-  // POST /sms/v3/send
-  UNAUTHENTICATED: SmsAuthenticationError, // no token, or an invalid or expired one
-  FORBIDDEN: SmsAuthenticationError, // the account or sub-user may not send SMS
-  REJECTED_HEADER: SmsAuthenticationError, // the sender is not registered to the account
-  REJECTED_IYS: SmsAuthenticationError, // no İYS brand code, or the account is not in İYS mode
-  RATE_LIMITED: SmsQuotaError, // 50,000 requests a minute
-  INVALID_REQUEST: SmsRejectedError, // a field failed validation
-  INVALID_SEND_WINDOW: SmsRejectedError, // startAt more than 18 months ahead
-  SERVICE_UNAVAILABLE: SmsUnavailableError,
-  INTERNAL_ERROR: SmsProviderError,
-  // POST /auth/v3/token
-  invalid_credentials: SmsAuthenticationError,
-  login_not_permitted: SmsAuthenticationError,
-  api_access_denied: SmsAuthenticationError,
-  ip_not_allowed: SmsAuthenticationError,
-  country_not_allowed: SmsAuthenticationError,
-  account_inactive: SmsAuthenticationError,
-  service_not_activated: SmsAuthenticationError,
-  sub_user_not_permitted: SmsAuthenticationError,
-  validation_failed: SmsAuthenticationError, // a missing or wrong user name or password
-  rate_limited: SmsQuotaError, // 30 logins a minute per IP
-  too_many_failed_attempts: SmsQuotaError, // 5 failed logins a minute
-  service_misconfigured: SmsUnavailableError,
-  service_unavailable: SmsUnavailableError,
-};
-
-/** The wall clock of Istanbul with its offset, for `startAt` and `stopAt`. */
-const ISTANBUL = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'Europe/Istanbul',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-  hourCycle: 'h23',
-  timeZoneName: 'longOffset',
-});
 
 /**
  * Netgsm over its SMS API v3 (`POST /sms/v3/send`), through `HttpClient` of `@leyyo/http`: a
@@ -171,6 +126,69 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('netgsm', name, settings, undefined, hooks);
+    // The table the parts are counted with (`shiftTable`); attaching it again does nothing.
+    smsShiftTables.attach(turkishShiftTable);
+  }
+
+  /**
+   * A push of delivery reports (`{ numbers: [...] }`, one entry per recipient), checked by the
+   * secret of its address (`reportSecret`, the query parameter `secret`), since Netgsm signs no
+   * push. The `messageId` is `jobid` (the `jobId` of a send); a `status` of `2` gives its
+   * `errorCode` as the reason, another failure its `status`.
+   * @see https://api-docs.netgsm.com.tr/sms/webhooks/register-report-webhook/
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const items = this.reportJsonOf(wire)['numbers'];
+    if (!Array.isArray(items)) {
+      throw this.refuseReport('a body without a list of reports');
+    }
+    return items.flatMap((r: unknown): SmsReport[] => {
+      const item = (typeof r === 'object' && r !== null ? r : {}) as Record<string, unknown>;
+      const messageId = item['jobid'];
+      const code = item['status'];
+      if (typeof messageId !== 'string' || messageId === '' || typeof code !== 'number') {
+        return [];
+      }
+      const status = NETGSM_STATUSES[code] ?? 'unknown';
+      const providerStatus = String(code);
+      const error = item['errorCode'];
+      const reason =
+        code === NOT_DELIVERED && typeof error === 'number' && error !== 0
+          ? String(error)
+          : providerStatus;
+      const to = this._reportNumberOf(item['number']);
+      const at = this._reportTimeOf(item['deliveredDate']);
+      return [
+        {
+          messageId,
+          ...(to === undefined ? {} : { to }),
+          status,
+          providerStatus,
+          ...(status === 'delivered' ? {} : { reason }),
+          ...(at === undefined ? {} : { at }),
+        },
+      ];
+    });
+  }
+
+  /**
+   * The recipient of a report in E.164: ten digits are a Turkish number (the form of Netgsm's
+   * example), a number with `+` stays; another form is left out, since Netgsm documents none.
+   */
+  private _reportNumberOf(number: unknown): string | undefined {
+    const text = typeof number === 'string' ? number : '';
+    if (NATIONAL.test(text)) {
+      return `+90${text}`;
+    }
+    return E164.test(text) ? text : undefined;
+  }
+
+  /** `deliveredDate` (the clock of Turkey, UTC+3) in ISO 8601; `undefined` for none. */
+  private _reportTimeOf(date: unknown): string | undefined {
+    const parts = typeof date === 'string' ? DELIVERED_DATE.exec(date) : null;
+    const when = new Date(`${parts?.[1] ?? ''}T${parts?.[2] ?? ''}+03:00`);
+    return Number.isNaN(when.getTime()) ? undefined : when.toISOString();
   }
 
   /**
@@ -183,9 +201,10 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
 
   /**
    * Creates the client; makes no call.
-   * @throws {DeveloperError} `leyyo.sms.netgsm.missing-credentials`.
+   * @throws {DeveloperError} `leyyo.sms.netgsm.wrong-sender-id`, `leyyo.sms.netgsm.missing-credentials`.
    */
   protected open(): Promise<HttpClient> {
+    this._checkFrom();
     const { username, password, baseUrl, callTimeoutMs } = this.resolved();
     if (username.trim() === '' || password === '') {
       throw new DeveloperError(
@@ -213,6 +232,45 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
         tokenProvider: () => Promise.resolve(this._token?.value),
         ...(timeoutMs === 0 ? {} : { timeoutMs }),
       }),
+    );
+  }
+
+  /**
+   * Checks the `from` of the options, when it is a sender id, against BTK's rule (sms-22).
+   * @throws {DeveloperError} `leyyo.sms.netgsm.wrong-sender-id`.
+   */
+  private _checkFrom(): void {
+    const from = this.resolved().from?.trim();
+    if (from === undefined || !LETTER.test(from) || !this._isSenderIdRefused(from)) {
+      return;
+    }
+    throw new DeveloperError(
+      'leyyo.sms.netgsm.wrong-sender-id',
+      'The from of a Netgsm connection breaks the rule of BTK for sender ids',
+      {
+        connection: this.name,
+        driver: this.tech,
+        hint: "Since 2026-04-01 the sender id of an application's message in Turkey has 3 to 11 characters, no two spaces in a row, and no letters standing in for the digits of a number (O for 0, I for 1): article 7(3) of BTK's CLI rules, board decision 2025/DK-YED/398.",
+        fix: 'Give SMS_NETGSM_FROM a sender id of 3 to 11 characters registered to the account.',
+      },
+    );
+  }
+
+  /**
+   * Whether an alphanumeric sender id breaks BTK's rule for the messages of applications
+   * (article 7(3) of the CLI rules, board decision 2025/DK-YED/398, in force since 2026-04-01): 3
+   * to 11 characters, no space at either end, no two spaces in a row, no letters standing in for
+   * the digits of a number (`O` for `0`, `I` for `1`). The decision judges the intent of such
+   * letters; only an id made of digits, `O` and `I` alone is refused here.
+   * @see https://www.btk.gov.tr/kurul-kararlari (2025/DK-YED/398)
+   */
+  private _isSenderIdRefused(id: string): boolean {
+    return (
+      id.length < MIN_SENDER_ID ||
+      id.length > MAX_SENDER_ID ||
+      id !== id.trim() ||
+      id.includes('  ') ||
+      NUMBER_LIKE.test(id)
     );
   }
 
@@ -334,6 +392,10 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     const refuse = (field: string): never => {
       throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
+    if (wire.from?.kind === 'alphanumeric' && this._isSenderIdRefused(wire.from.value)) {
+      // BTK's rule for sender ids (sms-22).
+      refuse('from');
+    }
     if (wire.template !== undefined && !TEMPLATE_ID.test(wire.template.id)) {
       refuse('template');
     }

@@ -41,6 +41,11 @@ import {
 export interface SmsAlibabaNative {
   /** `SendSms` (2017-05-25): templates. */
   readonly sendSms: HttpClient;
+  /**
+   * `SendMessageWithTemplate` (2018-05-01): templates to the Chinese mainland, when `templateApi`
+   * chooses it.
+   */
+  readonly withTemplate: HttpClient;
   /** `SendMessageToGlobe` (2018-05-01): texts. */
   readonly globe: HttpClient;
 }
@@ -49,8 +54,9 @@ export interface SmsAlibabaNative {
 export class SmsAlibabaSetup extends SmsSetup<SmsAlibaba, SmsAlibabaOptions> {}
 
 /**
- * The answer of `SendSms` (`Code`, `BizId`), of `SendMessageToGlobe` (`ResponseCode`,
- * `MessageId`, `Segments`), and the body of the gateway's errors (`Code`).
+ * The answer of `SendSms` (`Code`, `BizId`), of `SendMessageToGlobe` and
+ * `SendMessageWithTemplate` (`ResponseCode`, `MessageId`, `Segments`), and the body of the
+ * gateway's errors (`Code`).
  */
 interface AlibabaAnswer {
   readonly Code?: unknown;
@@ -63,13 +69,16 @@ interface AlibabaAnswer {
 /** The API version of `SendSms`. */
 const SEND_SMS_VERSION = '2017-05-25';
 
-/** The API version of `SendMessageToGlobe`. */
+/** The API version of `SendMessageToGlobe` and `SendMessageWithTemplate`. */
 const GLOBE_VERSION = '2018-05-01';
 
 /** The most numbers of `PhoneNumbers` of one `SendSms`. */
 const MAX_TO = 1000;
 
-/** The country code of the Chinese mainland, which `SendMessageToGlobe` does not send to. */
+/**
+ * The country code of the Chinese mainland, which `SendMessageToGlobe` does not send to and
+ * `SendMessageWithTemplate` only sends to.
+ */
 const MAINLAND = '+86';
 
 /**
@@ -152,8 +161,10 @@ const ISP = 'isp.';
  * attaches an http-client provider (`@leyyo/http-fetch`).
  *
  * A message with a `template` goes as one `SendSms` (2017-05-25) to all its recipients (at most
- * 1,000), with the connection's `signName`; a message with a `text` goes as `SendMessageToGlobe`
- * (2018-05-01), one recipient per call, never to the Chinese mainland. Opening makes no call.
+ * 1,000), with the connection's `signName`; with `templateApi: 'send-message-with-template'` it
+ * goes as `SendMessageWithTemplate` (2018-05-01) instead, one recipient per call, only to the
+ * Chinese mainland. A message with a `text` goes as `SendMessageToGlobe` (2018-05-01), one
+ * recipient per call, never to the Chinese mainland. Opening makes no call.
  */
 export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
   /** The setup of an Alibaba Cloud SMS connection; `main` without a name. */
@@ -225,6 +236,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
   protected open(): Promise<SmsAlibabaNative> {
     return Promise.resolve({
       sendSms: this._clientOf('SendSms', SEND_SMS_VERSION),
+      withTemplate: this._clientOf('SendMessageWithTemplate', GLOBE_VERSION),
       globe: this._clientOf('SendMessageToGlobe', GLOBE_VERSION),
     });
   }
@@ -243,6 +255,15 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
       this._checkText(wire);
       return this.deliverEach(wire, signal, async (to, each) =>
         this._resultOf(to, await this._call(native.globe, this._globeOf(wire, to), each)),
+      );
+    }
+    if (this.resolved().templateApi === 'send-message-with-template') {
+      this._checkWithTemplate(wire);
+      return this.deliverEach(wire, signal, async (to, each) =>
+        this._resultOf(
+          to,
+          await this._call(native.withTemplate, this._withTemplateOf(wire, to), each),
+        ),
       );
     }
     this._checkTemplate(wire);
@@ -337,6 +358,28 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
     }
   }
 
+  /**
+   * What `SendMessageWithTemplate` cannot take, refused before the call.
+   * @throws {SmsInvalidError} with the `field`.
+   */
+  private _checkWithTemplate(wire: WireSms): void {
+    if (this.resolved().signName === undefined) {
+      // `From` is the signature of the message, and required.
+      this._refuse('from');
+    }
+    if (wire.to.some((to) => !to.startsWith(MAINLAND))) {
+      // The operation sends to the Chinese mainland only.
+      this._refuse('to');
+    }
+    if (wire.sendAt !== undefined) {
+      this._refuse('send-at');
+    }
+    if (wire.validityMs !== undefined) {
+      // `ValidityPeriod` has no documented unit.
+      this._refuse('validity');
+    }
+  }
+
   /** @throws {SmsInvalidError} with the `field`. */
   private _refuse(field: string): never {
     throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
@@ -369,6 +412,21 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
       throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
     }
     return { batchId: id, results: wire.to.map((to) => ({ to, isAccepted: true })) };
+  }
+
+  /** The parameters of `SendMessageWithTemplate` for one recipient. */
+  private _withTemplateOf(wire: WireSms, to: string): Record<string, string | undefined> {
+    const { signName, smsUpExtendCode } = this.resolved();
+    const data = wire.template?.data;
+    return {
+      // `[country code][number]`, without the `+`.
+      To: to.slice(1),
+      // The signature of the message.
+      From: signName,
+      TemplateCode: wire.template?.id,
+      TemplateParam: data === undefined ? undefined : JSON.stringify(data),
+      SmsUpExtendCode: smsUpExtendCode,
+    };
   }
 
   /** The parameters of `SendMessageToGlobe` for one recipient. */
@@ -406,7 +464,7 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
         retry: false,
       },
     );
-    // SendSms answers its status in Code, SendMessageToGlobe in ResponseCode.
+    // SendSms answers its status in Code, the operations of 2018-05-01 in ResponseCode.
     const code = body?.Code ?? body?.ResponseCode;
     if (typeof code === 'string' && code !== 'OK') {
       throw this._errorOf(code);
@@ -415,8 +473,8 @@ export class SmsAlibaba extends SmsBase<SmsAlibabaNative, SmsAlibabaOptions> {
   }
 
   /**
-   * The result of one recipient of `SendMessageToGlobe`: its `MessageId` and `Segments` (a
-   * string).
+   * The result of one recipient of `SendMessageToGlobe` or `SendMessageWithTemplate`: its
+   * `MessageId` and `Segments` (a string).
    * @throws {SmsProviderError} for an answer without a `MessageId`.
    */
   private _resultOf(to: string, body: AlibabaAnswer | undefined): SmsRecipientResult {

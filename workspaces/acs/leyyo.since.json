@@ -9,5 +9,6 @@
   "leyyo.sms.acs.SmsAcsConfig.endpoint": "2.0.0",
   "leyyo.sms.acs.SmsAcsConfig.from": "2.0.0",
   "leyyo.sms.acs.SmsAcsConfig.insecure": "2.0.0",
-  "leyyo.sms.acs.SmsAcsConfig.isDeliveryReportEnabled": "2.0.0"
+  "leyyo.sms.acs.SmsAcsConfig.isDeliveryReportEnabled": "2.0.0",
+  "leyyo.sms.acs.SmsAcsConfig.reportSecret": "2.0.0"
 }

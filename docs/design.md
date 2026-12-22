@@ -53,6 +53,8 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
 | `workspaces/smsglobal`      | `@leyyo/sms-smsglobal`      | `SmsSmsglobal`      | `HttpClient`, its own MAC signer           | built |
 | `workspaces/skebby`         | `@leyyo/sms-skebby`         | `SmsSkebby`         | `HttpClient` (no SDK)                      | built |
 | `workspaces/gatewayapi`     | `@leyyo/sms-gatewayapi`     | `SmsGatewayapi`     | `HttpClient`, `@leyyo/webhook-signature`   | built |
+| `workspaces/bird`           | `@leyyo/sms-bird`           | `SmsBird`           | `HttpClient`, `@leyyo/webhook-signature`   | built |
+| `workspaces/yandex`         | `@leyyo/sms-yandex`         | `SmsYandex`         | `HttpClient`, `awsSigV4Signer`             | built |
 
 ## The base
 
@@ -128,7 +130,13 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
    wins where it answers one (Twilio, Vonage, Telnyx, Tencent, ClickSend, Infobip, Alibaba's
    texts). With `{ shift: 'turkish' }` it counts the Turkish single shift table (155 / 149), and a
    driver whose provider sends that way sets `shiftTable` (Netgsm, Verimor, Mutlucell; sms-11,
-   2026-12-17); the locking shift table takes no other character, so it is not counted.
+   2026-12-17); the locking shift tables are not counted. The national tables are sub-entries of
+   the base, one per language (`@leyyo/sms/shift/turkish`, `/spanish`, `/portuguese`; sms-632,
+   2026-12-19), each a frozen `{ name, single }` attached once with `smsShiftTables.attach(table)`:
+   a process holds only the tables it counts with, a driver that sets `shiftTable` attaches its
+   own in its constructor, and a count with a table that is not attached is a developer error
+   (`leyyo.sms.shift.not-attached`), never a silent UCS-2 count. The Indian languages' tables are
+   not built: no driver sends with them.
 8. **`reference` and tags are dropped, the rest refused** (2026-11-21): what only helps the
    caller's bookkeeping (a reference, tags) is dropped by a driver that cannot carry it, as
    email-mono drops tags; what changes what the recipient gets or when (`sendAt`, `validityMs`,
@@ -162,9 +170,37 @@ eager) and closed by the lifecycle, in a pool and in DI, with a health check, me
     every sending account may make, so only they ping the provider; ACS with Entra ID takes its
     token at connect and at `ping`, as email-acs; Netgsm logs in when the first send needs a token;
     the others make no call, and a wrong key shows at the first send.
-13. **Delivery reports and OTP are not in the base** (2026-11-21): every provider posts its own
-    report shape and signs it its own way, and the verification APIs (Twilio Verify, Vonage
-    Verify) keep the code at the provider; both are `docs/todo.md` of leyyo/common-mono items, not half-built here.
+13. **Verification is an area of its own, in the base's `/verify` entry** (2026-11-21, changed
+    2026-12-19, sms-10): the verification APIs (Twilio Verify, Vonage Verify, Infobip 2FA, Sinch
+    Verification) make, send, keep and check the code at the provider, so they are no `send` of an
+    SMS connection: the channel may be a call or an e-mail, there is no sender and no text, and
+    the answers differ. `@leyyo/sms/verify` has `SmsVerifyBase` (`sendCode({ to, channel?,
+locale? })` answers `{ verificationId, to, channel, status: 'pending' }`; `checkCode({
+verificationId, code })` answers `{ verificationId, status, isApproved }`), its setup, the
+    pool `smsVerifies`, `SmsVerifyHost`, `InjectSmsVerify`, `SmsVerifyConfig` (`SMS_VERIFY_EAGER`)
+    and the hooks and metrics of the area `smsverify` (`smsverify_calls_total`,
+    `smsverify_call_duration_seconds`, `smsverify_checks_total`). The rules:
+    - A wrong code is an answer, never an error: `pending` while it may be tried again, `failed`
+      when no try is left, `expired` when its time ran out. Only a verification the provider no
+      longer knows is an error (`SmsVerifyNotFoundError`), which tells the caller to start anew.
+    - The literals are `SmsVerifyChannel` (`sms`, `voice`, `email`; a driver lists its own in
+      `channels`, another is refused before the call) and `SmsVerifyStatus` (`pending`,
+      `approved`, `expired`, `failed`).
+    - The base checks the request before the driver (`SmsVerifyInvalidError` with the field: `to`
+      in E.164 or an e-mail address for `email`, `channel`, `locale`, `verification-id`, `code`)
+      and maps the library's errors to the family `SmsVerifyUnavailableError` (503),
+      `...AuthenticationError`, `...QuotaError` (429), `...TimeoutError` (504), `...RejectedError`
+      (422), `...NotFoundError` (404), `...InvalidError` (400), `...ProviderError` (502), whose
+      texts are under `leyyo.sms.error`.
+    - A driver is `SmsVerify{Driver}` in the `/verify` entry of the provider's SMS package
+      (`@leyyo/sms-twilio/verify`), with its own config `SMS_VERIFY_{DRIVER}_*`: the same
+      credentials family and fake-API tests as the SMS driver, and no package per provider twice.
+      This reads `dsr.3.3` (one DI class per driver package) as one per entry; it is a decision
+      taken in the sms-10 round and open to review.
+    - `SmsVerifyMemory` (`@leyyo/sms/testing`) keeps the codes for tests (`codeOf(id)`), and
+      `smsVerifySuite` of `@leyyo/sms-testing` is the behaviour every verification driver has.
+      Delivery reports stay with the SMS drivers (`reportsOf`), each provider's shape and signature
+      read by its driver.
 14. **Every signature checked against the vendor's own code** (2026-11-22): before a driver left
     its SDK, the signer of `@leyyo/http-signers` was run next to the SDK's own signing code on the
     same request, key and time, and gave the identical header: Tencent `Sign.sign3` of
@@ -222,25 +258,77 @@ documents it relied on and its live test. In short:
 
 - **Twilio**: `POST .../Messages.json`, a form, one number per call; `sendAt` needs a Messaging
   Service and 15 minutes to 35 days.
+- **Twilio Verify** (`@leyyo/sms-twilio/verify`, sms-10): `SmsVerifyTwilio` over the Verify API v2
+  (`verify.twilio.com`), form bodies, Basic of an API key or of the account, a Verify Service
+  (`serviceSid`) and no sender. `sendCode` posts `To`, `Channel` (`sms`, `call` for `voice`,
+  `email`) and `Locale`; the Verification SID is the `verificationId`. A check answers `approved`,
+  `pending` (a wrong code) or `expired`; `canceled`, `max_attempts_reached`, `failed` and the
+  error 60202 are `failed`. Twilio deletes a verification once it is approved, expired or out of
+  checks, so a later check is `SmsVerifyNotFoundError` (404/20404, `deleted`, or an id that is no
+  Verification SID). A 404 of `sendCode` is the Service, hence an authentication error. `ping`
+  reads the Service. The code's length, lifetime and texts are settings of the Service.
 - **Vonage**: the SMS API (`rest.nexmo.com/sms/json`, still supported; the Messages API answers no
   part count), Basic of the key and secret, one number per call, `type=unicode` from the count;
-  the status of every part (`"0"` ok) mapped. Signed requests are a todo item.
+  the status of every part (`"0"` ok) mapped. With `signatureSecret` (sms-12) every request is
+  signed: the parameters sorted, `&name=value` joined with a leading `&` (`&` and `=` of a value
+  replaced by `_`), then `signatureMethod` `md5hash` (MD5 of the string and the secret) or an HMAC
+  (`md5`, `sha1`, `sha256`, `sha512`), as Vonage's guide and its PHP, Python and Java SDKs do; a
+  signed delivery receipt is checked the same way, within 5 minutes.
+- **Vonage Verify** (`@leyyo/sms-vonage/verify`, sms-10): `SmsVerifyVonage` over the Verify API
+  v2 (`POST /v2/verify`, `POST /v2/verify/{request_id}`; v1 is marked deprecated), Basic of the
+  key and secret, which the v2 document allows for its synchronous calls (JWT and the webhooks are
+  not built). One workflow step (`sms`, `voice` or `email`) with the connection's `brand`; a check
+  answers 200 (`approved`), 400 (`pending`) or 410 (`failed`); 404 is `SmsVerifyNotFoundError`
+  (Vonage never answers `expired`). `concurrent`, `low-balance` and `throttled` are quota errors.
 - **Plivo**: `POST /v1/Account/{auth_id}/Message/`, one number per call (the order of bulk uuids is
-  not documented), Powerpack as the default sender.
+  not documented, checked again 2026-12-19: sms-16 stays open), Powerpack as the default sender.
 - **Telnyx**: `POST /v2/messages`, Bearer, one number per call, `send_at` 5 minutes to 5 days.
 - **Sinch**: one batch for all numbers, Bearer of the API token or OAuth of a project key
-  (`oidcClientCredentials`); the standalone SMS API is on end of sale since 2026-04-15.
-- **ClickSend**: one call, a message object per number, a status per number.
+  (`oidcClientCredentials`); the standalone SMS API is on end of sale since 2026-04-15. With
+  `api: 'conversation'` (sms-5) the same driver sends through the SMS channel of the Conversation
+  API: `POST /v1/projects/{project_id}/messages:send`, an app and the OAuth token of the project
+  key, one number per call with its own message id; templates, send times and validities refused;
+  reports are `MESSAGE_DELIVERY` callbacks signed in `x-sinch-webhook-signature` (HMAC-SHA256 of
+  body, nonce and timestamp, keyed with the webhook's secret).
+- **Sinch Verification** (`@leyyo/sms-sinch/verify`, sms-10): `SmsVerifySinch` over
+  `POST /verification/v1/verifications` and `PUT .../verifications/id/{id}`, with the key and
+  secret of a Verification application: an application signed request by default (HMAC-SHA256,
+  keyed with the base64-decoded secret, of the verb, the body's MD5, the content type,
+  `x-timestamp` and the path, by the client's `signer`), or Basic with `auth: 'basic'`. Channels
+  `sms`, `voice` (`callout`) and, with `emailTemplate`, `email`. The `verificationId` is
+  `{method}:{id}`, because a report names its method. Sinch documents two answers for a wrong
+  code (`FAIL` with `Invalid code`, and the error 40003) and not whether another code is taken,
+  so the driver then reads the verification and answers where it stands.
+- **ClickSend**: one call, a message object per number, a status per number; delivery receipts
+  read with `reportSecret` (form or JSON: its docs do not say which), `status_code` 201 delivered,
+  200 sent, 301 failed.
 - **Infobip**: `POST /sms/3/messages`, Basic, one message with every destination, a status per
   number; the base URL is the account's own.
+- **Infobip 2FA** (`@leyyo/sms-infobip/verify`, sms-10): `SmsVerifyInfobip` over
+  `POST /2fa/2/pin` (`/voice`, `/email`) and `POST /2fa/2/pin/{pinId}/verify`, `App <key>` or
+  Basic. The 2FA application and its message templates are made beforehand and given as
+  `applicationId`, `messageId`, `voiceMessageId`, `emailMessageId`; a `locale` is refused, since
+  the language is the template's. Infobip answers 200 for a wrong PIN: `WRONG_PIN` is `pending`
+  (`failed` at `attemptsRemaining` 0), `NO_MORE_PIN_ATTEMPTS` `failed`, `TTL_EXPIRED` `expired`;
+  404 is `SmsVerifyNotFoundError`; `MESSAGE_NOT_SENT` of a send is `SmsVerifyRejectedError`.
 - **AWS End User Messaging SMS**: `SendTextMessage`, one number per call, `Context` from the
   reference and the tags; Amazon SNS `Publish` is not used (it hands SMS to End User Messaging and
-  lacks configuration sets and `Context`).
+  lacks configuration sets and `Context`). Reports (sms-290) are the events of its configuration
+  set through an SNS topic: `reportTopicArn` names the only topic taken, the SNS signature (v1 or
+  v2) is verified with a certificate fetched only from `sns.<region>.amazonaws.com(.cn)`, and a
+  `SubscriptionConfirmation` is answered. The certificate's chain and the message's age are not
+  checked.
 - **ACS**: `POST /sms?api-version=2026-01-23`, up to 100 numbers, a result per number; `tag` is the
-  reference, else the first tag.
+  reference, else the first tag. Reports (sms-290) are Event Grid events (its own and the
+  CloudEvents schema) to an address with `reportSecret`; the subscription's validation is answered
+  by a GET of its `validationUrl`, only to `https://rp-<region>.eventgrid.azure.net`.
 - **Alibaba Cloud**: a template through `SendSms` (2017-05-25, up to 1,000 numbers, `BizId`), a text
   through `SendMessageToGlobe` (2018-05-01, outside the Chinese mainland, one number per call).
-- **Tencent Cloud**: `SendSms` (2021-01-11), templates only, up to 200 numbers, `Fee` as the parts.
+  With `templateApi: 'send-message-with-template'` (sms-14) a template goes through
+  `SendMessageWithTemplate`, one number of the mainland (`+86`) per call; `send-sms` stays the
+  default.
+- **Tencent Cloud**: `SendSms` (2021-01-11), templates only, up to 200 numbers, `Fee` as the parts;
+  its status callback (a JSON array, `sid`) is read with `reportSecret` (sms-290).
 - **Huawei Cloud MSGSMS**: `POST /sms/batchSendSms/v1`, a form, X-WSSE of the App Key and App
   Secret, templates only, up to 500 numbers, the channel number as the sender, a status per
   number; the reference goes as `extend`.
@@ -248,7 +336,14 @@ documents it relied on and its live test. In short:
   kept until 5 minutes before it expires, one login for concurrent sends; not
   `oidcClientCredentials`, since the login is no OAuth grant.
   A template goes to `/sms/v3/send/template` (2026-12-18, sms-13), one entry per recipient,
-  at most 20; its id is a number.
+  at most 20; its id is a number. Its report webhook (`{ numbers: [{ jobid, number, status,
+... }] }`) is read with `reportSecret` in the address (sms-290); Netgsm's own protection is a
+  header line set when the webhook is registered, which the driver does not read yet.
+- **The Turkish drivers and the BTK sender rule** (sms-22): a sender id the BTK decision
+  2025/DK-YED/398 forbids is refused before the call (`from`) in Netgsm, İletimerkezi, Verimor,
+  Mutlucell and Mobildev, and as the connection's own `from` it is a developer error
+  (`leyyo.sms.<driver>.wrong-sender-id`). Clause (b) is read narrowly: only an id made solely of
+  digits, `O`, `I` and spaces with at least one digit.
 - **İletimerkezi**: `POST /v1/send-sms/json`, the key and its hash in the body, İYS options.
 - **Verimor**: `POST /v2/send.json`, the credentials in the body, the campaign id as plain text.
 - **Mutlucell**: the XML gateway (`smsgw-ws/sndblkex`), escaped by hand (its only REST API is for
@@ -256,7 +351,9 @@ documents it relied on and its live test. In short:
 - **Mobildev**: the XML API (`xmlapi.mobildev.com`, `MainmsgBody` with `Action` 0), the user name
   and password as elements, one number per call (the separator of a list in `Numbers` is not
   documented), the answer plain text (`ID: <id>` or a two-digit code); its newer JSON API signs
-  every request (`X-Signature`, HMAC-SHA256) but is documented inconsistently, so it is not used.
+  every request (`X-Signature`, HMAC-SHA256) but is documented inconsistently, so it is not used
+  (still so on 2026-12-19: sms-19 stays open). Mutlucell and Mobildev document only a report
+  query, no report they post, so neither reads reports.
 - **Clickatell** (sms-328): the One API, `POST /v1/message`, the integration's API key as it is
   in `Authorization` (the client's `signer`), one message per recipient, at most 100 a request;
   the older SMS Gateway takes no new accounts. `ping` reads `GET /v1/balance`.
@@ -340,3 +437,16 @@ documents it relied on and its live test. In short:
   Proovl, Mimsms, Torpedos, Instant Alerts, Aobox).
 - The Turkish drivers choose the operators' Turkish character set when the text fits it, and say
   that the base counts Turkish letters as UCS-2.
+- **Bird** (sms-4): `POST /v1/sms/messages` of the Bird platform (`{us1|eu1}.platform.bird.com`,
+  not the legacy MessageBird API), Bearer of a workspace key whose prefix names the region, one
+  number per call (the batch endpoint is all-or-nothing); `scheduled_at` (a preview field) and a
+  validity outside 60 seconds to 2 days refused; reports are Standard Webhooks events (`sms.*`),
+  signed with the endpoint's or the workspace's callback secret.
+- **Yandex Cloud** (sms-3): `Publish` of Cloud Notification Service (an Amazon SNS compatible
+  form, `ResponseFormat=JSON`), one number per call, Russian numbers only (another one is refused
+  as `to`); an IAM token as Bearer (`tokenProvider` in code, or a fixed `iamToken`) or the static
+  access key of a service account signed with `awsSigV4Signer` (`ru-central1`, `sns`); the sender
+  name as `AWS.SNS.SMS.SenderID`, `smsType` as `AWS.SNS.SMS.SMSType`. No delivery reports (the
+  service only logs to Cloud Logging), no call at connect. The body of a `Publish` answer is not
+  documented, so `MessageId` is read at the top, in `PublishResult` or from XML; not checked on
+  an account yet.

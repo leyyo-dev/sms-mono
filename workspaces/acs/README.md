@@ -59,6 +59,7 @@ tokens.
 | `apiVersion`                | `API_VERSION`                 | `2026-01-23` (`SMS_ACS_API_VERSION`) | the version of the SMS API                                                                                    |
 | `isDeliveryReportEnabled`   | `IS_DELIVERY_REPORT_ENABLED`  | `false`                              | `enableDeliveryReport`: delivery reports to Event Grid                                                        |
 | `deliveryReportTimeoutS`    | `DELIVERY_REPORT_TIMEOUT_S`   | ACS's                                | `deliveryReportTimeoutInSeconds`, 60 to 43,200                                                                |
+| `reportSecret`              | `REPORT_SECRET`               | none                                 | the secret of the address of the delivery reports: `?secret=` of the webhook endpoint of Event Grid (secret)  |
 | `from`                      | `FROM`                        | none                                 | the sender of the messages that give none                                                                     |
 | `connectTimeoutMs`          | `CONNECT_TIMEOUT_MS`          | 10 seconds                           | the first Entra ID token at connect                                                                           |
 | `callTimeoutMs`             | `CALL_TIMEOUT_MS`             | 1 minute                             | one send or ping; also the request's limit; `0` for none                                                      |
@@ -126,6 +127,102 @@ replaced by `authorityHost` (2026-11-22).
   `messageId` is the message's; ACS answers no batch id and no segment count, so `segments` is the
   base's count.
 
+## Delivery reports
+
+ACS publishes the delivery report of a message sent with `isDeliveryReportEnabled` to Azure Event
+Grid, as a `Microsoft.Communication.SMSDeliveryReportReceived` event of the Communication Services
+resource. `report` reads the deliveries of an Event Grid subscription whose endpoint is a webhook:
+
+```ts
+@HttpApi('/sms')
+class SmsReportApi {
+  @Post('/acs/reports')
+  @SmsReports('acs') // @leyyo/sms-http: hands the call to `report`, 401 for one it refuses
+  @Input('unknown')
+  @Output('undefined')
+  @Status(200) // Event Grid takes only 200 as the answer of its validation event
+  acs(_input: unknown, ctx?: HandlerContext): Promise<void> {
+    for (const report of ctx?.get(SMS_REPORTS) ?? []) {
+      // report.messageId, report.status ('delivered', 'failed'), report.reason, report.at
+    }
+    return Promise.resolve();
+  }
+}
+```
+
+- **The secret of the address.** Event Grid signs no event. A webhook is protected by a secret in
+  the query of its endpoint, which Event Grid sends with every delivery, or by Microsoft Entra ID;
+  the driver checks the first: `reportSecret` (`SMS_ACS_REPORT_SECRET`) equals the query parameter
+  `secret`, in constant time. Another one, or none, is `SmsReportSignatureError` (401); a
+  connection without `reportSecret` reads no report (`leyyo.sms.report.no-secret`). Event Grid
+  delivers to `https` endpoints only. A bearer token of Entra ID on the delivery is not checked by
+  the driver; the route may check it besides.
+- **Setting it up**: an event subscription on the Communication Services resource, filtered to
+  the event type `SMS Delivery Report Received`, with the endpoint type Web Hook, the endpoint
+  `https://<host>/sms/acs/reports?secret=<reportSecret>` and the Event Grid schema:
+
+  ```sh
+  az eventgrid event-subscription create --name sms-reports \
+    --source-resource-id <the id of the Communication Services resource> \
+    --endpoint-type webhook \
+    --endpoint 'https://<host>/sms/acs/reports?secret=<reportSecret>' \
+    --included-event-types Microsoft.Communication.SMSDeliveryReportReceived \
+    --event-delivery-schema eventgridschema
+  ```
+
+- **The validation handshake.** Before it delivers, Event Grid posts a
+  `Microsoft.EventGrid.SubscriptionValidationEvent` to the endpoint. `report` cannot answer its
+  `validationCode` in the body (it answers reports), so the driver completes the manual handshake
+  Microsoft documents: after the secret check it answers no reports (the route answers `200`,
+  which Event Grid needs before the manual mode) and then sends a `GET` to the event's
+  `validationUrl`, 2 seconds later, again after 10 and after 30 more seconds when it failed (the
+  address is valid for 10 minutes; a `GET` that never succeeds is logged as an error and the
+  subscription ends as `Failed`: create it again). The `GET` goes through `HttpClient` of
+  `@leyyo/http`, once per attempt, without a correlation id and without the credentials of the
+  resource; the server must reach port 553 of Event Grid.
+- **The address that is called** comes from the body of a webhook, so the driver calls it only
+  when it is `https`, carries no credentials and its host is the resource provider of a region of
+  Event Grid, `rp-<region>.eventgrid.azure.net` (the pattern `^rp-[a-z0-9]+\.eventgrid\.azure\.net$`,
+  from Microsoft's example `https://rp-eastus2.eventgrid.azure.net:553/eventsubscriptions/...`).
+  Anything else is refused with `SmsReportSignatureError` and nothing is called, so nobody who
+  knows the secret can make the server call another host. Microsoft does not list the hosts of
+  the other Azure clouds (US Government, China); there a subclass overrides the protected
+  `isValidationUrl(url)`. A validation event without a `validationUrl` (a subscription made with
+  an API version before `2018-05-01-preview`) is refused too.
+- **The CloudEvents 1.0 schema** is read as well (one event as an object, its type in `type`, the
+  same `data`). Its handshake is not a validation event but an HTTP `OPTIONS` request with
+  `WebHook-Request-Origin`, which `report` never sees: the application answers it on the same
+  path with `WebHook-Allowed-Origin` (the origin asked for) and `Allow: POST`, or the subscription
+  uses the Event Grid schema, as above.
+- **The reports**: one per delivery report event, `messageId`, `to` (with its `+`),
+  `receivedTimestamp` as `at`. `deliveryStatus` `Delivered` is `delivered` and `Failed` is
+  `failed` (the two values Microsoft documents; another one is `unknown`);
+  `deliveryStatusDetails` of a report that is not delivered is the `reason`. Other events
+  (`Microsoft.Communication.SMSReceived`, ...) give no report. The `Tag` of the event (the
+  `reference` of the send) and `deliveryAttempts` are not in `SmsReport`.
+
+Relied on, read 2026-12-19:
+
+- [Azure Communication Services - SMS events](https://learn.microsoft.com/azure/event-grid/communication-services-telephony-sms-events):
+  the event type, the example event (`data.messageId`, `from`, `to`, `deliveryStatus`,
+  `deliveryStatusDetails`, `receivedTimestamp`, `deliveryAttempts`, `Tag`) and "Possible values
+  for `DeliveryStatus` are `Delivered` and `Failed`".
+- [Validate webhook endpoints with Event Grid schema](https://learn.microsoft.com/azure/event-grid/end-point-validation-event-grid-events-schema):
+  the validation event with `validationCode` and `validationUrl`, the header
+  `aeg-event-type: SubscriptionValidation`, the manual handshake (a `GET` to the `validationUrl`
+  within 10 minutes, after the endpoint answered the event with `200`), port 553, the example
+  address.
+- [Authenticate event delivery in Azure Event Grid](https://learn.microsoft.com/azure/event-grid/security-authentication):
+  "Use client secret as a query parameter" (Event Grid includes all the query parameters of the
+  endpoint in every delivery; the webhook validates the secret), Entra ID as the other way, HTTPS
+  endpoints only.
+- [Endpoint validation using CloudEvents v1.0 schema](https://learn.microsoft.com/azure/event-grid/end-point-validation-cloud-events-schema)
+  and [CloudEvents integration with Azure Event Grid](https://learn.microsoft.com/azure/event-grid/cloud-event-schema):
+  the `OPTIONS` handshake (`WebHook-Request-Origin`, `WebHook-Allowed-Origin`), the shape of an
+  event in that schema (`specversion`, `type`, `source`, `id`, `time`, `data`) and
+  `--event-delivery-schema`. Microsoft shows no delivery report in that schema; the driver reads
+  the same `data` there.
+
 ## Errors
 
 A whole request ACS refuses: its `error.code` first, a validation answer
@@ -159,7 +256,8 @@ default), read 2026-11-21.
 
 `smsSuite` and the driver's own checks run against fakes of the SMS API and of Entra ID's token
 endpoint on local HTTP servers (`vitestKit.useHttpServer` of `@leyyo/test`); the fake checks the
-HMAC-SHA256 signature again apart from the driver's code. No test reaches the network.
+HMAC-SHA256 signature again apart from the driver's code. The delivery reports and the validation handshake
+run against a fake of Event Grid's resource provider (sms-t987 to sms-t989). No test reaches the network.
 `test/hmac-vector.test.ts` keeps the headers that the Azure SDK's policy gave for a fixed request,
 key and time; `azureHmacSigner` must give the same.
 

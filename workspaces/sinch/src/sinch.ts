@@ -13,10 +13,10 @@ import {
   type SmsDelivery,
   type SmsErrorClass,
   type SmsHook,
+  type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
   type SmsReport,
-  type SmsReportStatus,
   type WireReport,
   type SmsTransport,
 } from '@leyyo/sms';
@@ -32,26 +32,16 @@ import {
 } from '@leyyo/http';
 import {
   SMS_SINCH_BASE_URLS,
+  SMS_SINCH_CONVERSATION_BASE_URLS,
   SMS_SINCH_OAUTH_BASE_URLS,
   SMS_SINCH_TOKEN_URL,
   SmsSinchConfig,
+  type SmsSinchApi,
   type SmsSinchOptions,
   type SmsSinchRegion,
 } from './config/sinch.config.ts';
-
-/** The statuses of Sinch's recipient delivery reports. */
-const SINCH_STATUSES: Readonly<Record<string, SmsReportStatus>> = {
-  Queued: 'queued',
-  Dispatched: 'sent',
-  Aborted: 'failed',
-  Cancelled: 'failed',
-  Failed: 'failed',
-  Deleted: 'failed',
-  Delivered: 'delivered',
-  Expired: 'expired',
-  Rejected: 'rejected',
-  Unknown: 'unknown',
-};
+import { sinchBatchReport } from './sinch-batch-report.ts';
+import { sinchConversation } from './sinch-conversation.ts';
 
 /** The setup of `SmsSinch`: `.configure(...)`, `.attach()`. */
 export class SmsSinchSetup extends SmsSetup<SmsSinch, SmsSinchOptions> {}
@@ -61,6 +51,9 @@ interface SinchAnswer {
   readonly id?: unknown;
   readonly code?: unknown;
 }
+
+/** The APIs a connection may send through (`api`). */
+const APIS: readonly string[] = ['sms', 'conversation'];
 
 /** The most recipients of a batch (`to`). */
 const MAX_RECIPIENTS = 1000;
@@ -95,6 +88,12 @@ const REGIONS: readonly string[] = Object.keys(SMS_SINCH_BASE_URLS);
  *
  * One batch carries every recipient (up to 1,000), and Sinch answers its id only: every recipient
  * is accepted. Templates are refused, tags dropped. Opening makes no call.
+ *
+ * With `api: 'conversation'` the connection sends through the SMS channel of the Conversation API
+ * (`POST /v1/projects/{project_id}/messages:send`), where Sinch points new projects: an app
+ * (`appId`), the OAuth 2.0 token of the project's access key, one recipient per call
+ * (`deliverEach`) answering its message id; templates, send times and validities are refused,
+ * tags dropped, and `report` reads the signed `MESSAGE_DELIVERY` callbacks.
  */
 export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
   /** The setup of a Sinch connection; `main` without a name. */
@@ -109,6 +108,9 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
   /** The account of the URL: the service plan, or the project with OAuth 2.0. */
   private _account = '';
 
+  /** The API the open connection sends through. */
+  private _api: SmsSinchApi = 'sms';
+
   protected constructor(
     name: string,
     settings: SmsSettings<SmsSinchOptions, SmsSinchOptions>,
@@ -119,33 +121,16 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
   /**
    * A recipient delivery report (`recipient_delivery_report_sms`, JSON): checked by the secret of
    * its address (`reportSecret`, the query parameter `secret`), since Sinch signs no report. A
-   * batch report gives none.
+   * batch report gives none. A connection of the Conversation API reads its callbacks instead
+   * (`_conversationReportsOf`).
    * @see https://developers.sinch.com/docs/sms/api-reference/sms/delivery-reports/deliveryreport.md
    */
   protected override reportsOf(wire: WireReport): readonly SmsReport[] {
-    this.checkReportSecret(wire, this.resolved().reportSecret);
-    const body = this.reportJsonOf(wire);
-    const batchId = body['batch_id'];
-    const providerStatus = typeof body['status'] === 'string' ? body['status'] : '';
-    if (body['type'] !== 'recipient_delivery_report_sms' || typeof batchId !== 'string') {
-      return [];
+    if (this._apiOf(this.resolved()) === 'conversation') {
+      return this._conversationReportsOf(wire);
     }
-    const to = body['recipient'];
-    const code = body['code'];
-    const at = body['operator_status_at'] ?? body['at'];
-    const when = typeof at === 'string' ? new Date(at) : undefined;
-    return [
-      {
-        messageId: batchId,
-        ...(typeof to === 'string' && to !== '' ? { to: to.startsWith('+') ? to : `+${to}` } : {}),
-        status: SINCH_STATUSES[providerStatus] ?? 'unknown',
-        providerStatus,
-        ...(providerStatus !== 'Delivered' && (typeof code === 'number' || typeof code === 'string')
-          ? { reason: String(code) }
-          : {}),
-        ...(when === undefined || Number.isNaN(when.getTime()) ? {} : { at: when.toISOString() }),
-      },
-    ];
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    return sinchBatchReport.reportsOf(this.reportJsonOf(wire));
   }
 
   /**
@@ -160,17 +145,25 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
   }
 
   /**
-   * Creates the client; makes no call. The API token wins over an access key.
+   * Creates the client; makes no call. The API token wins over an access key; the Conversation
+   * API takes the access key only.
    * @throws {DeveloperError} `leyyo.sms.sinch.missing-credentials`,
-   * `leyyo.sms.sinch.invalid-region`.
+   * `leyyo.sms.sinch.invalid-region`, `leyyo.sms.sinch.invalid-api`,
+   * `leyyo.sms.sinch.missing-conversation-credentials`,
+   * `leyyo.sms.sinch.invalid-conversation-region`.
    */
   protected open(): Promise<HttpClient> {
     const options = this.resolved();
+    const api = this._apiOf(options);
     const region = options.region ?? 'us';
-    if (!REGIONS.includes(region)) {
+    if (api === 'sms' && !REGIONS.includes(region)) {
       throw this._regionError(region);
     }
-    const { baseUrl, tokenProvider } = this._authOf(options, region);
+    const { baseUrl, tokenProvider } =
+      api === 'conversation'
+        ? this._conversationAuthOf(options, region)
+        : this._authOf(options, region);
+    this._api = api;
     const timeoutMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
@@ -197,6 +190,9 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
     wire: WireSms,
     signal: AbortSignal,
   ): Promise<SmsDelivery> {
+    if (this._api === 'conversation') {
+      return this._deliverConversation(native, wire, signal);
+    }
     this._check(wire);
     const path = `xms/v1/${encodeURIComponent(this._account)}/batches`;
     const { body } = await native.post<SinchAnswer | undefined>(path, this._batchOf(wire), {
@@ -230,14 +226,27 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
       return undefined;
     }
     const answer = e.sensitive['body'];
+    const status = e.params['status'];
+    if (this._api === 'conversation') {
+      return this._conversationClassOf(answer, status);
+    }
     const code =
       typeof answer === 'object' && answer !== null && 'code' in answer ? answer.code : undefined;
     const byCode = typeof code === 'string' ? CODES[code] : undefined;
     if (byCode !== undefined) {
       return byCode;
     }
-    const status = e.params['status'];
     return typeof status === 'number' ? this.classOfStatus(status) : undefined;
+  }
+
+  /**
+   * The status name of a Conversation API error (`error.status`: `INVALID_ARGUMENT`,
+   * `UNAUTHENTICATED`), the `reason` of the mapped class; none for the SMS REST API.
+   */
+  protected override errorReasonOf(e: unknown): string | undefined {
+    return this._api === 'conversation' && e instanceof BaseError
+      ? sinchConversation.statusOf(e.sensitive['body'])
+      : undefined;
   }
 
   /**
@@ -326,6 +335,156 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
         fix: 'Give SMS_SINCH_SERVICE_PLAN_ID with SMS_SINCH_API_TOKEN, or SMS_SINCH_PROJECT_ID with SMS_SINCH_KEY_ID and SMS_SINCH_KEY_SECRET.',
       },
     );
+  }
+
+  /**
+   * The API of the options: `sms` when missing.
+   * @throws {DeveloperError} `leyyo.sms.sinch.invalid-api`.
+   */
+  private _apiOf(options: SmsSinchOptions): SmsSinchApi {
+    const api = options.api ?? 'sms';
+    if (!APIS.includes(api)) {
+      throw new DeveloperError(
+        'leyyo.sms.sinch.invalid-api',
+        'The API of a Sinch connection is sms or conversation',
+        {
+          connection: this.name,
+          driver: this.tech,
+          api,
+          hint: 'sms is the standalone SMS REST API (batches), conversation the SMS channel of the Conversation API, where Sinch points new projects.',
+          fix: 'Give SMS_SINCH_API=sms or conversation, or leave it out for sms.',
+        },
+      );
+    }
+    return api;
+  }
+
+  /**
+   * The address and the token of a Conversation API connection: the region of the app, the OAuth
+   * 2.0 token of the project's access key; the project is the account of the URL.
+   * @throws {DeveloperError} `leyyo.sms.sinch.missing-conversation-credentials`,
+   * `leyyo.sms.sinch.invalid-conversation-region`.
+   */
+  private _conversationAuthOf(
+    options: SmsSinchOptions,
+    region: SmsSinchRegion,
+  ): { baseUrl: string; tokenProvider: TokenProvider } {
+    const { appId, projectId, keyId, keySecret } = options;
+    if (
+      !this._isSet(appId) ||
+      !this._isSet(projectId) ||
+      !this._isSet(keyId) ||
+      !this._isSet(keySecret)
+    ) {
+      throw new DeveloperError(
+        'leyyo.sms.sinch.missing-conversation-credentials',
+        'A Sinch connection of the Conversation API needs an app, its project and an access key',
+        {
+          connection: this.name,
+          driver: this.tech,
+          hint: 'The Conversation API sends from an app (app_id) of a project and takes the OAuth 2.0 token of an access key of that project; the API token of a service plan is of the SMS REST API only.',
+          fix: 'Give SMS_SINCH_APP_ID, SMS_SINCH_PROJECT_ID, SMS_SINCH_KEY_ID and SMS_SINCH_KEY_SECRET.',
+        },
+      );
+    }
+    const baseUrl = options.baseUrl ?? SMS_SINCH_CONVERSATION_BASE_URLS[region];
+    if (baseUrl === undefined) {
+      throw new DeveloperError(
+        'leyyo.sms.sinch.invalid-conversation-region',
+        'The region of a Sinch connection of the Conversation API is us, eu or br',
+        {
+          connection: this.name,
+          driver: this.tech,
+          region,
+          hint: 'The region picks the address of the API, https://{region}.conversation.api.sinch.com, and must be the one the app was created in.',
+          fix: 'Give SMS_SINCH_REGION=us, eu or br, the region of the Conversation API app.',
+        },
+      );
+    }
+    this._account = projectId;
+    return {
+      baseUrl,
+      tokenProvider: oidcClientCredentials({
+        tokenUrl: options.tokenUrl ?? SMS_SINCH_TOKEN_URL,
+        clientId: keyId,
+        clientSecret: keySecret,
+      }),
+    };
+  }
+
+  /**
+   * A send through the Conversation API: one call per recipient, each answering its message id.
+   * @throws {SmsInvalidError} with the `field` of what the API cannot carry.
+   */
+  private _deliverConversation(
+    native: HttpClient,
+    wire: WireSms,
+    signal: AbortSignal,
+  ): Promise<SmsDelivery> {
+    const field = sinchConversation.refusedFieldOf(wire);
+    if (field !== undefined) {
+      throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
+    }
+    const path = `v1/projects/${encodeURIComponent(this._account)}/messages:send`;
+    return this.deliverEach(wire, signal, async (to, each): Promise<SmsRecipientResult> => {
+      const { body } = await native.post(path, this._conversationMessageOf(wire, to), {
+        signal: each,
+        retry: false,
+      });
+      const id = sinchConversation.messageIdOf(body);
+      if (id === undefined) {
+        throw new SmsProviderError({ connection: this.name, driver: this.tech, op: 'send' });
+      }
+      return { to, isAccepted: true, messageId: id };
+    });
+  }
+
+  /** The body of `messages:send` for one recipient, from the message and the options. */
+  private _conversationMessageOf(wire: WireSms, to: string): Record<string, unknown> {
+    const { appId, callbackUrl, maxParts } = this.resolved();
+    return sinchConversation.messageOf({
+      appId,
+      to,
+      text: wire.text ?? '',
+      from: wire.from?.value,
+      maxParts,
+      callbackUrl,
+      reference: wire.reference,
+    });
+  }
+
+  /** The class of a Conversation API error: what its answer says, then its status. */
+  private _conversationClassOf(answer: unknown, status: unknown): SmsErrorClass | undefined {
+    return typeof status !== 'number'
+      ? undefined
+      : (sinchConversation.classOf(answer, status) ?? this.classOfStatus(status));
+  }
+
+  /**
+   * A callback of the Conversation API, checked by its signature with the secret of the webhook
+   * (`webhookSecret`); a delivery receipt of the SMS channel answers one report.
+   * @throws {SmsReportSignatureError} for one that cannot be verified; {DeveloperError}
+   * `leyyo.sms.sinch.no-webhook-secret`.
+   */
+  private _conversationReportsOf(wire: WireReport): readonly SmsReport[] {
+    const { webhookSecret } = this.resolved();
+    if (!this._isSet(webhookSecret)) {
+      throw new DeveloperError(
+        'leyyo.sms.sinch.no-webhook-secret',
+        'Callbacks of the Sinch Conversation API need the secret of their webhook',
+        {
+          connection: this.name,
+          driver: this.tech,
+          hint: 'The Conversation API signs a callback only when its webhook has a secret (x-sinch-webhook-signature, HMAC-SHA256); an unsigned callback cannot be told from a forged one.',
+          fix: 'Set a secret on the webhook of the app (trigger MESSAGE_DELIVERY) and give the same value as SMS_SINCH_WEBHOOK_SECRET; with callbackUrl, secret_for_overridden_callback_urls of the app.',
+        },
+      );
+    }
+    const refusal = sinchConversation.refusalOf(wire, webhookSecret);
+    if (refusal !== undefined) {
+      throw this.refuseReport(refusal);
+    }
+    return sinchConversation.reportsOf(this.reportJsonOf(wire));
   }
 
   /** Whether an option is given and not empty. */

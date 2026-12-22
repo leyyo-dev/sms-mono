@@ -12,5 +12,6 @@
   "leyyo.sms.aws.SmsAwsConfig.maxPrice": "2.0.0",
   "leyyo.sms.aws.SmsAwsConfig.messageType": "2.0.0",
   "leyyo.sms.aws.SmsAwsConfig.originationIdentity": "2.0.0",
-  "leyyo.sms.aws.SmsAwsConfig.protectConfigurationId": "2.0.0"
+  "leyyo.sms.aws.SmsAwsConfig.protectConfigurationId": "2.0.0",
+  "leyyo.sms.aws.SmsAwsConfig.reportTopicArn": "2.0.0"
 }

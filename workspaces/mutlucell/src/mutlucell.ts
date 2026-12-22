@@ -11,6 +11,7 @@ import {
   SmsTimeoutError,
   SmsUnavailableError,
   smsSegmentTool,
+  smsShiftTables,
   type SmsDelivery,
   type SmsErrorClass,
   type SmsHook,
@@ -18,6 +19,7 @@ import {
   type WireSms,
   type SmsTransport,
 } from '@leyyo/sms';
+import { turkishShiftTable } from '@leyyo/sms/shift/turkish';
 import {
   HttpClient,
   HttpClientCanceledError,
@@ -33,6 +35,18 @@ import {
 
 /** The setup of `SmsMutlucell`: `.configure(...)`, `.attach()`. */
 export class SmsMutlucellSetup extends SmsSetup<SmsMutlucell, SmsMutlucellOptions> {}
+
+/** The fewest characters of an alphanumeric sender id (BTK's rule, sms-22). */
+const MIN_SENDER_ID = 3;
+
+/** The most characters of an alphanumeric sender id (BTK's rule, sms-22). */
+const MAX_SENDER_ID = 11;
+
+/** A letter: what tells a sender id from a phone number or a short code. */
+const LETTER = /[A-Za-z]/;
+
+/** A sender id that imitates a number: digits, with `O` or `I` standing in for `0` or `1`. */
+const NUMBER_LIKE = /^(?=.*\d)[\dOI ]+$/;
 
 /** A minute, the unit of `tarih` and `bitis`. */
 const MINUTE_MS = 60_000;
@@ -121,6 +135,8 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('mutlucell', name, settings, undefined, hooks);
+    // The table the parts are counted with (`shiftTable`); attaching it again does nothing.
+    smsShiftTables.attach(turkishShiftTable);
   }
 
   /**
@@ -133,10 +149,11 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
 
   /**
    * Creates the client; makes no call.
-   * @throws {DeveloperError} `leyyo.sms.mutlucell.missing-credentials`,
+   * @throws {DeveloperError} `leyyo.sms.mutlucell.wrong-sender-id`, `leyyo.sms.mutlucell.missing-credentials`,
    * `leyyo.sms.mutlucell.wrong-option`.
    */
   protected open(): Promise<HttpClient> {
+    this._checkFrom();
     const { username, password, iysBrandCode, baseUrl, callTimeoutMs } = this.resolved();
     if (username.trim() === '' || password === '') {
       throw new DeveloperError(
@@ -174,6 +191,45 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
         shouldSendToken: false,
         ...(timeoutMs === 0 ? {} : { timeoutMs }),
       }),
+    );
+  }
+
+  /**
+   * Checks the `from` of the options, when it is a sender id, against BTK's rule (sms-22).
+   * @throws {DeveloperError} `leyyo.sms.mutlucell.wrong-sender-id`.
+   */
+  private _checkFrom(): void {
+    const from = this.resolved().from?.trim();
+    if (from === undefined || !LETTER.test(from) || !this._isSenderIdRefused(from)) {
+      return;
+    }
+    throw new DeveloperError(
+      'leyyo.sms.mutlucell.wrong-sender-id',
+      'The from of a Mutlucell connection breaks the rule of BTK for sender ids',
+      {
+        connection: this.name,
+        driver: this.tech,
+        hint: "Since 2026-04-01 the sender id of an application's message in Turkey has 3 to 11 characters, no two spaces in a row, and no letters standing in for the digits of a number (O for 0, I for 1): article 7(3) of BTK's CLI rules, board decision 2025/DK-YED/398.",
+        fix: 'Give SMS_MUTLUCELL_FROM a sender id of 3 to 11 characters registered to the account.',
+      },
+    );
+  }
+
+  /**
+   * Whether an alphanumeric sender id breaks BTK's rule for the messages of applications
+   * (article 7(3) of the CLI rules, board decision 2025/DK-YED/398, in force since 2026-04-01): 3
+   * to 11 characters, no space at either end, no two spaces in a row, no letters standing in for
+   * the digits of a number (`O` for `0`, `I` for `1`). The decision judges the intent of such
+   * letters; only an id made of digits, `O` and `I` alone is refused here.
+   * @see https://www.btk.gov.tr/kurul-kararlari (2025/DK-YED/398)
+   */
+  private _isSenderIdRefused(id: string): boolean {
+    return (
+      id.length < MIN_SENDER_ID ||
+      id.length > MAX_SENDER_ID ||
+      id !== id.trim() ||
+      id.includes('  ') ||
+      NUMBER_LIKE.test(id)
     );
   }
 
@@ -264,6 +320,10 @@ export class SmsMutlucell extends SmsBase<HttpClient, SmsMutlucellOptions> {
     const refuse = (field: string): never => {
       throw new SmsInvalidError({ connection: this.name, driver: this.tech, op: 'send', field });
     };
+    if (wire.from?.kind === 'alphanumeric' && this._isSenderIdRefused(wire.from.value)) {
+      // BTK's rule for sender ids (sms-22).
+      refuse('from');
+    }
     if (wire.template !== undefined) {
       refuse('template');
     }

@@ -35,7 +35,9 @@ Stability: experimental, no stability promise yet.
 # @leyyo/sms-alibaba
 
 The [Alibaba Cloud SMS](https://www.alibabacloud.com/product/sms) driver of the Leyyo SMS senders:
-`SendSms` (API 2017-05-25) for templates and `SendMessageToGlobe` (API 2018-05-01) for texts, over
+`SendSms` (API 2017-05-25) for templates, or `SendMessageWithTemplate` (API 2018-05-01) for the
+templates an international-site account sends to the Chinese mainland (`templateApi`), and
+`SendMessageToGlobe` (API 2018-05-01) for texts, over
 the RPC API of Dysmsapi through `HttpClient` of `@leyyo/http`, without Alibaba's SDK. The
 parameters go in a form body; every request is signed with ACS3-HMAC-SHA256, the signature V3 of
 Alibaba Cloud OpenAPI, in the `Authorization` header (`alibabaCloudSigner` of
@@ -52,18 +54,19 @@ FetchProvider.create().client({ timeoutMs: 30_000 }).attach();
 SmsAlibaba.configure(SMS_ALIBABA_CONFIG); // `main`, SMS_ALIBABA_*
 ```
 
-| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                                                                   |
-| ----------------- | -------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                                                               |
-| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                                                                 |
-| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account                                                   |
-| `insecure`        | `INSECURE_REASON`    | none                             | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback |
-| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)                                           |
-| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                                                                       |
-| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                                                                   |
-| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without                                         |
-| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                                                              |
-| `eager`           | `EAGER`              | off                              | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                |
+| Option            | `SMS_ALIBABA_*`      | Default                          | What it is                                                                                                      |
+| ----------------- | -------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `accessKeyId`     | `ACCESS_KEY_ID`      | required                         | the AccessKey id of a RAM user allowed to send                                                                  |
+| `accessKeySecret` | `ACCESS_KEY_SECRET`  | required                         | the AccessKey secret; it signs every request                                                                    |
+| `baseUrl`         | `BASE_URL`           | `https://dysmsapi.aliyuncs.com/` | the region's API; Singapore's for an international account                                                      |
+| `insecure`        | `INSECURE_REASON`    | none                             | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` baseUrl off loopback    |
+| `signName`        | `SIGN_NAME`          | none                             | `SignName`: the approved signature of template messages (required)                                              |
+| `smsUpExtendCode` | `SMS_UP_EXTEND_CODE` | the signature's                  | `SmsUpExtendCode` of template messages                                                                          |
+| `messageType`     | `MESSAGE_TYPE`       | Alibaba's                        | `Type` of a text: `OTP`, `NOTIFY` or `MKT`                                                                      |
+| `templateApi`     | `TEMPLATE_API`       | `send-sms`                       | the operation of a template: `send-sms` (`SendSms`) or `send-message-with-template` (`SendMessageWithTemplate`) |
+| `from`            | `FROM`               | none                             | the sender id of the texts that give none; Alibaba's default without                                            |
+| `callTimeoutMs`   | `CALL_TIMEOUT_MS`    | 1 minute                         | one send; also the client's limit; `0` for none                                                                 |
+| `eager`           | `EAGER`              | off                              | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                   |
 
 Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused when the connection is attached, or at start for a config (`leyyo.core.transport.refused`), not on its first call; `insecure: { reason }` (`SMS_ALIBABA_INSECURE_REASON`) or the trusted network of the deployment (`TRANSPORT_TRUSTED_HOSTS`) lets it through; loopback needs neither.
 
@@ -85,6 +88,16 @@ correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no 
   (`reference`). `SendSms` answers one `BizId` for all of them: it is the message's `messageId`,
   every recipient is accepted, and there is no id or part count per recipient (Alibaba tells the
   delivery of each later, by `BizId`).
+- **A template with `templateApi: 'send-message-with-template'`** goes as
+  `SendMessageWithTemplate` (2018-05-01) instead, the operation of the international site for
+  the Chinese mainland: one recipient per call, four at a time (`deliverEach` of the base), with
+  `To` (the number without its `+`), `From` (the connection's `signName`: the signature of
+  Send to Chinese Mainland > Signatures), `TemplateCode` (`template.id`, of Send to Chinese
+  Mainland > Message Templates), `TemplateParam` (the JSON of `template.data`, left out without
+  data) and `SmsUpExtendCode`. Its `MessageId` is the recipient's `messageId`, its `Segments` the
+  recipient's `segments`; a number Alibaba refuses is a refused result. The RAM user needs
+  `dysms:SendMessageWithTemplate`. Nothing tells the driver which site an account is of, so the
+  option chooses: without it every template goes through `SendSms`, as before.
 - **A text** goes as `SendMessageToGlobe`, one recipient per call, four at a time (`deliverEach` of
   the base): `To` (the number without its `+`), `From` (the sender id, or a number without its
   `+`; Alibaba's default without one), `Message`, `Type` (`messageType`), `TaskId`
@@ -94,16 +107,19 @@ correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no 
   any other error stops the send; when every number is refused the first error is thrown.
 - **Refused before the call** (`SmsInvalidError` with the `field`):
 
-  | What                                                                                  | `field`    |
-  | ------------------------------------------------------------------------------------- | ---------- |
-  | a template without `signName`: the signature is the sender of a template message      | `from`     |
-  | a template to more than 1,000 numbers                                                 | `to`       |
-  | a text to a Chinese mainland number (`+86`): `SendMessageToGlobe` does not send there | `to`       |
-  | a `sendAt`: neither API schedules                                                     | `send-at`  |
-  | a `validityMs` with a template: `SendSms` has no validity                             | `validity` |
+  | What                                                                                          | `field`    |
+  | --------------------------------------------------------------------------------------------- | ---------- |
+  | a template without `signName`: the signature is the sender of a template message              | `from`     |
+  | a template to more than 1,000 numbers                                                         | `to`       |
+  | a text to a Chinese mainland number (`+86`): `SendMessageToGlobe` does not send there         | `to`       |
+  | a `sendAt`: neither API schedules                                                             | `send-at`  |
+  | a `validityMs` with a template: `SendSms` has no validity                                     | `validity` |
+  | `send-message-with-template`: a number outside the Chinese mainland (not `+86`)               | `to`       |
+  | `send-message-with-template`: a `validityMs` (the unit of `ValidityPeriod` is not documented) | `validity` |
 
 - **Dropped**: `tags` (neither API keeps them); the `from` of a template message (`SendSms` has
-  no sender id; the signature stands for it).
+  no sender id; the signature stands for it, and is the `From` of `SendMessageWithTemplate`); the
+  `reference` of a template sent through `SendMessageWithTemplate`, which has no field for it.
 - **Errors in a 200 answer**: both APIs answer their refusals with 200 and a status other than
   `OK` (`Code` of `SendSms`, `ResponseCode` of `SendMessageToGlobe`); the driver throws the class
   of that code. The gateway answers a wrong key or signature with a 4xx and its `Code`.
@@ -146,6 +162,21 @@ and [the V3 signature](https://www.alibabacloud.com/help/en/sdk/product-overview
 (the parameters of an RPC API in a form body, its SHA-256 as `x-acs-content-sha256`), read
 2026-11-21 and 2026-11-22. The maximum length of `OutId` and the range of `ValidityPeriod` are not
 documented; the driver sends them as they are.
+
+For `templateApi`, read 2026-12-19:
+[SendMessageWithTemplate](https://www.alibabacloud.com/help/en/sms/developer-reference/api-dysmsapi-2018-05-01-sendmessagewithtemplate)
+("only supports sending text messages to the Chinese mainland"; `To` as country code and number,
+`From` the signature name of Send to Chinese Mainland > Signatures, `TemplateCode` of Send to
+Chinese Mainland > Message Templates, `TemplateParam`, `SmsUpExtendCode`, `ValidityPeriod` and
+`ChannelId` without a unit or a meaning; `ResponseCode` `OK`, `ResponseDescription`, `MessageId`,
+`Segments`, `To`, `NumberDetail`; the RAM action `dysms:SendMessageWithTemplate`),
+[the operations of 2018-05-01](https://www.alibabacloud.com/help/en/sms/developer-reference/api-dysmsapi-2018-05-01-overview)
+(`SendMessageWithTemplate` "only to the Chinese mainland", `SendMessageToGlobe` outside it) and
+[its endpoints](https://www.alibabacloud.com/help/en/sms/developer-reference/api-dysmsapi-2018-05-01-endpoint)
+(`dysmsapi.aliyuncs.com`, `dysmsapi.ap-southeast-1.aliyuncs.com`,
+`dysmsapi.ap-southeast-5.aliyuncs.com`, `dysmsapi.eu-central-1.aliyuncs.com`). The pages do not
+say which accounts may call the operation, give no limit of calls and no field for a reference;
+`ValidityPeriod` and `ChannelId` are not sent.
 
 ## Tests
 

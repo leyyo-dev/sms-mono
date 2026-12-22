@@ -1,5 +1,6 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import type { SmsVonageSignatureMethod } from '../sms-vonage-signature-method.ts';
 
 /** The FQN of `SmsVonageConfig`, its token in `.configure(...)`. */
 export const SMS_VONAGE_CONFIG = 'leyyo.sms.vonage.SmsVonageConfig';
@@ -8,14 +9,29 @@ export const SMS_VONAGE_CONFIG = 'leyyo.sms.vonage.SmsVonageConfig';
 export const SMS_VONAGE_BASE_URL = 'https://rest.nexmo.com';
 
 /**
- * The options of a Vonage connection: the API key and secret of the account, sent as Basic
- * authentication, and the optional fields of the SMS API.
+ * The options of a Vonage connection: the API key of the account with its API secret (Basic
+ * authentication) or its signature secret (signed requests), and the optional fields of the SMS
+ * API. A connection needs one of the two secrets.
  */
 export interface SmsVonageOptions extends SmsOptions {
   /** The API key of the account (8 characters), the user of Basic authentication. */
   readonly apiKey: string;
-  /** The API secret of the account, the password of Basic authentication. */
-  readonly apiSecret: string;
+  /**
+   * The API secret of the account, the password of Basic authentication; not needed, and never
+   * sent, when `signatureSecret` is given.
+   */
+  readonly apiSecret?: string | undefined;
+  /**
+   * The signature secret of the account (the dashboard's API settings). With it every send is
+   * signed (`api_key`, `timestamp`, `sig` in the form; no `Authorization` header, no API secret)
+   * and the `sig` of every delivery receipt is verified.
+   */
+  readonly signatureSecret?: string | undefined;
+  /**
+   * The signature method the dashboard of the account is set to; `md5hash` (Vonage's default)
+   * when missing. Used only with `signatureSecret`.
+   */
+  readonly signatureMethod?: SmsVonageSignatureMethod | undefined;
   /** `callback`: the address Vonage posts the delivery receipts to, over the dashboard's one. */
   readonly callback?: string | undefined;
   /** `status-report-req`: whether Vonage sends delivery receipts; Vonage's default is `true`. */
@@ -32,7 +48,8 @@ export interface SmsVonageOptions extends SmsOptions {
   readonly baseUrl?: string | undefined;
   /**
    * The secret of the address the provider posts the delivery reports to: the query parameter
-   * `secret` of that address, checked by `report` (the provider signs no report).
+   * `secret` of that address, checked by `report`; for an account whose receipts Vonage does not
+   * sign. With `signatureSecret` too, both are checked.
    */
   readonly reportSecret?: string | undefined;
 }
@@ -47,11 +64,19 @@ export class SmsVonageConfig implements SmsVonageOptions {
   @Field('leyyo.core.PlainText')
   @Sealed()
   apiKey!: string;
-  /** `SMS_VONAGE_API_SECRET`: the API secret of the account. */
-  @Field('leyyo.core.PlainText')
+  /** `SMS_VONAGE_API_SECRET`: the API secret of the account; not needed with a signature secret. */
+  @Field('leyyo.core.PlainText | undefined')
   @Secret()
   @Sealed()
-  apiSecret!: string;
+  apiSecret: string | undefined;
+  /** `SMS_VONAGE_SIGNATURE_SECRET`: the signature secret of the account; signs every send. */
+  @Field('leyyo.core.PlainText | undefined')
+  @Secret()
+  @Sealed()
+  signatureSecret: string | undefined;
+  /** `SMS_VONAGE_SIGNATURE_METHOD`: the signature method of the account; `md5hash` when missing. */
+  @Field('leyyo.sms.vonage.SmsVonageSignatureMethod | undefined')
+  signatureMethod: SmsVonageSignatureMethod | undefined;
   /** `SMS_VONAGE_CALLBACK`: the address of the delivery receipts. */
   @Field('leyyo.core.PlainText | undefined')
   callback: string | undefined;

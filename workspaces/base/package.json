@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms",
-  "version": "0.1.34",
+  "version": "0.1.35",
   "description": "The base of the Leyyo SMS senders: lifecycle, pool, setup, message checks (E.164, sender ids), segment counting, errors, metrics and a memory sender",
   "keywords": [
     "leyyo",
@@ -44,6 +44,26 @@
       "@leyyo/sms-mono": "./src/notification/index.ts",
       "types": "./dist/notification/index.d.ts",
       "default": "./dist/notification/index.js"
+    },
+    "./verify": {
+      "@leyyo/sms-mono": "./src/verify/index.ts",
+      "types": "./dist/verify/index.d.ts",
+      "default": "./dist/verify/index.js"
+    },
+    "./shift/turkish": {
+      "@leyyo/sms-mono": "./src/shift/turkish.ts",
+      "types": "./dist/shift/turkish.d.ts",
+      "default": "./dist/shift/turkish.js"
+    },
+    "./shift/spanish": {
+      "@leyyo/sms-mono": "./src/shift/spanish.ts",
+      "types": "./dist/shift/spanish.d.ts",
+      "default": "./dist/shift/spanish.js"
+    },
+    "./shift/portuguese": {
+      "@leyyo/sms-mono": "./src/shift/portuguese.ts",
+      "types": "./dist/shift/portuguese.d.ts",
+      "default": "./dist/shift/portuguese.js"
     }
   },
   "files": [

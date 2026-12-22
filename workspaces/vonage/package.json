@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-vonage",
-  "version": "0.1.19",
+  "version": "0.1.20",
   "description": "The Vonage driver of the Leyyo SMS senders: its SMS API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -31,6 +31,11 @@
       "@leyyo/sms-mono": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./verify": {
+      "@leyyo/sms-mono": "./src/verify/index.ts",
+      "types": "./dist/verify/index.d.ts",
+      "default": "./dist/verify/index.js"
     }
   },
   "files": [
@@ -58,8 +63,9 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
-    "@leyyo/http": "^2.0.46"
+    "@leyyo/sms": "^0.1.35",
+    "@leyyo/http": "^2.0.46",
+    "@leyyo/webhook-signature": "^0.1.4"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.144",
@@ -67,6 +73,7 @@
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.27"
+    "@leyyo/test": "^2.0.27",
+    "@leyyo/webhook-signature": "^0.1.4"
   }
 }

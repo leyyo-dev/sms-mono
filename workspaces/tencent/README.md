@@ -62,6 +62,7 @@ await sms.send({
 | `extendCode`    | `EXTEND_CODE`     | none                              | `ExtendCode`, when Tencent opened it for the account                                                          |
 | `endpoint`      | `ENDPOINT`        | `https://sms.tencentcloudapi.com` | the API; `SMS_TENCENT_INTL_ENDPOINT` for an international account                                             |
 | `insecure`      | `INSECURE_REASON` | none                              | `{ reason }`: the exception from the transport policy of `@leyyo/core` for an `http://` endpoint off loopback |
+| `reportSecret`  | `REPORT_SECRET`   | none                              | the secret of the address of the status callbacks (`?secret=`), checked by `report`                           |
 | `from`          | `FROM`            | none                              | the sender id (`SenderId`) of the messages abroad that give none                                              |
 | `callTimeoutMs` | `CALL_TIMEOUT_MS` | 1 minute                          | one send; also the client's limit; `0` for the provider's own                                                 |
 | `eager`         | `EAGER`           | off                               | open the connection at start, not on its first send; `SMS_EAGER` wins over it                                 |
@@ -106,6 +107,27 @@ Since 2026-12-02 (common-1660) an `http://` `endpoint` off loopback is refused w
   also for an error of the whole call (`Response.Error`); its code is read the same way under an
   error status.
 
+## Delivery reports
+
+`report` reads the status callback of Tencent Cloud SMS ("SMS Sending Status Notification"): a
+`POST` with a JSON array, at most 100 entries, which may be of several sends. Tencent documents no
+signature of the callback (it gives the addresses it calls from only on request), so the secret
+of the address is the check: set the callback address of the SMS application with
+`?secret=<reportSecret>` (`SMS_TENCENT_REPORT_SECRET`); another secret or none is refused
+(`SmsReportSignatureError`).
+
+| Field of an entry                                   | In the report                                                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `sid`                                               | `messageId` (the `SerialNo` of the send); an entry without one gives no report |
+| `nationcode`, `mobile`                              | `to`: `+{nationcode}{mobile}`, when both are digits                            |
+| `report_status`                                     | `providerStatus`; `SUCCESS` is `delivered`, `FAIL` `failed`, another `unknown` |
+| `errmsg`                                            | `reason` of an entry that is not delivered (`DELIVRD` on a delivered one)      |
+| `user_receive_time`                                 | not read: its time zone is not documented, so the report has no `at`           |
+| `description`, `ext`, `sub_error`, `sub_error_desc` | not read (`ext` is the `SessionContext` of the send, the `reference`)          |
+
+Tencent expects the answer `{"result":0,"errmsg":"OK"}`; a route answers it itself. It posts a
+callback again up to 2 times when the call fails.
+
 ## Errors
 
 `Error.Code` of the answer (or the `Code` of every number) exactly, then its family (the part
@@ -132,6 +154,15 @@ codes), [SendSms on the Chinese site](https://cloud.tencent.com/document/api/382
 [the body templates](https://www.tencentcloud.com/document/product/382/40659) (variables `{1}`,
 `{2}`, ... numbered in a row), read 2026-11-21; the SDK's models (`sms_models.d.ts` of
 `tencentcloud-sdk-nodejs-sms` 4.1.306).
+
+For the delivery reports, read 2026-12-19:
+[SMS Sending Status Notification](https://www.tencentcloud.com/document/api/382/43547)
+(`POST` to the callback address with a JSON array; `user_receive_time`, `nationcode`, `mobile`,
+`report_status` `SUCCESS` or `FAIL`, `errmsg`, `description`, `sid` "corresponding to the SerialNo
+returned by the sending API", `ext`, `sub_error`, `sub_error_desc`; the answer `result` 0 and
+`errmsg`; up to 100 entries per call, 2 more tries after a failed one). The page names no
+signature, header or token of the callback, no content type, no time zone of `user_receive_time`,
+and says to ask SMS Helper for the list of the addresses the international callbacks come from.
 
 ## Tests
 

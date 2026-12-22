@@ -1,4 +1,5 @@
 import type { SmsSegmentOptions, SmsSegments } from './message.ts';
+import { smsShiftTables, type SmsShiftTableDef } from './shift/sms-shift-tables.ts';
 
 /**
  * The GSM 7-bit default alphabet, one septet each (without the escape `\x1B`, which starts a
@@ -11,13 +12,6 @@ const BASIC = new Set(
 
 /** The extension table of the default alphabet: two septets each (the escape and the character). */
 const EXTENSION = new Set('\f^{}\\[~]|€');
-
-/**
- * The Turkish single shift table: two septets each (the escape and the character); it keeps the
- * characters of the default extension table.
- * @see 3GPP TS 23.038 A.2.1
- */
-const TURKISH_SINGLE = new Set('\f^{}\\[~]|€ĞİŞçğış');
 
 /**
  * The septets of one GSM-7 message, and of one part of a longer one, by the header the part
@@ -39,12 +33,14 @@ export interface SmsSegmentTool {
   /**
    * The encoding a text needs and the parts it takes: GSM-7 when every character is in the
    * default alphabet or its extension table (an extension character takes two septets), else
-   * UCS-2. A part never splits an extension character or a surrogate pair. With `shift: 'turkish'`
-   * (a provider that sends Turkish texts with the national shift tables) a text the default
-   * alphabet can't take is counted with the Turkish single shift table (`ç ğ ı ş Ğ İ Ş` two septets
-   * each; 155 septets, parts of 149) before it is UCS-2; the locking shift table is not counted,
-   * since it takes no character the single one doesn't. Without it,
-   * a text with `ş` is UCS-2.
+   * UCS-2. A part never splits an extension character or a surrogate pair. With `shift`
+   * (a provider that sends the texts of a language with its national shift table) a text the
+   * default alphabet can't take is counted with the single shift table of the language (`turkish`:
+   * `ç ğ ı ş Ğ İ Ş` two septets each; 155 septets, parts of 149) before it is UCS-2; the locking
+   * shift tables are not counted. The table is attached first
+   * (`smsShiftTables.attach(turkishShiftTable)` of `@leyyo/sms/shift/turkish`). Without `shift`, a
+   * text with `ş` is UCS-2.
+   * @throws {DeveloperError} `leyyo.sms.shift.not-attached` for a table that was not attached.
    * @see 3GPP TS 23.038 6.2.1
    * @see 3GPP TS 23.040 9.2.3.24.1
    */
@@ -57,10 +53,10 @@ class SmsSegmentToolImpl implements SmsSegmentTool {
     if (septets !== undefined) {
       return this._gsm(septets, GSM_SINGLE, GSM_PART);
     }
-    if (options?.shift === 'turkish') {
-      const turkish = this._turkish(text);
-      if (turkish !== undefined) {
-        return turkish;
+    if (options?.shift !== undefined) {
+      const shifted = this._shifted(text, smsShiftTables.get(options.shift));
+      if (shifted !== undefined) {
+        return shifted;
       }
     }
     // UTF-16 code units: a character outside the BMP is a surrogate pair, two units.
@@ -69,12 +65,12 @@ class SmsSegmentToolImpl implements SmsSegmentTool {
     return { encoding: 'ucs-2', units, segments: this._parts(pairs, UCS_SINGLE, UCS_PART) };
   }
 
-  /** The Turkish count: the default alphabet and the Turkish single shift table. */
-  private _turkish(text: string): SmsSegments | undefined {
-    const septets = this._septets(text, BASIC, TURKISH_SINGLE);
+  /** The count with a national table: the default alphabet and the single shift table. */
+  private _shifted(text: string, table: SmsShiftTableDef): SmsSegments | undefined {
+    const septets = this._septets(text, BASIC, table.single);
     return septets === undefined
       ? undefined
-      : { ...this._gsm(septets, SHIFTED_SINGLE, SHIFTED_PART), shift: 'turkish' };
+      : { ...this._gsm(septets, SHIFTED_SINGLE, SHIFTED_PART), shift: table.name };
   }
 
   /** A GSM-7 count of characters of these septets, with the part sizes of its header. */

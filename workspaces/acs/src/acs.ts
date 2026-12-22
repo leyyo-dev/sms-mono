@@ -15,7 +15,9 @@ import {
   type SmsErrorClass,
   type SmsHook,
   type SmsRecipientResult,
+  type SmsReport,
   type SmsSettings,
+  type WireReport,
   type WireSms,
   type SmsTransport,
 } from '@leyyo/sms';
@@ -36,6 +38,8 @@ import {
   SmsAcsConfig,
   type SmsAcsOptions,
 } from './config/acs.config.ts';
+import { eventGridReader } from './event-grid-reader.ts';
+import { EventGridValidator } from './event-grid-validator.ts';
 
 /** The setup of `SmsAcs`: `.configure(...)`, `.attach()`. */
 export class SmsAcsSetup extends SmsSetup<SmsAcs, SmsAcsOptions> {}
@@ -59,7 +63,12 @@ const ENTRA_ERRORS: ReadonlySet<string> = new Set([
 
 const CONNECT_TIMEOUT_MS = 10_000;
 
-/** A tenant: its id (a GUID) or one of its domains; nothing that could leave the path. */
+/**
+ * The hosts a `validationUrl` of Event Grid may name: the resource provider of a region of the
+ * global cloud, as Microsoft's example shows it (`rp-eastus2.eventgrid.azure.net`). Nothing else
+ * is ever called.
+ */
+const VALIDATION_HOST = /^rp-[a-z0-9]+\.eventgrid\.azure\.net$/;
 
 /** A field of a validation error of ACS that names the recipients (`SmsRecipients[0].To`). */
 const RECIPIENT_FIELD = /^smsRecipients|(^|\.)to$/i;
@@ -109,6 +118,72 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
     hooks: HookSet<SmsHook> | undefined,
   ) {
     super('acs', name, settings, undefined, hooks);
+  }
+
+  /**
+   * When the `GET`s of a `validationUrl` go out, each counted from the one before (the first from
+   * the validation event): the next one only after a failed one. The first waits, since Event Grid
+   * takes the `GET` once the endpoint answered the validation event with `200`. A test shortens
+   * them.
+   */
+  protected validationDelaysMs: readonly number[] = [2_000, 10_000, 30_000];
+
+  /**
+   * Event Grid events of the resource (JSON): the secret of the address (`reportSecret`, the
+   * query parameter `secret`; Event Grid signs nothing and sends the query of the endpoint with
+   * every delivery), then one report per `Microsoft.Communication.SMSDeliveryReportReceived`
+   * event, in the Event Grid schema (an array) or the CloudEvents 1.0 schema (an object, or an
+   * array of them); other events give none. A `Microsoft.EventGrid.SubscriptionValidationEvent`
+   * gives no report: its `validationUrl` is called after the answer (the manual handshake), when
+   * it is `https` on an Event Grid host (`isValidationUrl`), and refused otherwise.
+   * @see https://learn.microsoft.com/azure/event-grid/communication-services-telephony-sms-events
+   * @see https://learn.microsoft.com/azure/event-grid/end-point-validation-event-grid-events-schema
+   * @see https://learn.microsoft.com/azure/event-grid/security-authentication
+   */
+  protected override reportsOf(wire: WireReport): readonly SmsReport[] {
+    this.checkReportSecret(wire, this.resolved().reportSecret);
+    const events = eventGridReader.eventsOf(wire.body);
+    if (events === undefined) {
+      throw this.refuseReport('a body that is no JSON array or object');
+    }
+    return events.flatMap((event): SmsReport[] => {
+      if (eventGridReader.isValidation(event)) {
+        this._validateLater(eventGridReader.validationUrlOf(event));
+        return [];
+      }
+      const report = eventGridReader.reportOf(event);
+      return report === undefined ? [] : [report];
+    });
+  }
+
+  /**
+   * Whether a `validationUrl` may be called: `https`, without credentials, on the resource
+   * provider of a region of Event Grid (`rp-<region>.eventgrid.azure.net`, on any port: Event
+   * Grid uses 553). The body of a webhook names the address, so anything else would let its sender
+   * make this server call a host of its choice. A subclass may let through the hosts of another
+   * Azure cloud, or a test its fake.
+   */
+  protected isValidationUrl(url: URL): boolean {
+    return (
+      url.protocol === 'https:' &&
+      url.username === '' &&
+      url.password === '' &&
+      VALIDATION_HOST.test(url.hostname)
+    );
+  }
+
+  /**
+   * Plans the `GET` of the `validationUrl` of a subscription validation event.
+   * @throws {SmsReportSignatureError} for an event without one, or one that may not be called.
+   */
+  private _validateLater(url: URL | undefined): void {
+    if (url === undefined) {
+      throw this.refuseReport('a subscription validation without a validationUrl');
+    }
+    if (!this.isValidationUrl(url)) {
+      throw this.refuseReport('a validationUrl that is not https on an Event Grid host');
+    }
+    new EventGridValidator(this.name).plan(url, this.validationDelaysMs);
   }
 
   /**
