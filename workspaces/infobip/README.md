@@ -22,6 +22,7 @@
 
 🟩 leyyo
 🟩 sms
+🟩 verification
 🟩 infobip
 🟩 http
 🟩 experimental

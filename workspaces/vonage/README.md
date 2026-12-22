@@ -20,6 +20,7 @@
 
 🟩 leyyo
 🟩 sms
+🟩 verification
 🟩 vonage
 🟩 http
 🟩 experimental

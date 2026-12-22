@@ -209,37 +209,22 @@ export class SmsVerifySinch extends SmsVerifyBase<
       throw this.refuse('locale');
     }
     const body = this._bodyOf(wire, method);
-    try {
-      const { body: answer } = await native.post<SinchVerifyAnswer | undefined>(
-        PATH,
-        JSON.stringify(body),
-        {
-          headers: {
-            'Content-Type': CONTENT_TYPE,
-            ...(wire.channel === 'sms' && locale !== undefined
-              ? { 'Accept-Language': locale }
-              : {}),
-          },
-          signal,
-          // A retry would send a second code.
-          retry: false,
+    const { body: answer } = await native.post<SinchVerifyAnswer | undefined>(
+      PATH,
+      JSON.stringify(body),
+      {
+        headers: {
+          'Content-Type': CONTENT_TYPE,
+          ...(wire.channel === 'sms' && locale !== undefined ? { 'Accept-Language': locale } : {}),
         },
-      );
-      const id = this._textOf(answer?.id);
-      // The base refuses an answer without an id.
-      return { verificationId: id === '' ? '' : `${method}:${id}` };
-    } catch (e) {
-      if (this._statusOf(e) === 404) {
-        const reason = this.errorReasonOf(e);
-        throw SmsVerifyProviderError.from(e, {
-          connection: this.name,
-          driver: this.tech,
-          op: 'send',
-          ...(reason === undefined ? {} : { reason }),
-        });
-      }
-      throw e;
-    }
+        signal,
+        // A retry would send a second code.
+        retry: false,
+      },
+    );
+    const id = this._textOf(answer?.id);
+    // The base refuses an answer without an id.
+    return { verificationId: id === '' ? '' : `${method}:${id}` };
   }
 
   /**
@@ -291,7 +276,7 @@ export class SmsVerifySinch extends SmsVerifyBase<
     return code === undefined ? undefined : String(code);
   }
 
-  protected errorClassOf(e: unknown): SmsVerifyErrorClass | undefined {
+  protected errorClassOf(e: unknown, op: string): SmsVerifyErrorClass | undefined {
     // The signal of the call ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
       return SmsVerifyTimeoutError;
@@ -299,12 +284,16 @@ export class SmsVerifySinch extends SmsVerifyBase<
     if (e instanceof HttpClientNetworkError) {
       return SmsVerifyUnavailableError;
     }
+    const status = this._statusOf(e);
+    // Starting names no verification: a 404 there is the address, never a verification.
+    if (op === 'send' && status === 404) {
+      return SmsVerifyProviderError;
+    }
     const code = this._codeOf(e);
     const byCode = code === undefined ? undefined : CODES[code];
     if (byCode !== undefined) {
       return byCode;
     }
-    const status = this._statusOf(e);
     return status === undefined ? undefined : this.classOfStatus(status);
   }
 

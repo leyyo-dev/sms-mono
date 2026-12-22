@@ -9,6 +9,9 @@ export {
   SmsAlibabaConfig,
   type SmsAlibabaMessageType,
   type SmsAlibabaOptions,
-  type SmsAlibabaTemplateApi,
 } from './config/alibaba.config.ts';
+export {
+  SmsAlibabaTemplateApiItems,
+  type SmsAlibabaTemplateApi,
+} from './sms-alibaba-template-api.ts';
 export { SmsAlibaba, SmsAlibabaSetup, type SmsAlibabaNative } from './alibaba.ts';

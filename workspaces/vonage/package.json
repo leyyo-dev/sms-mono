@@ -1,10 +1,11 @@
 {
   "name": "@leyyo/sms-vonage",
-  "version": "0.1.20",
-  "description": "The Vonage driver of the Leyyo SMS senders: its SMS API through HttpClient of @leyyo/http, without the SDK",
+  "version": "0.1.21",
+  "description": "The Vonage driver of the Leyyo SMS senders: its SMS API, and the Verify API for verification codes, through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
+    "verification",
     "vonage",
     "http",
     "experimental",

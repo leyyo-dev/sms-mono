@@ -14,6 +14,7 @@
 
 🟩 leyyo
 🟩 sms
+🟩 verification
 🟩 twilio
 🟩 http
 🟩 experimental

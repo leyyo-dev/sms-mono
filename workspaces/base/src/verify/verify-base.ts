@@ -431,7 +431,7 @@ export abstract class SmsVerifyBase<
     if (e instanceof DeveloperError || OUTCOMES.some(([cls]) => e instanceof cls)) {
       return e as BaseError;
     }
-    const cls = this.errorClassOf(e);
+    const cls = this.errorClassOf(e, op);
     if (cls !== undefined) {
       const reason = this.errorReasonOf(e);
       return cls.from(e, {
@@ -563,8 +563,12 @@ export abstract class SmsVerifyBase<
     check: SmsVerifyCheck,
     signal: AbortSignal,
   ): Promise<SmsVerifyStatus>;
-  /** The error class of a library error; `undefined` for `SmsVerifyProviderError`. */
-  protected abstract errorClassOf(e: unknown): SmsVerifyErrorClass | undefined;
+  /**
+   * The error class of a library error; `undefined` for `SmsVerifyProviderError`. `op` is the
+   * operation that failed (`send`, `check`, `ping`, ...): the same answer can mean another thing
+   * by it (a 404 at `send` is the address, at `check` a verification that is not known).
+   */
+  protected abstract errorClassOf(e: unknown, op: string): SmsVerifyErrorClass | undefined;
 
   /**
    * The provider's code of a library error (`60203`), the `reason` of the mapped class; never a

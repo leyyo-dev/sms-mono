@@ -212,22 +212,9 @@ export class SmsVerifyTwilio extends SmsVerifyBase<
     if (wire.locale !== undefined) {
       form.append('Locale', wire.locale);
     }
-    try {
-      const body = await this._post(native, 'Verifications', form, signal);
-      // The base refuses an answer without an id.
-      return { verificationId: typeof body?.sid === 'string' ? body.sid : '' };
-    } catch (e) {
-      if (this._statusOf(e) === 404) {
-        const reason = this.errorReasonOf(e);
-        throw SmsVerifyAuthenticationError.from(e, {
-          connection: this.name,
-          driver: this.tech,
-          op: 'send',
-          ...(reason === undefined ? {} : { reason }),
-        });
-      }
-      throw e;
-    }
+    const body = await this._post(native, 'Verifications', form, signal);
+    // The base refuses an answer without an id.
+    return { verificationId: typeof body?.sid === 'string' ? body.sid : '' };
   }
 
   /**
@@ -272,7 +259,7 @@ export class SmsVerifyTwilio extends SmsVerifyBase<
     return code === undefined ? undefined : String(code);
   }
 
-  protected errorClassOf(e: unknown): SmsVerifyErrorClass | undefined {
+  protected errorClassOf(e: unknown, op: string): SmsVerifyErrorClass | undefined {
     // The signal of the call ran out, or the client's own limit.
     if (e instanceof HttpClientTimeoutError || e instanceof HttpClientCanceledError) {
       return SmsVerifyTimeoutError;
@@ -280,12 +267,16 @@ export class SmsVerifyTwilio extends SmsVerifyBase<
     if (e instanceof HttpClientNetworkError) {
       return SmsVerifyUnavailableError;
     }
+    const status = this._statusOf(e);
+    // Starting names no verification: a 404 there is the Service of the address.
+    if (op === 'send' && status === 404) {
+      return SmsVerifyAuthenticationError;
+    }
     const code = this._codeOf(e);
     const byCode = code === undefined ? undefined : CODES[code];
     if (byCode !== undefined) {
       return byCode;
     }
-    const status = this._statusOf(e);
     return status === undefined ? undefined : this.classOfStatus(status);
   }
 

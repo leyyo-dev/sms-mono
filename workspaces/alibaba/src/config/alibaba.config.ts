@@ -1,5 +1,6 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import type { SmsAlibabaTemplateApi } from '../sms-alibaba-template-api.ts';
 
 /** The FQN of `SmsAlibabaConfig`, its token in `.configure(...)`. */
 export const SMS_ALIBABA_CONFIG = 'leyyo.sms.alibaba.SmsAlibabaConfig';
@@ -21,13 +22,6 @@ export const SMS_ALIBABA_FRANKFURT_BASE_URL = 'https://dysmsapi.eu-central-1.ali
 
 /** `Type` of `SendMessageToGlobe`: a verification code, a notification or a promotion. */
 export type SmsAlibabaMessageType = 'OTP' | 'NOTIFY' | 'MKT';
-
-/**
- * The operation a template goes through: `send-sms` is `SendSms` (2017-05-25), the one of China
- * site accounts; `send-message-with-template` is `SendMessageWithTemplate` (2018-05-01), which
- * sends the templates of the international console to the Chinese mainland only.
- */
-export type SmsAlibabaTemplateApi = 'send-sms' | 'send-message-with-template';
 
 /**
  * The options of an Alibaba Cloud SMS connection: an AccessKey pair of a RAM user allowed to send

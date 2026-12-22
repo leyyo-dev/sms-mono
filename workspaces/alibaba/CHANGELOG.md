@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 (2026-12-23)
+
+sms: the verify errorClassOf gets the op (Twilio and Sinch map a 404 at send there); SmsAlibabaTemplateApi is a literal; twilio, vonage and infobip name verification (sms-1106)
+
 ## 0.1.21 (2026-12-23)
 
 sms: verification (/verify, four drivers), delivery reports in five more drivers, shift tables as sub-entries, Vonage signed requests, Alibaba template API, BTK sender ids; new sms-bird and sms-yandex; Sinch conversation API (sms-290, sms-632, sms-12, sms-10, sms-14, sms-22, sms-3, sms-4, sms-5)

@@ -1,10 +1,11 @@
 {
   "name": "@leyyo/sms-infobip",
-  "version": "0.1.20",
-  "description": "The Infobip driver of the Leyyo SMS senders: its SMS API through HttpClient of @leyyo/http, without the SDK",
+  "version": "0.1.21",
+  "description": "The Infobip driver of the Leyyo SMS senders: its SMS API, and 2FA for verification codes, through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
     "sms",
+    "verification",
     "infobip",
     "http",
     "experimental",
