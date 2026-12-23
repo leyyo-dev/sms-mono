@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.10 (2026-12-24)
+
+a self-securing rule on a controller stays under a method's @Public (core 2.0.277)
+
 ## 0.1.9 (2026-12-16)
 
 Errors about a connection carry connection, driver and op (dsr.10.4)

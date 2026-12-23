@@ -67,6 +67,8 @@ const def = defineInterceptor<ReportConnection>({
  * the other checks and the input pipeline, so a forged report never reaches the handler
  * (`SmsReportSignatureError`, 401); the handler reads them with `ctx.get(SMS_REPORTS)`. It is the
  * route's security (tags `security` and `secures-itself`); on an application that secures every
- * route, put `@Public()` next to it.
+ * route, put `@Public()` of `@leyyo/security` (2.0.49 or later) next to it, which drops that
+ * `@Authenticate` and never this check. Put on a controller, it stays under a method's
+ * `@Public()` too (`@leyyo/core` 2.0.277 or later).
  */
 export const SmsReports = def.factory((connection?: string) => def.decorate(connection));

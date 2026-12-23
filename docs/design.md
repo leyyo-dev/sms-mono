@@ -475,3 +475,17 @@ documents it relied on and its live test. In short:
   (record-39): a connection attached while the application runs gets no decorated classes; what the
   start binds to the connections it finds is not bound again. Tests: sms-t1108 … sms-t1110
   (`workspaces/base/test/late-attach.test.ts`, on the fake driver).
+
+## `@SmsReports` on a controller under a method's `@Public()` (2026-12-24)
+
+- With `@leyyo/core` 2.0.277 an opener (`@Public` of `@leyyo/security`) drops the rules that ask
+  for a caller of the levels above it and never a rule tagged `secures-itself`, whatever level it
+  was put on. Before, `@SmsReports` on a controller with `@Public()` on a method left that route
+  without its signature check, silently.
+- Nothing changed in `@leyyo/sms-http` but its floor of `@leyyo/core` (`^2.0.277`), the README and
+  the tests that pin it with the real decorator and a stand-in of the opener (sms-t1111 on the
+  controller, sms-t1112 beside the rule on the route; `workspaces/http/test/opener.test.ts`, on
+  the Vonage driver's secret of the address, no call to Vonage).
+- The README said `@Public()` goes next to the rule on an application that secures every route;
+  that starts only with `@leyyo/security` 2.0.49 or later (up to 2.0.48 its start check stopped
+  with `leyyo.security.auth.no-authentication`), and the README says so now.

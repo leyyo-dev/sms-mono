@@ -67,5 +67,12 @@ class SmsReportApi {
   of the driver (`statusCallback` of Twilio, `statusUrl` of Plivo): the signature is checked over
   that one.
 - It is the route's security (tags `security` and `secures-itself`): the route needs no other. On an
-  application that secures every route, put `@Public()` of `@leyyo/security` next to it.
+  application that secures every route, put `@Public()` of `@leyyo/security` next to it
+  (`@leyyo/security` 2.0.49 or later; up to 2.0.48 the start stopped with
+  `leyyo.security.auth.no-authentication`, with `@Public()` and without): it drops the
+  `@Authenticate` of the application and the controller, never this check; without it the route
+  asks for a user too, and the provider, which only signs, gets 401.
+- Put on a controller, it stays under a method's `@Public()` too (`@leyyo/core` 2.0.277 or later;
+  before, the method's `@Public()` dropped it and that route was open): only the user is not
+  asked for, and a forged report is still 401 (sms-t1111, sms-t1112).
 - The decorator's FQN is `leyyo.sms.http.SmsReports`.
