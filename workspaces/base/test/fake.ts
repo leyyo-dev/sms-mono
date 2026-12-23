@@ -40,6 +40,9 @@ export class FakeSetup extends SmsSetup<FakeSms, SmsOptions> {}
 
 /** An SMS driver over the fake client, mapped like an HTTP driver, for the tests of the base. */
 export class FakeSms extends SmsBase<FakeClient> {
+  /** When set, `open` fails with it. */
+  failOpen: Error | undefined;
+
   static create(name?: string): FakeSetup {
     return new FakeSetup(
       name,
@@ -57,6 +60,9 @@ export class FakeSms extends SmsBase<FakeClient> {
   }
 
   protected open(): Promise<FakeClient> {
+    if (this.failOpen !== undefined) {
+      return Promise.reject(this.failOpen);
+    }
     return Promise.resolve({ wires: [], signals: [], pings: 0, isClosed: false });
   }
 

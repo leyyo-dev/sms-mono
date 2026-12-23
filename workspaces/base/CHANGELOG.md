@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.37 (2026-12-23)
+
+a source attached after the start is opened, health-checked and closed (record-39)
+
 ## 0.1.36 (2026-12-23)
 
 sms: the verify errorClassOf gets the op (Twilio and Sinch map a 404 at send there); SmsAlibabaTemplateApi is a literal; twilio, vonage and infobip name verification (sms-1106)

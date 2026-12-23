@@ -369,6 +369,17 @@ that first send. An eager connection opens at bootstrap instead:
 | `SMS_<DRIVER>_EAGER=true`     | the connection (`SMS_TWILIO_ALERTS_EAGER` for `alerts`) |
 | `SMS_EAGER=true` or `false`   | every SMS connection; wins over the two                 |
 
+A connection may be attached later than that: inside a bootstrap or a ready hook of the application
+(a driver chosen by the config, loaded with `await import(...)`), or while the application runs.
+`SmsHost` takes it in as it is attached, nothing to declare: its first send opens it, it has its
+health check and closes at shutdown. During the start its config and its `from` are checked and an eager one opened
+before the application runs, so a wrong key or an unreachable server still stops the start (the
+`ready` or `verify` hook `SmsHost.connectLate`); while the application runs such a failure is logged
+as an error and the send fails (sms-t1108 … sms-t1110). `@OnBootstrap({ before: [SmsHost] })` is not
+needed for it (it works too). The module of `@leyyo/sms` (or a driver) must be imported before
+`lifecycle.start()`, as for every class with hooks: a host first loaded by an `import()` inside a
+hook never joins the start.
+
 `SmsMemory` of `@leyyo/sms/testing` is eager by default: it loads nothing and opens nothing real,
 so a test reads its `native` right after the start. `.configure({ eager: false })` leaves it for
 its first send, and `SMS_EAGER=false` still wins over both. A driver sets this in

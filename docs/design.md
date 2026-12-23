@@ -450,3 +450,28 @@ documents it relied on and its live test. In short:
   service only logs to Cloud Logging), no call at connect. The body of a `Publish` answer is not
   documented, so `MessageId` is read at the top, in `PublishResult` or from XML; not checked on
   an account yet.
+
+## A connection attached after `SmsHost.connect` ran (2026-12-23, record-39)
+
+- A connection attached after `SmsHost.connect` ran (decided by proposal 2026-12-23, by the session
+  that works the todo, not by the user yet; record-39 of leyyo/common-mono; the same design as
+  `CacheHost` of cache-mono and `SearchHost` of search-mono): the host opens what is attached late,
+  instead of the application declaring `before: [SmsHost]` on its hook (which works, and stays
+  allowed). Before, such a connection was never registered with `connections`, had no health check,
+  was never opened when eager, and its first send failed as unavailable. The pool tells the host of
+  every attach through the pool's own watch, `smses.$leyyo.watch` (`createAttachWatch` of
+  `@leyyo/core` 2.0.269, the floor of `@leyyo/sms` since; the host watches from the moment it took
+  its list until its shutdown hook). The host registers it with `connections` in the attach itself,
+  so its first send opens it (one shared open) whichever hook uses it first, and gives it its health
+  check, `sms-<name>`; reading its config and `connections.start` (the open of an eager one) run in
+  the background. `SmsHost.connectLate`, a hook of `ready` and of `verify` (after every ready hook),
+  waits for them and throws the first failure, so a wrong config or an eager required one that
+  cannot open fails the start with its own error, never silently. After `verify` nothing waits: the
+  failure is logged as an error (`an SMS connection attached after the start failed`) and the send
+  fails with it; the next one tries again. The shutdown hook closes everything attached, late ones
+  included, and ends the watch: one attached after it is not opened. Not covered: a host that is
+  itself first loaded inside a hook (a plain `import()` with no static import of `@leyyo/sms`
+  anywhere) has no bootstrap hook in that start, so nothing watches. Known limit, kept on purpose
+  (record-39): a connection attached while the application runs gets no decorated classes; what the
+  start binds to the connections it finds is not bound again. Tests: sms-t1108 … sms-t1110
+  (`workspaces/base/test/late-attach.test.ts`, on the fake driver).
