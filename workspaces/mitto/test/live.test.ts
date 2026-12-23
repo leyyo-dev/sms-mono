@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_MITTO_CONFIG, SmsMitto } from '@leyyo/sms-mitto';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Mitto when the key, the sender and the recipient are set:
 // SMS_MITTO_API_KEY, SMS_MITTO_FROM and SMS_MITTO_TEST_TO (the machine's address must be on the
@@ -21,6 +22,7 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({ package: '@leyyo/sms-mitto', target: 'Mitto SMS API', kind: 'account' });
   test('[sms-t789] sends one real SMS through Mitto and answers its message id', async () => {
     attachFetch();
     const sms = SmsMitto.configure(SMS_MITTO_CONFIG).attach();

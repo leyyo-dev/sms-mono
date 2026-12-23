@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_OVH_CONFIG, SmsOvh } from '@leyyo/sms-ovh';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through OVHcloud when the token, the account and the recipient are set:
 // SMS_OVH_APPLICATION_KEY, SMS_OVH_APPLICATION_SECRET, SMS_OVH_CONSUMER_KEY,
@@ -25,6 +26,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-ovh',
+    target: 'OVHcloud SMS API 1.0',
+    kind: 'account',
+  });
   test('[sms-t745] sends one real SMS through OVHcloud and answers its id', async () => {
     attachFetch();
     const sms = SmsOvh.configure(SMS_OVH_CONFIG).attach();

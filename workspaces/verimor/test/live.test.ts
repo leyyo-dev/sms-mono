@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_VERIMOR_CONFIG, SmsVerimor } from '@leyyo/sms-verimor';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Verimor when the account and the recipient are set:
 // SMS_VERIMOR_USERNAME, SMS_VERIMOR_PASSWORD and SMS_VERIMOR_TEST_TO (SMS_VERIMOR_FROM optional:
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-verimor',
+    target: 'Verimor SMS API v2',
+    kind: 'account',
+  });
   test('[sms-t239] sends one SMS through Verimor and answers its campaign id', async () => {
     attachFetch();
     const sms = SmsVerimor.configure(SMS_VERIMOR_CONFIG).attach();

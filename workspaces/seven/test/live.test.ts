@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_SEVEN_CONFIG, SmsSeven } from '@leyyo/sms-seven';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through seven.io when the account and the recipient are set:
 // SMS_SEVEN_API_KEY and SMS_SEVEN_TEST_TO (SMS_SEVEN_FROM optional: the account's default sender
@@ -19,6 +20,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-seven',
+    target: 'seven.io SMS API',
+    kind: 'account',
+  });
   test('[sms-t855] sends one real SMS through seven.io and answers its message id', async () => {
     attachFetch();
     const sms = SmsSeven.configure(SMS_SEVEN_CONFIG).attach();

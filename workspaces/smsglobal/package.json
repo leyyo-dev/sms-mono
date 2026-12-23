@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-smsglobal",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The SMSGlobal driver of the Leyyo SMS senders: its REST API (POST /v2/sms) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",

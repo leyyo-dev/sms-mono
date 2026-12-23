@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_CLICKSEND_CONFIG, SmsClicksend } from '@leyyo/sms-clicksend';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through ClickSend when the account and the recipient are set:
 // SMS_CLICKSEND_USERNAME, SMS_CLICKSEND_API_KEY and SMS_CLICKSEND_TEST_TO (SMS_CLICKSEND_FROM is
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-clicksend',
+    target: 'ClickSend REST API v3',
+    kind: 'account',
+  });
   test('[sms-t128] sends one SMS through ClickSend and answers its message id', async () => {
     attachFetch();
     const sms = SmsClicksend.configure(SMS_CLICKSEND_CONFIG).attach();

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-smsto",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The SMS.to driver of the Leyyo SMS senders: its SMS API through HttpClient of @leyyo/http, without an SDK",
   "keywords": [
     "leyyo",

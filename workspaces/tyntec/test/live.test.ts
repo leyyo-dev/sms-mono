@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TYNTEC_CONFIG, SmsTyntec } from '@leyyo/sms-tyntec';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through tyntec when the key, the sender and the recipient are set:
 // SMS_TYNTEC_API_KEY, SMS_TYNTEC_FROM and SMS_TYNTEC_TEST_TO. Skipped otherwise; it waits for an
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-tyntec',
+    target: 'tyntec SMS API v1',
+    kind: 'account',
+  });
   test('[sms-t983] sends one real SMS through tyntec and answers its request id', async () => {
     attachFetch();
     const sms = SmsTyntec.configure(SMS_TYNTEC_CONFIG).attach();

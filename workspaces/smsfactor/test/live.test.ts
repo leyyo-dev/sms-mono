@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_SMSFACTOR_CONFIG, SmsSmsfactor } from '@leyyo/sms-smsfactor';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through SMSFactor when the account and the recipient are set:
 // SMS_SMSFACTOR_TOKEN and SMS_SMSFACTOR_TEST_TO (SMS_SMSFACTOR_FROM optional: SMSFactor's number
@@ -19,6 +20,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-smsfactor',
+    target: 'SMSFactor SMS API',
+    kind: 'account',
+  });
   test('[sms-t692] sends one real SMS through SMSFactor and answers its ticket', async () => {
     attachFetch();
     const sms = SmsSmsfactor.configure(SMS_SMSFACTOR_CONFIG).attach();

@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_MSG91_CONFIG, SmsMsg91 } from '@leyyo/sms-msg91';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through MSG91 when the account, an approved template and the recipient are
 // set: SMS_MSG91_AUTH_KEY, SMS_MSG91_TEST_TEMPLATE (a template id without variables) and
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-msg91',
+    target: 'MSG91 Flow API v5',
+    kind: 'account',
+  });
   test('[sms-t757] sends one real SMS through MSG91 and answers its request id', async () => {
     attachFetch();
     const sms = SmsMsg91.configure(SMS_MSG91_CONFIG).attach();

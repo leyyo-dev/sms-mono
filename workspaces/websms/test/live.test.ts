@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_WEBSMS_CONFIG, SmsWebsms } from '@leyyo/sms-websms';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through websms when the account and the recipient are set:
 // SMS_WEBSMS_ACCESS_TOKEN (or SMS_WEBSMS_USERNAME and SMS_WEBSMS_PASSWORD) and
@@ -23,6 +24,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-websms',
+    target: 'websms REST API',
+    kind: 'account',
+  });
   test('[sms-t769] sends one real SMS through websms and answers its transfer id', async () => {
     attachFetch();
     const sms = SmsWebsms.configure(SMS_WEBSMS_CONFIG).attach();

@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_KALEYRA_CONFIG, SmsKaleyra } from '@leyyo/sms-kaleyra';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Kaleyra when the account, the sender and the recipient are set:
 // SMS_KALEYRA_SID, SMS_KALEYRA_API_KEY, SMS_KALEYRA_FROM and SMS_KALEYRA_TEST_TO
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-kaleyra',
+    target: 'Kaleyra SMS API v1',
+    kind: 'account',
+  });
   test('[sms-t816] sends one real SMS through Kaleyra and answers its message id', async () => {
     attachFetch();
     const sms = SmsKaleyra.configure(SMS_KALEYRA_CONFIG).attach();

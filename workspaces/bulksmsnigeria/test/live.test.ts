@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_BULKSMSNIGERIA_CONFIG, SmsBulksmsnigeria } from '@leyyo/sms-bulksmsnigeria';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through BulkSMSNigeria when the token, the sender and the recipient are set:
 // SMS_BULKSMSNIGERIA_API_TOKEN, SMS_BULKSMSNIGERIA_FROM and SMS_BULKSMSNIGERIA_TEST_TO. Skipped
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-bulksmsnigeria',
+    target: 'BulkSMSNigeria REST API v2',
+    kind: 'account',
+  });
   test('[sms-t917] sends one real SMS through BulkSMSNigeria and answers its message id', async () => {
     attachFetch();
     const sms = SmsBulksmsnigeria.configure(SMS_BULKSMSNIGERIA_CONFIG).attach();

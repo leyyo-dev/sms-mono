@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TELNYX_CONFIG, SmsTelnyx } from '@leyyo/sms-telnyx';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Telnyx when the key, a sender and the recipient are all set:
 // SMS_TELNYX_API_KEY, SMS_TELNYX_FROM (a number of the account) or
@@ -23,6 +24,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-telnyx',
+    target: 'Telnyx Messaging API v2',
+    kind: 'account',
+  });
   test('[sms-t210] sends one SMS through Telnyx and answers its message id', async () => {
     attachFetch();
     const sms = SmsTelnyx.configure(SMS_TELNYX_CONFIG).attach();

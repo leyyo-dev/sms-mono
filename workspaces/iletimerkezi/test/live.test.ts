@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_ILETIMERKEZI_CONFIG, SmsIletimerkezi } from '@leyyo/sms-iletimerkezi';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through iletiMerkezi when the key, the hash, a sender and the recipient are
 // all set: SMS_ILETIMERKEZI_API_KEY, SMS_ILETIMERKEZI_API_HASH, SMS_ILETIMERKEZI_FROM (an approved
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-iletimerkezi',
+    target: 'İletimerkezi REST API v1',
+    kind: 'account',
+  });
   test('[sms-t147] reads the balance and sends one SMS through iletiMerkezi', async () => {
     attachFetch();
     const sms = SmsIletimerkezi.configure(SMS_ILETIMERKEZI_CONFIG).attach();

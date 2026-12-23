@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TEXTMAGIC_CONFIG, SmsTextmagic } from '@leyyo/sms-textmagic';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Textmagic when the keys and the recipient are set:
 // SMS_TEXTMAGIC_USERNAME, SMS_TEXTMAGIC_API_KEY and SMS_TEXTMAGIC_TEST_TO (SMS_TEXTMAGIC_FROM
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-textmagic',
+    target: 'Textmagic REST API v2',
+    kind: 'account',
+  });
   test('[sms-t869] sends one real SMS through Textmagic and answers its message id', async () => {
     attachFetch();
     const sms = SmsTextmagic.configure(SMS_TEXTMAGIC_CONFIG).attach();

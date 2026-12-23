@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_SPIRIUS_CONFIG, SmsSpirius } from '@leyyo/sms-spirius';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Spirius when the account and the recipient are set:
 // SMS_SPIRIUS_USERNAME, SMS_SPIRIUS_PASSWORD and SMS_SPIRIUS_TEST_TO (SMS_SPIRIUS_FROM and
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-spirius',
+    target: 'Spirius REST SMS API v1',
+    kind: 'account',
+  });
   test('[sms-t893] sends one real SMS through Spirius and answers its transaction id', async () => {
     attachFetch();
     const sms = SmsSpirius.configure(SMS_SPIRIUS_CONFIG).attach();

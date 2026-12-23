@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-smsru",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The SMS.ru driver of the Leyyo SMS senders: its HTTP API (sms/send) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",

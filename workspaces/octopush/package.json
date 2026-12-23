@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-octopush",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The Octopush driver of the Leyyo SMS senders: its SMS campaign API through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",

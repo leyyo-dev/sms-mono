@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_MOBILDEV_CONFIG, SmsMobildev } from '@leyyo/sms-mobildev';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Mobildev when the account and the recipient are set:
 // SMS_MOBILDEV_USERNAME, SMS_MOBILDEV_PASSWORD and SMS_MOBILDEV_TEST_TO (a Turkish number;
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-mobildev',
+    target: 'Mobildev XML API',
+    kind: 'account',
+  });
   test('[sms-t158] reads the credits and sends one SMS through Mobildev', async () => {
     attachFetch();
     const sms = SmsMobildev.configure(SMS_MOBILDEV_CONFIG).attach();

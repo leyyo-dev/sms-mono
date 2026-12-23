@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-gatewayapi",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The GatewayAPI driver of the Leyyo SMS senders: its Mobile Messaging API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",

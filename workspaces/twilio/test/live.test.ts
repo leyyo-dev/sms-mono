@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TWILIO_CONFIG, SmsTwilio } from '@leyyo/sms-twilio';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Twilio when the account, a sender and the recipient are all set:
 // SMS_TWILIO_ACCOUNT_SID, SMS_TWILIO_AUTH_TOKEN (or SMS_TWILIO_API_KEY_SID and
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-twilio',
+    target: 'Twilio Messaging API 2010-04-01',
+    kind: 'account',
+  });
   test('[sms-t230] sends one SMS through Twilio and answers its SID', async () => {
     attachFetch();
     const sms = SmsTwilio.configure(SMS_TWILIO_CONFIG).attach();

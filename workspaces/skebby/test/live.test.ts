@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_SKEBBY_CONFIG, SmsSkebby } from '@leyyo/sms-skebby';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Skebby when the account and the recipient are set:
 // SMS_SKEBBY_USER_KEY and SMS_SKEBBY_ACCESS_TOKEN (or SMS_SKEBBY_USERNAME and
@@ -22,6 +23,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-skebby',
+    target: 'Skebby REST API v1.0',
+    kind: 'account',
+  });
   test('[sms-t931] sends one real SMS through Skebby and answers its order id', async () => {
     attachFetch();
     const sms = SmsSkebby.configure(SMS_SKEBBY_CONFIG).attach();

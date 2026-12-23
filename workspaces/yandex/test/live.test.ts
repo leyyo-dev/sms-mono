@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_YANDEX_CONFIG, SmsYandex } from '@leyyo/sms-yandex';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Yandex Cloud Notification Service when the account and the recipient
 // are set: SMS_YANDEX_ACCESS_KEY_ID with SMS_YANDEX_SECRET_ACCESS_KEY (or SMS_YANDEX_IAM_TOKEN)
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-yandex',
+    target: 'Yandex Cloud Notification Service',
+    kind: 'account',
+  });
   test('[sms-t1025] sends one real SMS through Yandex Cloud and answers its message id', async () => {
     attachFetch();
     const sms = SmsYandex.configure(SMS_YANDEX_CONFIG).attach();

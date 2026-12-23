@@ -4,6 +4,7 @@ import { config, envSource } from '@leyyo/core';
 import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_AWS_CONFIG, SmsAws } from '@leyyo/sms-aws';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through AWS End User Messaging SMS when the region, a sender and the
 // recipient are all set: SMS_AWS_REGION, SMS_AWS_FROM or SMS_AWS_ORIGINATION_IDENTITY, and
@@ -22,6 +23,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-aws',
+    target: 'AWS End User Messaging SMS',
+    kind: 'account',
+  });
   test('[sms-t78] sends one SMS through AWS and answers its MessageId', async () => {
     const sms = SmsAws.configure(SMS_AWS_CONFIG).attach();
     config.load({ sources: [envSource()] });

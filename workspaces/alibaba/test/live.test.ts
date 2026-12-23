@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_ALIBABA_CONFIG, SmsAlibaba } from '@leyyo/sms-alibaba';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends real SMS through Alibaba Cloud when the AccessKey and the recipient are set:
 // SMS_ALIBABA_ACCESS_KEY_ID, SMS_ALIBABA_ACCESS_KEY_SECRET and SMS_ALIBABA_TEST_TO, with
@@ -34,6 +35,11 @@ async function connected(): Promise<SmsAlibaba> {
 }
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-alibaba',
+    target: 'Alibaba Cloud SMS (Dysmsapi 2017-05-25 and 2018-05-01)',
+    kind: 'account',
+  });
   test('[sms-t64] sends one text through SendMessageToGlobe and answers its id', async () => {
     const sms = await connected();
     try {

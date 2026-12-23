@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_ACS_CONFIG, SmsAcs } from '@leyyo/sms-acs';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Azure Communication Services when the resource, the sender and the
 // recipient are all set: SMS_ACS_CONNECTION_STRING, or SMS_ACS_ENDPOINT with SMS_ACS_TENANT_ID,
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-acs',
+    target: 'Azure Communication Services SMS API 2026-01-23',
+    kind: 'account',
+  });
   test('[sms-t52] sends one SMS through ACS and answers its message id', async () => {
     attachFetch();
     const sms = SmsAcs.configure(SMS_ACS_CONFIG).attach();

@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_MUTLUCELL_CONFIG, SmsMutlucell } from '@leyyo/sms-mutlucell';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Mutlucell when the account and the recipient are set:
 // SMS_MUTLUCELL_USERNAME, SMS_MUTLUCELL_PASSWORD and SMS_MUTLUCELL_TEST_TO (a Turkish number;
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-mutlucell',
+    target: 'Mutlucell XML SMS gateway',
+    kind: 'account',
+  });
   test('[sms-t169] reads the credits and sends one SMS through Mutlucell', async () => {
     attachFetch();
     const sms = SmsMutlucell.configure(SMS_MUTLUCELL_CONFIG).attach();

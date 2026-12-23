@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-clickatell",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The Clickatell driver of the Leyyo SMS senders: its One API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",

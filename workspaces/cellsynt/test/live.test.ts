@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_CELLSYNT_CONFIG, SmsCellsynt } from '@leyyo/sms-cellsynt';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Cellsynt when the account and the recipient are set:
 // SMS_CELLSYNT_USERNAME, SMS_CELLSYNT_PASSWORD and SMS_CELLSYNT_TEST_TO (SMS_CELLSYNT_FROM
@@ -21,6 +22,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-cellsynt',
+    target: 'Cellsynt HTTP SMS gateway',
+    kind: 'account',
+  });
   test('[sms-t654] sends one real SMS through Cellsynt and answers its tracking id', async () => {
     attachFetch();
     const sms = SmsCellsynt.configure(SMS_CELLSYNT_CONFIG).attach();

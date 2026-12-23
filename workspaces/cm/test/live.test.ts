@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_CM_CONFIG, SmsCm } from '@leyyo/sms-cm';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through CM.com when the account and the recipient are set:
 // SMS_CM_PRODUCT_TOKEN, SMS_CM_FROM and SMS_CM_TEST_TO. Skipped otherwise; it waits for an
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-cm',
+    target: 'CM.com Business Messaging API v1.0',
+    kind: 'account',
+  });
   test('[sms-t719] sends one real SMS through CM.com and answers its reference', async () => {
     attachFetch();
     const sms = SmsCm.configure(SMS_CM_CONFIG).attach();

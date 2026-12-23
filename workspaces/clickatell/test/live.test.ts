@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_CLICKATELL_CONFIG, SmsClickatell } from '@leyyo/sms-clickatell';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Clickatell when the integration and the recipient are set:
 // SMS_CLICKATELL_API_KEY and SMS_CLICKATELL_TEST_TO (SMS_CLICKATELL_FROM is optional). Skipped
@@ -19,6 +20,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-clickatell',
+    target: 'Clickatell One API v1',
+    kind: 'account',
+  });
   test('[sms-t667] sends one real SMS through Clickatell and answers its message id', async () => {
     attachFetch();
     const sms = SmsClickatell.configure(SMS_CLICKATELL_CONFIG).attach();

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-alibaba",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "The Alibaba Cloud SMS driver of the Leyyo SMS senders: SendSms (templates) and SendMessageToGlobe (texts) of Dysmsapi through HttpClient of @leyyo/http, signed with ACS3-HMAC-SHA256 by @leyyo/http-signers, without the SDK",
   "keywords": [
     "leyyo",

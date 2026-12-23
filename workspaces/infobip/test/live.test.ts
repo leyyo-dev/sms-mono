@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_INFOBIP_CONFIG, SmsInfobip } from '@leyyo/sms-infobip';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Infobip when the account and the recipient are set:
 // SMS_INFOBIP_BASE_URL, SMS_INFOBIP_API_KEY (or SMS_INFOBIP_USERNAME and SMS_INFOBIP_PASSWORD)
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-infobip',
+    target: 'Infobip SMS API v3',
+    kind: 'account',
+  });
   test('[sms-t157] sends one SMS through Infobip and answers its bulk id', async () => {
     attachFetch();
     const sms = SmsInfobip.configure(SMS_INFOBIP_CONFIG).attach();

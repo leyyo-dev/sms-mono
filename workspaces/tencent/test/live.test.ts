@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_TENCENT_CONFIG, SmsTencent } from '@leyyo/sms-tencent';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Tencent Cloud when the key, the region, the application, a template
 // and the recipient are all set: SMS_TENCENT_SECRET_ID, SMS_TENCENT_SECRET_KEY,
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-tencent',
+    target: 'Tencent Cloud SMS API 2021-01-11',
+    kind: 'account',
+  });
   test('[sms-t219] sends one template through Tencent Cloud SMS and answers its serial number', async () => {
     attachFetch();
     const sms = SmsTencent.configure(SMS_TENCENT_CONFIG).attach();

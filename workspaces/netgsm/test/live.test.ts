@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_NETGSM_CONFIG, SmsNetgsm } from '@leyyo/sms-netgsm';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Netgsm when the user, its password, a sender and the recipient are
 // all set: SMS_NETGSM_USERNAME, SMS_NETGSM_PASSWORD, SMS_NETGSM_FROM and SMS_NETGSM_TEST_TO
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-netgsm',
+    target: 'Netgsm SMS API v3',
+    kind: 'account',
+  });
   test('[sms-t179] sends one SMS through Netgsm and answers its job id', async () => {
     attachFetch();
     const sms = SmsNetgsm.configure(SMS_NETGSM_CONFIG).attach();

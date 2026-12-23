@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_VONAGE_CONFIG, SmsVonage } from '@leyyo/sms-vonage';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Vonage when the account, a sender and the recipient are all set:
 // SMS_VONAGE_API_KEY, SMS_VONAGE_API_SECRET (or SMS_VONAGE_SIGNATURE_SECRET, with
@@ -24,6 +25,7 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({ package: '@leyyo/sms-vonage', target: 'Vonage SMS API', kind: 'account' });
   test('[sms-t248] sends one SMS through Vonage and answers its message id', async () => {
     attachFetch();
     const sms = SmsVonage.configure(SMS_VONAGE_CONFIG).attach();

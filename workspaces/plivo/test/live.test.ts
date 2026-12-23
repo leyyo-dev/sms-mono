@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_PLIVO_CONFIG, SmsPlivo } from '@leyyo/sms-plivo';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Plivo when the account, a sender and the recipient are all set:
 // SMS_PLIVO_AUTH_ID, SMS_PLIVO_AUTH_TOKEN, SMS_PLIVO_FROM (or
@@ -24,6 +25,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-plivo',
+    target: 'Plivo Message API v1',
+    kind: 'account',
+  });
   test('[sms-t191] sends one SMS through Plivo and answers its message uuid', async () => {
     attachFetch();
     const sms = SmsPlivo.configure(SMS_PLIVO_CONFIG).attach();

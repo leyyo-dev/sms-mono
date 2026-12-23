@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_BANDWIDTH_CONFIG, SmsBandwidth } from '@leyyo/sms-bandwidth';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Bandwidth when the credentials, the account, the application, a
 // sender and the recipient are all set: SMS_BANDWIDTH_CLIENT_ID, SMS_BANDWIDTH_CLIENT_SECRET,
@@ -27,6 +28,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-bandwidth',
+    target: 'Bandwidth Messaging API v2',
+    kind: 'account',
+  });
   test('[sms-t838] sends one real SMS through Bandwidth and answers its message id', async () => {
     attachFetch();
     const sms = SmsBandwidth.configure(SMS_BANDWIDTH_CONFIG).attach();

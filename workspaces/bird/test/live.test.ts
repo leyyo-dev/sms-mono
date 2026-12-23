@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_BIRD_CONFIG, SmsBird } from '@leyyo/sms-bird';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Bird when the account and the recipient are set:
 // SMS_BIRD_API_KEY, SMS_BIRD_FROM and SMS_BIRD_TEST_TO. Skipped otherwise; it waits for
@@ -20,6 +21,7 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({ package: '@leyyo/sms-bird', target: 'Bird SMS API v1', kind: 'account' });
   test('[sms-t1037] sends one real SMS through Bird and answers its message id', async () => {
     attachFetch();
     const sms = SmsBird.configure(SMS_BIRD_CONFIG).attach();

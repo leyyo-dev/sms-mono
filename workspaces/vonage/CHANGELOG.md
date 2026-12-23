@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 (2026-12-23)
+
+tests: suites against real servers record their run with vitestKit.useRealRun (site-33)
+
 ## 0.1.21 (2026-12-23)
 
 sms: the verify errorClassOf gets the op (Twilio and Sinch map a 404 at send there); SmsAlibabaTemplateApi is a literal; twilio, vonage and infobip name verification (sms-1106)

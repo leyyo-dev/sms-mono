@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.20 (2026-12-23)
+
+tests: suites against real servers record their run with vitestKit.useRealRun (site-33)
+
 ## 0.1.19 (2026-12-16)
 
 Errors about a connection carry connection, driver and op (dsr.10.4)

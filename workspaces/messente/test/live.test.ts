@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_MESSENTE_CONFIG, SmsMessente } from '@leyyo/sms-messente';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through Messente when the account and the recipient are set:
 // SMS_MESSENTE_USERNAME, SMS_MESSENTE_PASSWORD and SMS_MESSENTE_TEST_TO (SMS_MESSENTE_FROM
@@ -20,6 +21,11 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({
+    package: '@leyyo/sms-messente',
+    target: 'Messente Omnichannel API v1',
+    kind: 'account',
+  });
   test('[sms-t829] sends one real SMS through Messente and answers its message id', async () => {
     attachFetch();
     const sms = SmsMessente.configure(SMS_MESSENTE_CONFIG).attach();

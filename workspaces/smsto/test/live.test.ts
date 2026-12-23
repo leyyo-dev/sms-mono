@@ -5,6 +5,7 @@ import { testTool } from '@leyyo/core/testing';
 import { smses } from '@leyyo/sms';
 import { SMS_SMSTO_CONFIG, SmsSmsto } from '@leyyo/sms-smsto';
 import { attachFetch } from './fake-api.ts';
+import { vitestKit } from '@leyyo/test/vitest';
 
 // Sends one real SMS through SMS.to when the key and the recipient are set: SMS_SMSTO_API_KEY
 // and SMS_SMSTO_TEST_TO (SMS_SMSTO_FROM optional, the account's default sender without it).
@@ -19,6 +20,7 @@ afterAll(() => {
 });
 
 describe.skipIf(!isSet)('live', () => {
+  vitestKit.useRealRun({ package: '@leyyo/sms-smsto', target: 'SMS.to SMS API', kind: 'account' });
   test('[sms-t679] sends one real SMS through SMS.to and answers its message id', async () => {
     attachFetch();
     const sms = SmsSmsto.configure(SMS_SMSTO_CONFIG).attach();

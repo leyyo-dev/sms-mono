@@ -73,6 +73,10 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
   in `refuses` and a `template` when it refuses `text`. No test reaches the network.
 - The live test of a driver is `test/live.test.ts`, run when its keys (`SMS_{DRIVER}_*`, `dsr.7.1`)
   and `SMS_{DRIVER}_TEST_TO` are set, skipped otherwise; it prints no value.
+- A live suite names what it runs against with `vitestKit.useRealRun(...)` of `@leyyo/test`. A
+  full run with the driver's keys and `LEYYO_REAL_RUNS=1` (`LEYYO_REAL_RUNS=1 npm test`) records
+  it in `docs/real-runs.json`; never record with a filter (`-t`, one file), and never write a
+  line by hand.
 
 ## Before committing
 

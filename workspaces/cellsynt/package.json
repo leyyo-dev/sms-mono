@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-cellsynt",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The Cellsynt driver of the Leyyo SMS senders: its HTTP SMS gateway through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
