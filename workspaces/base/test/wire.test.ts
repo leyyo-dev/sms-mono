@@ -14,7 +14,9 @@ import { portugueseShiftTable } from '@leyyo/sms/shift/portuguese';
 import { spanishShiftTable } from '@leyyo/sms/shift/spanish';
 import { turkishShiftTable } from '@leyyo/sms/shift/turkish';
 import { SmsMemory } from '@leyyo/sms/testing';
-import { wireBuilder } from '../src/wire-builder.ts';
+
+// `wire-builder.ts` is internal: its tests run on the sources only (see CONTRIBUTING.md).
+const IS_DIST = process.env['LEYYO_TEST_MODE'] === 'dist';
 
 afterEach(() => {
   smses.$testReset();
@@ -232,19 +234,23 @@ describe('segments', () => {
     assert.equal(smsSegmentTool.of('Ωã', { shift: 'portuguese' }).units, 3);
   });
 
-  test('[sms-t629] the wire counts the parts with the shift table of the driver', () => {
-    smsShiftTables.attach(turkishShiftTable);
-    const connection = { name: 'tr', driver: 'memory', from: undefined, senderChars: [] };
-    const message = { to: '+905321234567', text: 'Şubede' };
-    testMatch.like(wireBuilder.build(message, { ...connection, shiftTable: 'turkish' }).counted, {
-      encoding: 'gsm-7',
-      shift: 'turkish',
-    });
-    assert.equal(
-      wireBuilder.build(message, { ...connection, shiftTable: undefined }).counted?.encoding,
-      'ucs-2',
-    );
-  });
+  test.skipIf(IS_DIST)(
+    '[sms-t629] the wire counts the parts with the shift table of the driver',
+    async () => {
+      const { wireBuilder } = await import('../src/wire-builder.ts');
+      smsShiftTables.attach(turkishShiftTable);
+      const connection = { name: 'tr', driver: 'memory', from: undefined, senderChars: [] };
+      const message = { to: '+905321234567', text: 'Şubede' };
+      testMatch.like(wireBuilder.build(message, { ...connection, shiftTable: 'turkish' }).counted, {
+        encoding: 'gsm-7',
+        shift: 'turkish',
+      });
+      assert.equal(
+        wireBuilder.build(message, { ...connection, shiftTable: undefined }).counted?.encoding,
+        'ucs-2',
+      );
+    },
+  );
 });
 
 describe('sender characters', () => {
@@ -257,13 +263,17 @@ describe('sender characters', () => {
     }
   });
 
-  test('[sms-t118] the extra characters of a driver; a letter among them counts as one', () => {
-    const pattern = wireBuilder.senderPattern(['.', '-', ']', 'Ş']);
-    for (const from of ['VELO A.S', 'A-B]C', 'Ş', 'ŞUBE AŞ1234']) {
-      assert.ok(pattern.test(from), from);
-    }
-    for (const from of ['...', '12-34', 'ŞUBE AŞ12345', 'VELO&A']) {
-      assert.ok(!pattern.test(from), from);
-    }
-  });
+  test.skipIf(IS_DIST)(
+    '[sms-t118] the extra characters of a driver; a letter among them counts as one',
+    async () => {
+      const { wireBuilder } = await import('../src/wire-builder.ts');
+      const pattern = wireBuilder.senderPattern(['.', '-', ']', 'Ş']);
+      for (const from of ['VELO A.S', 'A-B]C', 'Ş', 'ŞUBE AŞ1234']) {
+        assert.ok(pattern.test(from), from);
+      }
+      for (const from of ['...', '12-34', 'ŞUBE AŞ12345', 'VELO&A']) {
+        assert.ok(!pattern.test(from), from);
+      }
+    },
+  );
 });

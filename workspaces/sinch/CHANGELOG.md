@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.21 (2026-12-23)
+
+tests: the suite passes against the built packages (test:dist); internals read from the source only
+
 ## 0.1.20 (2026-12-23)
 
 tests: suites against real servers record their run with vitestKit.useRealRun (site-33)

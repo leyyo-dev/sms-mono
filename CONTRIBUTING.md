@@ -62,6 +62,15 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
   (`import { strict as assert } from 'node:assert'`), and `testMatch` of `@leyyo/core/testing`
   where it has no form. Never Vitest's `expect`.
 - Test runs are quiet: test workers write nothing to stdout (`vitest.setup.ts`).
+- `npm run test:dist` runs the tests on the built packages (after `npm run build`);
+  `LEYYO_TEST_MODE` is `dist` then, `source` otherwise (`vitest.shared.ts`). What a package exports
+  is imported by its name, never from `../src/...`. A test of an internal module (`wire-builder.ts`
+  of the base) is a test of the sources only: it is skipped under `dist` (`test.skipIf(IS_DIST)` /
+  `describe.skipIf(IS_DIST)`) and loads the module with `await import(...)` in a `beforeAll` or in
+  the test, never with a static import, which would register the package's classes a second time
+  beside the built copy (`FQN "…" is already used`) (2026-12-23). The fake of Sinch's Verification
+  API (`workspaces/sinch/test/fake-verify-api.ts`) checks signatures with the source module in both
+  modes: it reaches no registry.
 - The base ships `SmsMemory` (`prv.6.8`, `prv.6.11`) under its `/testing` export; `smsSuite` is in
   `@leyyo/sms-testing`, a dev dependency next to Vitest;
   the contract of the area runs through `SmsMemory` (`dataSourceContractSuite` of `@leyyo/test`).

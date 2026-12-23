@@ -57,6 +57,8 @@ export function defineLeyyoConfig(files: LeyyoTestFiles): ReturnType<typeof defi
         reporters: ['tree'],
         environment: 'node',
         globals: false,
+        // Tests of internal modules read it: under `dist` the package is the built copy.
+        env: { LEYYO_TEST_MODE: mode === 'dist' ? 'dist' : 'source' },
         restoreMocks: true,
         coverage: {
           provider: 'v8',

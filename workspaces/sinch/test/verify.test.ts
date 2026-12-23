@@ -21,7 +21,10 @@ import {
   SmsVerifySinchConfig,
   type SmsVerifySinchOptions,
 } from '@leyyo/sms-sinch/verify';
-import { sinchApplicationSignature } from '../src/verify/sinch-application-signature.ts';
+
+// `sinch-application-signature.ts` is internal: its test runs on the sources only (see
+// CONTRIBUTING.md).
+const IS_DIST = process.env['LEYYO_TEST_MODE'] === 'dist';
 import { attachFetch } from './fake-api.ts';
 import {
   errorOf,
@@ -57,42 +60,47 @@ async function connected(extra: Partial<SmsVerifySinchOptions> = {}): Promise<Sm
 }
 
 describe('the signature', () => {
-  test('[sms-t1090] an application signed request is the HMAC-SHA256 of verb, body MD5, content type, x-timestamp and path, keyed with the decoded secret', () => {
-    // The vector of Sinch's Node.js SDK for a request without a body.
-    assert.equal(
-      sinchApplicationSignature.authorizationOf({
-        key: 'my-key-id',
-        secret: Buffer.from('my-key-secret').toString('base64'),
-        method: 'get',
-        path: '/path/pathParamValue',
-        contentType: 'application/json',
-        body: new Uint8Array(),
-        timestamp: '2023-11-22T09:10:11.999Z',
-      }),
-      'Application my-key-id:nsrLDvP6KVD/dAxb3IfAncdwjPFJVWSrseEFOcZge+A=',
-    );
-    // With a body, by the steps of Sinch's document.
-    const body = '{"identity":{"type":"number","endpoint":"+447700900123"},"method":"sms"}';
-    const md5 = createHash('md5').update(body, 'utf8').digest('base64');
-    const toSign = `POST\n${md5}\n${JSON_TYPE}\nx-timestamp:2026-12-19T10:00:00.000Z\n${VERIFICATIONS}`;
-    const signature = createHmac('sha256', Buffer.from('velo-secret'))
-      .update(toSign)
-      .digest('base64');
-    assert.equal(
-      sinchApplicationSignature.authorizationOf({
-        ...{ key: 'velo-application', secret: VERIFY_KEYS.applicationSecret },
-        method: 'POST',
-        path: VERIFICATIONS,
-        contentType: JSON_TYPE,
-        body: Buffer.from(body),
-        timestamp: '2026-12-19T10:00:00.000Z',
-      }),
-      `Application velo-application:${signature}`,
-    );
-    assert.equal(sinchApplicationSignature.isSecret(VERIFY_KEYS.applicationSecret), true);
-    assert.equal(sinchApplicationSignature.isSecret('velo secret!'), false);
-    assert.equal(sinchApplicationSignature.isSecret('abc'), false);
-  });
+  test.skipIf(IS_DIST)(
+    '[sms-t1090] an application signed request is the HMAC-SHA256 of verb, body MD5, content type, x-timestamp and path, keyed with the decoded secret',
+    async () => {
+      const { sinchApplicationSignature } =
+        await import('../src/verify/sinch-application-signature.ts');
+      // The vector of Sinch's Node.js SDK for a request without a body.
+      assert.equal(
+        sinchApplicationSignature.authorizationOf({
+          key: 'my-key-id',
+          secret: Buffer.from('my-key-secret').toString('base64'),
+          method: 'get',
+          path: '/path/pathParamValue',
+          contentType: 'application/json',
+          body: new Uint8Array(),
+          timestamp: '2023-11-22T09:10:11.999Z',
+        }),
+        'Application my-key-id:nsrLDvP6KVD/dAxb3IfAncdwjPFJVWSrseEFOcZge+A=',
+      );
+      // With a body, by the steps of Sinch's document.
+      const body = '{"identity":{"type":"number","endpoint":"+447700900123"},"method":"sms"}';
+      const md5 = createHash('md5').update(body, 'utf8').digest('base64');
+      const toSign = `POST\n${md5}\n${JSON_TYPE}\nx-timestamp:2026-12-19T10:00:00.000Z\n${VERIFICATIONS}`;
+      const signature = createHmac('sha256', Buffer.from('velo-secret'))
+        .update(toSign)
+        .digest('base64');
+      assert.equal(
+        sinchApplicationSignature.authorizationOf({
+          ...{ key: 'velo-application', secret: VERIFY_KEYS.applicationSecret },
+          method: 'POST',
+          path: VERIFICATIONS,
+          contentType: JSON_TYPE,
+          body: Buffer.from(body),
+          timestamp: '2026-12-19T10:00:00.000Z',
+        }),
+        `Application velo-application:${signature}`,
+      );
+      assert.equal(sinchApplicationSignature.isSecret(VERIFY_KEYS.applicationSecret), true);
+      assert.equal(sinchApplicationSignature.isSecret('velo secret!'), false);
+      assert.equal(sinchApplicationSignature.isSecret('abc'), false);
+    },
+  );
 });
 
 describe('the requests', () => {

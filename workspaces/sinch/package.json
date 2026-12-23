@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-sinch",
-  "version": "0.1.20",
+  "version": "0.1.21",
   "description": "The Sinch driver of the Leyyo SMS senders: its SMS REST API (batches) or the SMS channel of its Conversation API, and its Verification API (one-time codes), through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
