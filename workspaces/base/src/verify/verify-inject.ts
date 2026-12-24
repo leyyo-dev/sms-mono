@@ -9,7 +9,7 @@ interface InjectSmsVerifyOptions {
 }
 
 const injectSmsVerifyDef = builtin('leyyo.smsverify.InjectSmsVerify', () =>
-  registry.define<InjectSmsVerifyOptions>({
+  registry.define<InjectSmsVerifyOptions, 'accessor'>({
     fqn: 'leyyo.smsverify.InjectSmsVerify',
     targets: ['accessor'],
     category: 'di',

@@ -9,7 +9,7 @@ interface InjectSmsOptions {
 }
 
 const injectSmsDef = builtin('leyyo.sms.InjectSms', () =>
-  registry.define<InjectSmsOptions>({
+  registry.define<InjectSmsOptions, 'accessor'>({
     fqn: 'leyyo.sms.InjectSms',
     targets: ['accessor'],
     category: 'di',
