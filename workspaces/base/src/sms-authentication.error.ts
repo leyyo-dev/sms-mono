@@ -1,5 +1,6 @@
 import { BaseError, ErrorDef } from '@leyyo/core';
 import { FQN } from './namespace.ts';
+import { SMS_INTERNAL_PARAMS } from './internal-params.ts';
 
 /**
  * The provider refused the credentials (a wrong API key, token or password, a key without the
@@ -8,5 +9,6 @@ import { FQN } from './namespace.ts';
  */
 @ErrorDef(FQN, {
   message: 'SMS connection {{connection}} was refused its credentials or its sender ({{op}})',
+  internalParams: SMS_INTERNAL_PARAMS,
 })
 export class SmsAuthenticationError extends BaseError {}

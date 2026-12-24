@@ -1,5 +1,6 @@
 import { ErrorDef, UnprocessableContentError } from '@leyyo/core';
 import { FQN } from './namespace.ts';
+import { SMS_INTERNAL_PARAMS } from './internal-params.ts';
 
 /**
  * The provider refused this message: a recipient who opted out or is blocked, content it does
@@ -8,5 +9,6 @@ import { FQN } from './namespace.ts';
  */
 @ErrorDef(FQN, {
   message: 'SMS connection {{connection}} was refused the message by the provider ({{op}})',
+  internalParams: SMS_INTERNAL_PARAMS,
 })
 export class SmsRejectedError extends UnprocessableContentError {}

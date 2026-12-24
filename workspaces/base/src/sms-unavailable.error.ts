@@ -1,5 +1,6 @@
 import { ErrorDef, ServiceUnavailableError } from '@leyyo/core';
 import { FQN } from './namespace.ts';
+import { SMS_INTERNAL_PARAMS } from './internal-params.ts';
 
 /**
  * The provider's API cannot be reached: a refused or dropped connection, a DNS
@@ -8,5 +9,6 @@ import { FQN } from './namespace.ts';
  */
 @ErrorDef(FQN, {
   message: 'SMS connection {{connection}} is unavailable ({{op}})',
+  internalParams: SMS_INTERNAL_PARAMS,
 })
 export class SmsUnavailableError extends ServiceUnavailableError {}

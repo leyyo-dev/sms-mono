@@ -1,5 +1,6 @@
 import { ErrorDef, GatewayTimeoutError } from '@leyyo/core';
 import { FQN } from './namespace.ts';
+import { SMS_INTERNAL_PARAMS } from './internal-params.ts';
 
 /**
  * The provider did not answer in time (`callTimeoutMs`), or refused the message for now; sending
@@ -7,5 +8,6 @@ import { FQN } from './namespace.ts';
  */
 @ErrorDef(FQN, {
   message: 'SMS connection {{connection}} did not answer in time ({{op}})',
+  internalParams: SMS_INTERNAL_PARAMS,
 })
 export class SmsTimeoutError extends GatewayTimeoutError {}

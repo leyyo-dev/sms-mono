@@ -1,5 +1,6 @@
 import { ErrorDef, UnprocessableContentError } from '@leyyo/core';
 import { FQN } from '../namespace.ts';
+import { SMS_INTERNAL_PARAMS } from '../internal-params.ts';
 
 /**
  * A scheduled SMS may have reached some recipients and is not sent to them again (422, so the
@@ -10,6 +11,7 @@ import { FQN } from '../namespace.ts';
  * the message again.
  */
 @ErrorDef(FQN, {
-  message: 'A scheduled SMS on connection {{connection}} may have gone; it is not sent again',
+  message: 'A scheduled SMS may have gone on SMS connection {{connection}}; it is not sent again',
+  internalParams: SMS_INTERNAL_PARAMS,
 })
 export class SmsUncertainSendError extends UnprocessableContentError {}

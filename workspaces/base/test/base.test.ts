@@ -1,14 +1,16 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { BaseError, ServiceUnavailableError } from '@leyyo/core';
+import { BaseError, errorTexts, ServiceUnavailableError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SMS_CALL_TIMEOUT_MS,
   SmsAuthenticationError,
+  SmsInvalidError,
   SmsInvalidNumberError,
   SmsProviderError,
   SmsQuotaError,
   SmsRejectedError,
+  SmsReportSignatureError,
   SmsTimeoutError,
   SmsUnavailableError,
   smses,
@@ -16,6 +18,17 @@ import {
   type SmsMessage,
   type SmsRecipientOutcomes,
 } from '@leyyo/sms';
+import { SmsUncertainSendError } from '@leyyo/sms/delayed';
+import {
+  SmsVerifyAuthenticationError,
+  SmsVerifyInvalidError,
+  SmsVerifyNotFoundError,
+  SmsVerifyProviderError,
+  SmsVerifyQuotaError,
+  SmsVerifyRejectedError,
+  SmsVerifyTimeoutError,
+  SmsVerifyUnavailableError,
+} from '@leyyo/sms/verify';
 import { FakeSms, fakeLibraryError } from './fake.ts';
 
 afterEach(() => {
@@ -76,6 +89,56 @@ describe('errors of the library', () => {
     const unmapped = new ServiceUnavailableError();
     sms.native.next = unmapped;
     assert.equal(await testTool.rejectionOf(sms.send(MESSAGE)), unmapped);
+  });
+
+  test('[sms-t1113] a refused message answers a caller with no connection or driver, while the service reads them', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    await sms.connect();
+    sms.native.next = fakeLibraryError({ status: 422 });
+    const e = await testTool.rejectionOf(sms.send(MESSAGE));
+    assert.ok(e instanceof SmsRejectedError, String(e));
+    testMatch.like(e.params, { connection: 'main', driver: 'fake', op: 'send' });
+    assert.ok(e.message.includes('main'), e.message);
+    const json = e.toPublicJSON();
+    // The counts of the recipients stay: the caller acts on them.
+    assert.deepEqual(json.params, {
+      op: 'send',
+      recipients: { accepted: 0, refused: 1, unknown: 0, unsent: 0 },
+    });
+    assert.equal(json.message, 'SMS connection was refused the message by the provider (send)');
+    assert.equal(errorTexts.localize(e), json.message);
+  });
+
+  test('[sms-t1114] every error class of the package keeps the connection and the driver out of an answer', () => {
+    const kept = { op: 'send', field: 'text', reason: 'signature' };
+    const params = { connection: 'main', driver: 'fake', ...kept };
+    for (const cls of [
+      SmsAuthenticationError,
+      SmsInvalidError,
+      SmsInvalidNumberError,
+      SmsProviderError,
+      SmsQuotaError,
+      SmsRejectedError,
+      SmsReportSignatureError,
+      SmsTimeoutError,
+      SmsUnavailableError,
+      SmsUncertainSendError,
+      SmsVerifyAuthenticationError,
+      SmsVerifyInvalidError,
+      SmsVerifyNotFoundError,
+      SmsVerifyProviderError,
+      SmsVerifyQuotaError,
+      SmsVerifyRejectedError,
+      SmsVerifyTimeoutError,
+      SmsVerifyUnavailableError,
+    ]) {
+      const error = new cls(params);
+      const json = error.toPublicJSON();
+      assert.deepEqual(json.params, kept, cls.name);
+      assert.ok(!json.message.includes('main') && !json.message.includes('fake'), json.message);
+      assert.equal(errorTexts.localize(error), json.message, cls.name);
+      assert.equal(error.params['driver'], 'fake', cls.name);
+    }
   });
 });
 

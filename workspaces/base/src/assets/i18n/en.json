@@ -44,17 +44,17 @@
     "SmsTimeoutError": "SMS connection {{connection}} did not answer in time ({{op}})",
     "SmsRejectedError": "SMS connection {{connection}} was refused the message by the provider ({{op}})",
     "SmsInvalidNumberError": "SMS connection {{connection}} was told a number cannot get an SMS ({{op}})",
-    "SmsInvalidError": "SMS message for {{connection}} is invalid ({{field}})",
+    "SmsInvalidError": "SMS connection {{connection}} was given an invalid message ({{field}})",
     "SmsProviderError": "SMS connection {{connection}} failed ({{op}})",
-    "SmsReportSignatureError": "Delivery report for {{connection}} could not be verified ({{reason}})",
-    "SmsUncertainSendError": "A scheduled SMS on connection {{connection}} may have gone; it is not sent again",
+    "SmsReportSignatureError": "SMS connection {{connection}} could not verify a delivery report ({{reason}})",
+    "SmsUncertainSendError": "A scheduled SMS may have gone on SMS connection {{connection}}; it is not sent again",
     "SmsVerifyUnavailableError": "Verification connection {{connection}} is unavailable ({{op}})",
     "SmsVerifyAuthenticationError": "Verification connection {{connection}} was refused its credentials or its service ({{op}})",
     "SmsVerifyQuotaError": "Verification connection {{connection}} reached a limit of the provider ({{op}})",
     "SmsVerifyTimeoutError": "Verification connection {{connection}} did not answer in time ({{op}})",
     "SmsVerifyRejectedError": "Verification connection {{connection}} was refused the verification by the provider ({{op}})",
     "SmsVerifyNotFoundError": "Verification connection {{connection}} knows no such verification ({{op}})",
-    "SmsVerifyInvalidError": "Verification request for {{connection}} is invalid ({{field}})",
+    "SmsVerifyInvalidError": "Verification connection {{connection}} was given an invalid request ({{field}})",
     "SmsVerifyProviderError": "Verification connection {{connection}} failed ({{op}})"
   }
 }
