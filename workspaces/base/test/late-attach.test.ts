@@ -1,4 +1,4 @@
-import { afterEach, describe, test } from 'vitest';
+import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import {
   type BaseError,
@@ -11,11 +11,14 @@ import {
 } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import { SmsHost, SmsUnavailableError, smses } from '@leyyo/sms';
+import { SmsVerifyMemory } from '@leyyo/sms/testing';
+import { SmsVerifyHost, SmsVerifyUnavailableError, smsVerifies } from '@leyyo/sms/verify';
 import { FakeSms } from './fake.ts';
 
 afterEach(async () => {
   connections.$testReset();
   smses.$testReset();
+  smsVerifies.$testReset();
   config.$testReset();
   await testResets.$testRun();
 });
@@ -113,5 +116,40 @@ describe('connections attached after the host took its list (record-39)', () => 
     await testTool.flush();
     assert.equal(after.isConnected, false);
     assert.equal(connections.find('sms', 'after'), undefined);
+  });
+});
+
+describe('verification connections of the same host rules', () => {
+  test('[sms-t1117] a connection attached after the host took its list is known, health-checked and opens', async () => {
+    const infra = testTool.infra();
+    config.load({ sources: [testTool.source({}, 'env')] });
+    const host = new SmsVerifyHost();
+    await host.connect();
+    const eager = SmsVerifyMemory.create('late').configure({ eager: true }).attach();
+    const cold = SmsVerifyMemory.create('cold').configure({ eager: false }).attach();
+    await host.connectLate();
+    assert.equal(eager.isConnected, true);
+    assert.equal(cold.isConnected, false);
+    assert.ok(infra.checks.has('smsverify-late') && infra.checks.has('smsverify-cold'));
+    const sent = await cold.sendCode({ to: '+905550000001', channel: 'sms' });
+    assert.equal(sent.status, 'pending');
+    await host.close();
+    assert.equal(eager.isConnected, false);
+    SmsVerifyMemory.create('after').configure({ eager: true }).attach();
+    assert.equal(connections.find('smsverify', 'after'), undefined);
+  });
+
+  test('[sms-t1118] an open its caller aborts fails at once, so the next connect opens again', async () => {
+    const verify = SmsVerifyMemory.create('aborted').configure({}).attach();
+    const opening = vi.spyOn(verify as unknown as { open(): Promise<unknown> }, 'open');
+    opening.mockReturnValueOnce(new Promise(() => undefined));
+    const controller = new AbortController();
+    const connecting = verify.connect(controller.signal);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    controller.abort();
+    await assert.rejects(connecting, SmsVerifyUnavailableError);
+    await verify.connect();
+    assert.equal(verify.isConnected, true);
+    assert.equal(opening.mock.calls.length, 2);
   });
 });

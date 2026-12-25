@@ -1,6 +1,6 @@
 import { afterEach, describe, test } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { provider } from '@leyyo/core';
+import { BaseError, provider } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SmsAuthenticationError,
@@ -271,5 +271,17 @@ describe('package', () => {
   test('[sms-t156] the config', () => {
     assert.equal(SMS_INFOBIP_CONFIG, 'leyyo.sms.infobip.SmsInfobipConfig');
     assert.equal(typeof SmsInfobipConfig, 'function');
+  });
+});
+
+describe('a token request that fails', () => {
+  test('[sms-t1128] a token that does not come, or outlasts callTimeoutMs, leaves the recipients unsent', async () => {
+    const sms = await connected({ shouldUseToken: true, callTimeoutMs: 200 });
+    for (const answer of [{ status: 503, body: {} }, 'hang'] as const) {
+      api.next.push(answer);
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof BaseError);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+    }
   });
 });

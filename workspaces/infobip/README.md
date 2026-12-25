@@ -84,6 +84,9 @@ username and password as `client_id` and `client_secret` in the form body: `oidc
 of `@leyyo/http` with `clientAuth: 'post'`), sent as `Bearer` and kept until it expires, so the
 password leaves the service once per token. An API key wins over it.
 
+**Behaviour change (2026-12-25):** an OAuth 2.0 token that fails, or outlasts `callTimeoutMs`, leaves the
+recipients `unsent`, no longer `unknown`: no message left yet (sms-t1128).
+
 ## How it sends
 
 - **Connect** makes no call, and `ping` only checks that the connection is open.

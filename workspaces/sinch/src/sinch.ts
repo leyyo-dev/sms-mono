@@ -318,11 +318,7 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
       this._account = projectId;
       return {
         baseUrl,
-        tokenProvider: oidcClientCredentials({
-          tokenUrl: options.tokenUrl ?? SMS_SINCH_TOKEN_URL,
-          clientId: keyId,
-          clientSecret: keySecret,
-        }),
+        tokenProvider: this._accessTokenOf(options, keyId, keySecret),
       };
     }
     throw new DeveloperError(
@@ -404,12 +400,28 @@ export class SmsSinch extends SmsBase<HttpClient, SmsSinchOptions> {
     this._account = projectId;
     return {
       baseUrl,
-      tokenProvider: oidcClientCredentials({
-        tokenUrl: options.tokenUrl ?? SMS_SINCH_TOKEN_URL,
-        clientId: keyId,
-        clientSecret: keySecret,
-      }),
+      tokenProvider: this._accessTokenOf(options, keyId, keySecret),
     };
+  }
+
+  /**
+   * The OAuth 2.0 token of an access key, read within the time limit of a call. A token that could
+   * not be read leaves the recipients `unsent`: no message left yet.
+   */
+  private _accessTokenOf(
+    options: SmsSinchOptions,
+    clientId: string,
+    clientSecret: string,
+  ): TokenProvider {
+    const timeoutMs = options.callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    const read = oidcClientCredentials({
+      tokenUrl: options.tokenUrl ?? SMS_SINCH_TOKEN_URL,
+      clientId,
+      clientSecret,
+      // 0 leaves the time to the client's provider.
+      ...(timeoutMs === 0 ? {} : { timeoutMs }),
+    });
+    return this.preparedToken(read);
   }
 
   /**

@@ -1,6 +1,14 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { config, envSource, registry, Sealed } from '@leyyo/core';
+import {
+  BaseError,
+  config,
+  envSource,
+  registry,
+  Sealed,
+  ServiceUnavailableError,
+} from '@leyyo/core';
+import { awsCredentials } from '@leyyo/cloud-aws';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SmsAuthenticationError,
@@ -25,6 +33,7 @@ afterEach(() => {
   smses.$testReset();
   config.$testReset();
   vi.unstubAllEnvs();
+  vi.restoreAllMocks();
   api.next.length = 0;
 });
 
@@ -311,5 +320,54 @@ describe('package', () => {
       .attach();
     const error = await testTool.rejectionOf(sms.connect());
     assert.equal((error as { code?: string }).code, 'leyyo.cloud.aws.partial-credentials');
+  });
+});
+
+describe('credentials that do not come', () => {
+  test('[sms-t1130] credentials that fail, or outlast callTimeoutMs, leave the recipients unsent', async () => {
+    const down = new ServiceUnavailableError({ provider: 'aws', op: 'credentials-timeout' });
+    const answers = [() => Promise.reject(down), () => new Promise<never>(() => undefined)];
+    for (const answer of answers) {
+      vi.spyOn(awsCredentials, 'sdkProviderOf').mockReturnValue(answer);
+      const sms = await connected({ callTimeoutMs: 200 });
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof BaseError);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+      smses.$testReset();
+    }
+  });
+
+  test('[sms-t1131] a send that joined the credentials read of another one is not failed by the time limit of that one', async () => {
+    const reading = Promise.withResolvers<{ accessKeyId: string; secretAccessKey: string }>();
+    vi.spyOn(awsCredentials, 'sdkProviderOf').mockReturnValue(() => reading.promise);
+    const sms = await connected({ callTimeoutMs: 400 });
+    const first = testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+    await testTool.settle(250);
+    const second = sms.send({ to: '+12025550143', text: 'Hi' });
+    assert.ok((await first) instanceof SmsTimeoutError);
+    reading.resolve({ accessKeyId: 'a', secretAccessKey: 'b' });
+    testMatch.same((await second).accepted, ['+12025550143']);
+  });
+
+  test('[sms-t1132] every recipient that waits for the credentials is unsent, also with credentials of the SDK itself', async () => {
+    const hang = (): Promise<never> => new Promise<never>(() => undefined);
+    for (const isOwn of [false, true]) {
+      vi.spyOn(awsCredentials, 'sdkProviderOf').mockReturnValue(isOwn ? undefined : hang);
+      const setup = isOwn ? SmsAws.create().native({ credentials: hang }) : SmsAws.create();
+      const sms = setup
+        .configure({
+          region: 'eu-west-1',
+          endpoint: api.url(),
+          from: '+12025550100',
+          callTimeoutMs: 200,
+        })
+        .attach();
+      await sms.connect();
+      const to = ['+12025550142', '+12025550143', '+12025550144'];
+      const error = await testTool.rejectionOf(sms.send({ to, text: 'Hi' }));
+      assert.ok(error instanceof BaseError);
+      testMatch.like(error.params, { recipients: { unsent: 3, unknown: 0 } });
+      smses.$testReset();
+    }
   });
 });

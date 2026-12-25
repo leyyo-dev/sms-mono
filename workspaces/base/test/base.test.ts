@@ -1,5 +1,7 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
+import { createServer, type AddressInfo } from 'node:net';
+import { connect } from 'node:tls';
 import { BaseError, errorTexts, ServiceUnavailableError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
@@ -16,7 +18,9 @@ import {
   smses,
   type SmsErrorClass,
   type SmsMessage,
+  SmsHost,
   type SmsRecipientOutcomes,
+  type WireSms,
 } from '@leyyo/sms';
 import { SmsUncertainSendError } from '@leyyo/sms/delayed';
 import {
@@ -297,6 +301,235 @@ describe('one recipient per call', () => {
       assert.ok(e instanceof BaseError, String(e));
       const outcomes = e.sensitive['recipients'] as SmsRecipientOutcomes;
       testMatch.same(outcomes[kind], to, `${String(error)}: ${kind}`);
+    }
+  });
+});
+
+describe('a connection that was never made', () => {
+  const TO = ['+12025550142', '+12025550143'];
+
+  /** The error of a TLS handshake the server cut, as Node gives it. */
+  const cutHandshake = async (): Promise<Error> => {
+    const server = createServer((socket) => {
+      socket.on('error', () => undefined);
+      socket.once('data', () => {
+        socket.end();
+      });
+    });
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const { port } = server.address() as AddressInfo;
+    try {
+      return await new Promise((resolve) => {
+        connect({ host: '127.0.0.1', port }).once('error', resolve);
+      });
+    } finally {
+      server.close();
+    }
+  };
+
+  test('[sms-t1137] its recipients are unsent also with ETIMEDOUT or ECONNRESET, when a field of the error proves it', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    await sms.connect();
+    const node = (syscall: string, code: string): Error =>
+      Object.assign(fakeLibraryError({ code }), { syscall });
+    const all = (...errors: Error[]): Error =>
+      Object.assign(new AggregateError(errors), { code: 'ETIMEDOUT' });
+    const wrapped = (cause: Error): Error =>
+      SmsUnavailableError.from(new TypeError('fetch failed', { cause }));
+    const cases: [Error, 'unknown' | 'unsent'][] = [
+      [node('connect', 'ETIMEDOUT'), 'unsent'],
+      [node('connect', 'ECONNRESET'), 'unsent'],
+      [node('read', 'ETIMEDOUT'), 'unknown'],
+      [node('read', 'ECONNRESET'), 'unknown'],
+      [all(node('connect', 'ETIMEDOUT'), node('connect', 'EHOSTUNREACH')), 'unsent'],
+      [all(node('connect', 'ETIMEDOUT'), node('read', 'ECONNRESET')), 'unknown'],
+      [wrapped(all(node('connect', 'ETIMEDOUT'), node('connect', 'ETIMEDOUT'))), 'unsent'],
+      [wrapped(node('write', 'EPIPE')), 'unknown'],
+      [wrapped(await cutHandshake()), 'unsent'],
+    ];
+    for (const isEach of [false, true]) {
+      sms.native.isEach = isEach;
+      for (const [failure, outcome] of cases) {
+        if (isEach) {
+          sms.native.failFor = new Map(TO.map((to) => [to, failure]));
+        } else {
+          sms.native.next = failure;
+        }
+        const error = await testTool.rejectionOf(sms.send({ ...MESSAGE, to: TO }));
+        assert.ok(error instanceof BaseError);
+        testMatch.like(error.params, { recipients: { [outcome]: 2 } }, String(failure));
+      }
+    }
+  });
+
+  test('[sms-t1138] sends that share one failed open each get an error with their own counts', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    await new SmsHost().connect();
+    sms.failOpen = fakeLibraryError({ code: 'ECONNREFUSED' });
+    const errors = await Promise.all(
+      [TO, TO.slice(1)].map((to) => testTool.rejectionOf(sms.send({ ...MESSAGE, to }))),
+    );
+    for (const [index, count] of [2, 1].entries()) {
+      const error = errors[index];
+      assert.ok(error instanceof SmsUnavailableError);
+      testMatch.like(error.params, { op: 'connect', recipients: { unsent: count } });
+      testMatch.like(error.sensitive, { recipients: { unsent: TO.slice(2 - count) } });
+      assert.equal(error.$causes.length, 1);
+    }
+  });
+});
+
+describe('work before the message leaves', () => {
+  const TO = ['+12025550142', '+12025550143'];
+  const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+  test('[sms-t1121] a call limit that ends while a send still prepares leaves its recipients unsent, and the message never goes', async () => {
+    for (const isEach of [false, true]) {
+      const sms = FakeSms.create().configure({ callTimeoutMs: 40 }).attach();
+      await sms.connect();
+      const client = sms.native;
+      const prepared: string[] = [];
+      Object.assign(client, {
+        isEach,
+        prepare: async () => {
+          await pause(80);
+          prepared.push('late');
+        },
+      });
+      const each = vi.fn(() => undefined);
+      client.failFor = { get: each } as unknown as Map<string, Error>;
+      const error = await testTool.rejectionOf(sms.send({ ...MESSAGE, to: TO }));
+      assert.ok(error instanceof SmsTimeoutError);
+      testMatch.like(error.params, { recipients: { unsent: 2, unknown: 0 } });
+      await pause(80);
+      assert.ok(prepared.length > 0);
+      // The login ended after the send: nothing goes for a caller that was told it did not.
+      assert.equal(each.mock.calls.length, 0);
+      assert.equal(client.wires.length, isEach ? 1 : 0);
+      smses.$testReset();
+    }
+  });
+
+  /** The protected methods of the base a driver calls, for a `deliver` of the test. */
+  interface Inner {
+    deliver(native: unknown, wire: WireSms, signal: AbortSignal): Promise<unknown>;
+    deliverEach(
+      wire: WireSms,
+      signal: AbortSignal,
+      one: (to: string, signal: AbortSignal) => Promise<never>,
+    ): Promise<unknown>;
+    preparing<T>(work: () => T | Promise<T>): Promise<T>;
+  }
+
+  test('[sms-t1133] a recipient that had left stays unknown when others fail before theirs with the same error', async () => {
+    const sms = FakeSms.create('each').configure({}).attach();
+    await sms.connect();
+    const inner = sms as unknown as Inner;
+    const shared = Promise.withResolvers<never>();
+    inner.deliver = (_native, wire, signal) =>
+      inner.deliverEach(wire, signal, async (to) =>
+        to === '+12025550144' ? shared.promise : inner.preparing(() => shared.promise),
+      );
+    const sending = testTool.rejectionOf(
+      sms.send({ to: ['+12025550142', '+12025550143', '+12025550144'], text: 'Hi' }),
+    );
+    await testTool.settle(10);
+    shared.reject(fakeLibraryError({ status: 503 }));
+    const error = await sending;
+    assert.ok(error instanceof BaseError);
+    testMatch.same(error.sensitive['recipients'], {
+      accepted: [],
+      refused: [],
+      unknown: ['+12025550144'],
+      unsent: ['+12025550142', '+12025550143'],
+    });
+  });
+
+  test('[sms-t1134] work before a send that failed and was made up for says nothing about the message', async () => {
+    const sms = FakeSms.create('again').configure({}).attach();
+    await sms.connect();
+    const inner = sms as unknown as Inner;
+    const broken = fakeLibraryError({ status: 503 });
+    inner.deliver = async () => {
+      await inner.preparing(() => Promise.reject(broken)).catch(() => undefined);
+      await inner.preparing(() => undefined);
+      throw broken;
+    };
+    const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+    assert.ok(error instanceof BaseError);
+    testMatch.like(error.params, { recipients: { unsent: 0, unknown: 1 } });
+  });
+
+  test('[sms-t1135] what the time limit found counts, not what changed until the error was read', async () => {
+    const [to, other] = TO;
+    assert.ok(to !== undefined && other !== undefined);
+    for (const isEach of [false, true]) {
+      const sms = FakeSms.create().configure({ callTimeoutMs: 40 }).attach();
+      await sms.connect();
+      const inner = sms as unknown as Inner;
+      const aborted = (signal: AbortSignal): Promise<void> =>
+        new Promise((resolve) => {
+          signal.addEventListener('abort', () => {
+            resolve();
+          });
+        });
+      // The login ends as the time does; its failure reaches nobody.
+      const login = async (signal: AbortSignal): Promise<never> => {
+        await inner.preparing(() => aborted(signal)).catch(() => undefined);
+        return pause(80) as Promise<never>;
+      };
+      // The message left; the driver starts work of its own after the end.
+      const left = async (signal: AbortSignal): Promise<never> => {
+        await aborted(signal);
+        return inner.preparing(() => pause(80) as Promise<never>);
+      };
+      for (const [work, outcome] of [
+        [login, 'unsent'],
+        [left, 'unknown'],
+      ] as const) {
+        inner.deliver = (_native, wire, signal) =>
+          isEach ? inner.deliverEach(wire, signal, (_to, each) => work(each)) : work(signal);
+        const error = await testTool.rejectionOf(sms.send({ ...MESSAGE, to: TO }));
+        assert.ok(error instanceof SmsTimeoutError);
+        testMatch.like(error.params, { recipients: { [outcome]: 2 } });
+      }
+      smses.$testReset();
+    }
+  });
+
+  test('[sms-t1136] an open that fails, also by its own time limit, leaves the recipients unsent', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    await new SmsHost().connect();
+    for (const failure of [
+      new SmsTimeoutError({ connection: 'main', op: 'connect' }),
+      fakeLibraryError({ status: 500 }),
+      fakeLibraryError({ status: 422 }),
+    ]) {
+      sms.failOpen = failure;
+      const error = await testTool.rejectionOf(sms.send({ ...MESSAGE, to: TO }));
+      assert.ok(error instanceof BaseError);
+      testMatch.like(error.params, { recipients: { unsent: 2, unknown: 0, refused: 0 } });
+    }
+  });
+
+  test('[sms-t1122] once a send has prepared, the call limit leaves its recipients unknown as before', async () => {
+    for (const isEach of [false, true]) {
+      const sms = FakeSms.create().configure({ callTimeoutMs: 40 }).attach();
+      await sms.connect();
+      Object.assign(sms.native, {
+        isEach,
+        // The second recipient is still at its login.
+        prepare: (to?: string) => (to === TO[1] ? pause(80) : Promise.resolve()),
+        gate: pause(80),
+      });
+      const error = await testTool.rejectionOf(sms.send({ ...MESSAGE, to: TO }));
+      assert.ok(error instanceof SmsTimeoutError);
+      testMatch.like(error.params, {
+        recipients: isEach ? { unsent: 1, unknown: 1 } : { unsent: 0, unknown: 2 },
+      });
+      smses.$testReset();
     }
   });
 });

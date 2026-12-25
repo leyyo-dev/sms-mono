@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-telnyx",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "The Telnyx driver of the Leyyo SMS senders: its Messaging API v2 through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -59,7 +59,7 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
     "@leyyo/http": "^2.0.46",
-    "@leyyo/sms": "^0.1.25",
+    "@leyyo/sms": "^0.1.41",
     "@leyyo/webhook-signature": "^0.1.4"
   },
   "devDependencies": {

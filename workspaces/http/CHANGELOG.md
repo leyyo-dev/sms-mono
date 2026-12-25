@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.11 (2026-12-25)
+
+sms: unknown outcomes are told; a token that fails leaves the recipients unsent
+
 ## 0.1.10 (2026-12-24)
 
 a self-securing rule on a controller stays under a method's @Public (core 2.0.277)

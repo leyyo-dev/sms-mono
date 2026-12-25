@@ -1,3 +1,4 @@
+import { afterEach } from 'vitest';
 import { provider } from '@leyyo/core';
 import { FetchProvider } from '@leyyo/http-fetch';
 import type { TestHttpReply, TestHttpRequest } from '@leyyo/test';
@@ -15,7 +16,7 @@ export interface FakeApi {
   readonly url: () => string;
   /** The requests so far. */
   readonly requests: () => readonly TestHttpRequest[];
-  /** The answers to give next, in order; `answer` after them. */
+  /** The answers to give next, in order, but for the token asked again after a 401; `answer` after them. */
   readonly next: FakeAnswer[];
   /** How many requests other than a `GET` got `answer` (deliveries). */
   delivered: number;
@@ -29,7 +30,15 @@ export function useFakeApi(answer: (request: TestHttpRequest) => TestHttpReply):
     next: [],
     delivered: 0,
   };
+  let hasRefused = false;
+  afterEach(() => {
+    hasRefused = false;
+  });
   const server = vitestKit.useHttpServer(async (request) => {
+    if (hasRefused && request.path.endsWith('/token')) {
+      hasRefused = false;
+      return answer(request);
+    }
     const next = api.next.shift();
     if (next === 'hang') {
       // Answers only when the server closes; the client gives up before.
@@ -37,6 +46,7 @@ export function useFakeApi(answer: (request: TestHttpRequest) => TestHttpReply):
       return undefined;
     }
     if (next !== undefined) {
+      hasRefused = next.status === 401;
       return next;
     }
     if (request.method !== 'GET') {

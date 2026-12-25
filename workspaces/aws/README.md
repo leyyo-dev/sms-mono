@@ -76,6 +76,10 @@ provider, `logger`, `useFipsEndpoint`, ...); `region`, `endpoint`, `maxAttempts`
 and, when the options name a credential source, `credentials` are the driver's: given there, they
 are overridden and the open warns.
 
+**Behaviour change (2026-12-25):** a read of the credentials (given ones or the SDK's default chain) that fails, or
+outlasts `callTimeoutMs`, leaves the recipients `unsent`, no longer `unknown`: no message left yet (sms-t1130,
+sms-t1132). Sends share one read, and the time limit of one never fails another (sms-t1131).
+
 ## How it sends
 
 - **Connect** makes no call (a sending-only IAM policy may allow nothing else), so a wrong key

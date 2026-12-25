@@ -77,6 +77,12 @@ export const SCOPE = 'sms:send';
 /** How long before its end a token is renewed: 5 minutes. */
 export const RENEW_BEFORE_MS = 5 * 60 * 1000;
 
+/** How long after a renewal started the next one may: 30 seconds. */
+export const RENEW_AGAIN_MS = 30 * 1000;
+
+/** A token is not used in the last 30 seconds of its life: it could end on the way. */
+export const END_MARGIN_MS = 30 * 1000;
+
 /** The longest validity: Netgsm cuts a window between `startAt` and `stopAt` to 21 hours. */
 export const MAX_VALIDITY_MS = 21 * 60 * 60 * 1000;
 

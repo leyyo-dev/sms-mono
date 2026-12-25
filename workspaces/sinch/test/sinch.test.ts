@@ -188,6 +188,23 @@ describe('errors', () => {
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsAuthenticationError);
   });
 
+  test('[sms-t1119] a token endpoint that is down leaves the recipients unsent, in both APIs', async () => {
+    for (const more of [{}, { api: 'conversation' as const, appId: 'velo-app' }]) {
+      const sms = await connected({
+        servicePlanId: undefined,
+        apiToken: undefined,
+        ...ACCESS_KEY,
+        ...more,
+        tokenUrl: `${api.url()}/oauth2/token`,
+      });
+      api.next.push({ status: 503, body: { error: 'temporarily_unavailable' } });
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof SmsUnavailableError);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+      smses.$testReset();
+    }
+  });
+
   test('[sms-t207] a server nothing listens on fails the send as unavailable', async () => {
     const sms = await connected({ baseUrl: 'http://127.0.0.1:9' });
     await assert.rejects(sms.send({ to: '+12025550142', text: 'Hi' }), SmsUnavailableError);

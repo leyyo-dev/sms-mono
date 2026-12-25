@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-infobip",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "The Infobip driver of the Leyyo SMS senders: its SMS API, and 2FA for verification codes, through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -64,12 +64,12 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.35",
-    "@leyyo/http": "^2.0.60"
+    "@leyyo/sms": "^0.1.41",
+    "@leyyo/http": "^2.0.71"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/http": "^2.0.60",
+    "@leyyo/http": "^2.0.71",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",

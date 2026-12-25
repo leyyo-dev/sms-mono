@@ -221,6 +221,16 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         },
       );
     }
+    // Infobip takes the user only in the form body (client_secret_post).
+    const tokenOf =
+      shouldUseToken === true && !apiKey
+        ? oidcClientCredentials({
+            tokenUrl: new URL('/auth/1/oauth2/token', baseUrl).href,
+            clientId: username ?? '',
+            clientSecret: password ?? '',
+            clientAuth: 'post',
+          })
+        : undefined;
     const timeoutMs = callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
     return Promise.resolve(
       new HttpClient({
@@ -232,16 +242,8 @@ export class SmsInfobip extends SmsBase<HttpClient, SmsInfobipOptions> {
         shouldPropagate: false,
         ...(apiKey
           ? { signer: () => ({ authorization: `App ${apiKey}` }) }
-          : shouldUseToken === true
-            ? {
-                // Infobip takes the user only in the form body (client_secret_post).
-                tokenProvider: oidcClientCredentials({
-                  tokenUrl: new URL('/auth/1/oauth2/token', baseUrl).href,
-                  clientId: username ?? '',
-                  clientSecret: password ?? '',
-                  clientAuth: 'post',
-                }),
-              }
+          : tokenOf !== undefined
+            ? { tokenProvider: this.preparedToken(tokenOf) }
             : { basicAuth: { user: username ?? '', password: password ?? '' } }),
         // 0 leaves the time to the client's provider.
         ...(timeoutMs === 0 ? {} : { timeoutMs }),

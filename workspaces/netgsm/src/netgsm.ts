@@ -1,4 +1,4 @@
-import { BaseError, DeveloperError, type HookSet } from '@leyyo/core';
+import { BaseError, DeveloperError, logger, type HookSet } from '@leyyo/core';
 import {
   SMS_CALL_TIMEOUT_MS,
   SmsAuthenticationError,
@@ -39,6 +39,7 @@ import {
   CODES,
   DELIVERED_DATE,
   E164,
+  END_MARGIN_MS,
   ISTANBUL,
   LETTER,
   MAX_REFERENCE,
@@ -52,12 +53,15 @@ import {
   NOT_DELIVERED,
   NUMBER_LIKE,
   NUMBER_REASONS,
+  RENEW_AGAIN_MS,
   RENEW_BEFORE_MS,
   SCOPE,
   SUSPENDED,
   TEMPLATE_ID,
   TURKISH,
 } from './constants.ts';
+
+const log = logger.named('leyyo.sms.netgsm.SmsNetgsm');
 
 /** The setup of `SmsNetgsm`: `.configure(...)`, `.attach()`. */
 export class SmsNetgsmSetup extends SmsSetup<SmsNetgsm, SmsNetgsmOptions> {}
@@ -85,10 +89,11 @@ interface NetgsmAnswer {
   readonly rejectedItems?: unknown;
 }
 
-/** A token of the authorization API and when it is to be renewed, epoch milliseconds. */
+/** A token of the authorization API, when it is to be renewed and when it ends, epoch milliseconds. */
 interface CachedToken {
   readonly value: string;
   readonly renewAt: number;
+  readonly endsAt: number;
 }
 
 /**
@@ -117,8 +122,6 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
 
   /** The token of the authorization API, while it is valid. */
   private _token: CachedToken | undefined;
-  /** The login on its way: concurrent sends share it. */
-  private _login: Promise<string> | undefined;
 
   protected constructor(
     name: string,
@@ -353,14 +356,28 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     if (cached !== undefined && Date.now() < cached.renewAt) {
       return cached.value;
     }
-    const login = (this._login ??= this._loginOf(native, signal));
-    try {
-      return await login;
-    } finally {
-      if (this._login === login) {
-        this._login = undefined;
-      }
+    if (cached !== undefined && Date.now() < cached.endsAt) {
+      this._renew(native, cached);
+      return cached.value;
     }
+    return this.sharedLogin(native, signal, () => this._loginOf(native, signal));
+  }
+
+  /**
+   * Renews a token that is still valid beside the sends, which go on with it: a login that is down
+   * or slow fails none of them. The next try is `RENEW_AGAIN_MS` later.
+   */
+  private _renew(native: HttpClient, cached: CachedToken): void {
+    this._token = { ...cached, renewAt: Date.now() + RENEW_AGAIN_MS };
+    const limitMs = this.resolved().callTimeoutMs ?? SMS_CALL_TIMEOUT_MS;
+    // `0` leaves the time to the client's provider for a send; beside the sends it has an end.
+    const signal = AbortSignal.timeout(limitMs === 0 ? SMS_CALL_TIMEOUT_MS : limitMs);
+    this._loginOf(native, signal).catch((e: unknown) => {
+      log.warn('the token of Netgsm was not renewed; the current one is used until it ends', e, {
+        connection: this.name,
+        endsAt: new Date(cached.endsAt).toISOString(),
+      });
+    });
   }
 
   /**
@@ -380,7 +397,12 @@ export class SmsNetgsm extends SmsBase<HttpClient, SmsNetgsmOptions> {
     }
     const seconds = Number(body?.expires_in);
     const lifeMs = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
-    this._token = { value, renewAt: Date.now() + Math.max(lifeMs - RENEW_BEFORE_MS, 0) };
+    const now = Date.now();
+    this._token = {
+      value,
+      renewAt: now + Math.max(lifeMs - RENEW_BEFORE_MS, 0),
+      endsAt: now + Math.max(lifeMs - END_MARGIN_MS, 0),
+    };
     return value;
   }
 

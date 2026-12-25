@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22 (2026-12-25)
+
+sms: unknown outcomes are told; a token that fails leaves the recipients unsent
+
 ## 0.1.21 (2026-12-23)
 
 tests: the suite passes against the built packages (test:dist); internals read from the source only

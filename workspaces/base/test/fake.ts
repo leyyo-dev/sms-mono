@@ -7,6 +7,7 @@ import {
   type SmsHook,
   type SmsOptions,
   type SmsDelivery,
+  type SmsRecipientResult,
   type SmsSettings,
   type WireSms,
 } from '@leyyo/sms';
@@ -17,6 +18,8 @@ export interface FakeClient {
   readonly signals: AbortSignal[];
   /** The next send throws it. */
   next?: Error | undefined;
+  /** What every call does before its message leaves (`preparing`). */
+  prepare?: ((to?: string) => Promise<void>) | undefined;
   /** The next send waits for it. */
   gate?: Promise<void> | undefined;
   pings: number;
@@ -42,6 +45,10 @@ export class FakeSetup extends SmsSetup<FakeSms, SmsOptions> {}
 export class FakeSms extends SmsBase<FakeClient> {
   /** When set, `open` fails with it. */
   failOpen: Error | undefined;
+  /** When set, `open` waits for it before it gives its client. */
+  openGate: Promise<void> | undefined;
+  /** Every client `open` gave, in order. */
+  readonly openedClients: FakeClient[] = [];
 
   static create(name?: string): FakeSetup {
     return new FakeSetup(
@@ -59,11 +66,14 @@ export class FakeSms extends SmsBase<FakeClient> {
     super('fake', name, settings, undefined, hooks);
   }
 
-  protected open(): Promise<FakeClient> {
+  protected async open(): Promise<FakeClient> {
     if (this.failOpen !== undefined) {
-      return Promise.reject(this.failOpen);
+      throw this.failOpen;
     }
-    return Promise.resolve({ wires: [], signals: [], pings: 0, isClosed: false });
+    await this.openGate;
+    const client: FakeClient = { wires: [], signals: [], pings: 0, isClosed: false };
+    this.openedClients.push(client);
+    return client;
   }
 
   protected disconnect(native: FakeClient): Promise<void> {
@@ -85,17 +95,28 @@ export class FakeSms extends SmsBase<FakeClient> {
     const { next, gate } = native;
     native.next = undefined;
     native.gate = undefined;
-    await gate;
+    if (native.isEach !== true && native.prepare !== undefined) {
+      await this.preparing(native.prepare);
+    }
+    await (native.isEach === true ? undefined : gate);
     if (next !== undefined) {
       throw next;
     }
     if (native.isEach === true) {
       native.wires.push(wire);
       return this.deliverEach(wire, signal, (to) => {
-        const error = native.failFor?.get(to);
-        return error === undefined
-          ? Promise.resolve({ to, isAccepted: true, messageId: `each-${to}`, segments: 3 })
-          : Promise.reject(error);
+        const { prepare } = native;
+        const answer = (): Promise<SmsRecipientResult> => {
+          const error = native.failFor?.get(to);
+          return error === undefined
+            ? Promise.resolve({ to, isAccepted: true, messageId: `each-${to}`, segments: 3 })
+            : Promise.reject(error);
+        };
+        return prepare === undefined && gate === undefined
+          ? answer()
+          : this.preparing(() => prepare?.(to))
+              .then(() => gate)
+              .then(answer);
       });
     }
     native.wires.push(wire);

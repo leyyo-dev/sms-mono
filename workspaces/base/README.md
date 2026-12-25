@@ -125,6 +125,20 @@ personal data, so never in the params or the log line) and `params.recipients` t
 | `unknown`  | their call timed out, broke once made (`ECONNRESET`, ...), or got a 5xx: it may have gone                       | not blindly: their delivery reports say |
 | `unsent`   | never reached the provider: never tried, refused at once (429, 401, 4xx), or a connection refused or never made | yes                                     |
 
+**Behaviour change (2026-12-25):** when `callTimeoutMs` runs out while the driver still logs in
+(netgsm, skebby) or reads its token or credentials (acs, aws, infobip,
+sinch, yandex), the recipients are `unsent`, no longer `unknown`: no message left, and none leaves
+after it (sms-t1121, sms-t1122). A driver passes its token provider through `preparedToken(...)`, which
+keeps the `refuse` and the call's limit of newer `@leyyo/http` and `@leyyo/cloud-azure` (sms-t1140). What counts is where each recipient stood when the time ran out
+(sms-t1133, sms-t1135). A first send whose connection does not open leaves them `unsent` too, whatever
+the error (sms-t1136), and sends that shared that open each get an error with their own counts
+(sms-t1138).
+
+**Behaviour change (2026-12-25):** `ETIMEDOUT` and `ECONNRESET` leave the recipients `unsent`, not
+`unknown`, when the error proves that no connection was made: `syscall: 'connect'` (with several
+addresses, on the error of each), or a TLS handshake the server cut, which Node marks by its fields
+(sms-t1137). A handshake that ends in a plain `read ECONNRESET` cannot be told from a later cut: `unknown`.
+
 A provider that takes every recipient in one call puts them all in one list. No SMS provider of the
 drivers takes an idempotency key for a send, so these lists are the only guard.
 

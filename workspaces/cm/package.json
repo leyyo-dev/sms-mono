@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-cm",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "The CM.com driver of the Leyyo SMS senders: its Business Messaging API (SMS channel) through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -60,7 +60,7 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
+    "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.46"
   },
   "devDependencies": {

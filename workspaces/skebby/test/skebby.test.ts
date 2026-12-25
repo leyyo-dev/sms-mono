@@ -8,6 +8,7 @@ import {
   SmsProviderError,
   SmsQuotaError,
   SmsRejectedError,
+  SmsTimeoutError,
   SmsUnavailableError,
   smses,
   type SmsErrorClass,
@@ -262,5 +263,40 @@ describe('package', () => {
     assert.equal(SMS_SKEBBY_BASE_URL, 'https://api.skebby.it/API/v1.0/REST');
     assert.equal(SMS_SKEBBY_MAX_PARTS, 7);
     assert.equal(typeof SmsSkebbyConfig, 'function');
+  });
+});
+
+describe('a login that fails', () => {
+  test('[sms-t1125] a login that is down, or outlasts callTimeoutMs, leaves the recipients unsent', async () => {
+    const sms = await connected({
+      ...LOGIN,
+      userKey: undefined,
+      accessToken: undefined,
+      callTimeoutMs: 200,
+    });
+    for (const [answer, cls] of [
+      [{ status: 503, body: {} }, SmsUnavailableError],
+      ['hang', SmsTimeoutError],
+    ] as const) {
+      api.next.push(answer);
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof cls);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+    }
+  });
+
+  test('[sms-t1126] a send that joined the login of another one is not failed by the time limit of that one', async () => {
+    const sms = await connected({
+      ...LOGIN,
+      userKey: undefined,
+      accessToken: undefined,
+      callTimeoutMs: 400,
+    });
+    api.next.push('hang');
+    const first = testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const second = sms.send({ to: '+447700900123', text: 'Hi' });
+    assert.ok((await first) instanceof SmsTimeoutError);
+    testMatch.same((await second).accepted, ['+447700900123']);
   });
 });

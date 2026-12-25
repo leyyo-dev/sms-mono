@@ -357,6 +357,11 @@ export class SmsAws extends SmsBase<PinpointSMSVoiceV2Client, SmsAwsOptions> {
     const input = this._inputOf(wire);
     const { SendTextMessageCommand } = this._loaded();
     return this.deliverEach(wire, signal, async (to, each) => {
+      if (this._options.signer === undefined) {
+        // The SDK shares one read between the calls: each waits for it here, so its limit counts
+        // for itself alone, and its recipient is `unsent` until the credentials are there.
+        await this.preparing(() => native.config.credentials());
+      }
       const answer = await native.send(
         new SendTextMessageCommand({ ...input, DestinationPhoneNumber: to }),
         { abortSignal: each },

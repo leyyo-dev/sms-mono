@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, test } from 'vitest';
+import { afterEach, beforeEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import type { DeveloperError } from '@leyyo/core';
+import { type DeveloperError, ServiceUnavailableError } from '@leyyo/core';
 import { testTool } from '@leyyo/core/testing';
 import { delayedJobs } from '@leyyo/delayed';
 import { smses } from '@leyyo/sms';
@@ -19,6 +19,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   delayedJobs.$testReset();
   smses.$testReset();
 });
@@ -95,6 +96,22 @@ describe('scheduled SMS', () => {
     assert.equal(rest.ran, 1);
     assert.deepEqual(each.native.wires.at(-1)?.to, to.slice(4));
     assert.equal(each.native.wires.length, 2);
+  });
+
+  test('[sms-t1116] a halfway send whose rest cannot be written is parked, not sent to everybody again', async () => {
+    const each = FakeSms.create('each').configure({}).attach();
+    await each.connect();
+    each.native.isEach = true;
+    const to = ['+12025550101', '+12025550102', '+12025550103', '+12025550104', '+12025550105'];
+    each.native.failFor = new Map([[to[4] ?? '', fakeLibraryError({ status: 429 })]]);
+    const scheduled = await smsSchedule.send('each', { to, text: 'x' }, { delayMs: 0 });
+    vi.spyOn(delayedJobs, 'schedule').mockRejectedValueOnce(new ServiceUnavailableError());
+    const round = await delayedJobs.runDue(later(1000));
+    assert.equal(round.parked, 1);
+    assert.equal((await delayedJobs.find(scheduled.id))?.lastError?.name, 'SmsUncertainSendError');
+    const sends = each.native.wires.length;
+    await delayedJobs.runDue(later(SMS_RESEND_DELAY_MS * 60));
+    assert.equal(each.native.wires.length, sends);
   });
 
   test('[sms-t304] a send that may have gone is parked at once; one that never went is tried again', async () => {

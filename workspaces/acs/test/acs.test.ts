@@ -1,6 +1,15 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
-import { config, DeveloperError, envSource, provider, registry, Sealed } from '@leyyo/core';
+import {
+  BaseError,
+  config,
+  DeveloperError,
+  envSource,
+  provider,
+  registry,
+  Sealed,
+  ServiceUnavailableError,
+} from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SmsAuthenticationError,
@@ -411,5 +420,57 @@ describe('package', () => {
       managedIdentityClientId: 'sms-identity',
       authorityHost: 'https://login.microsoftonline.us',
     });
+  });
+});
+
+describe('an Entra ID token the service refused', () => {
+  test('[sms-t1140] its refusal and the time limit of the call reach the provider of the token', async () => {
+    attachFetch();
+    const told: unknown[] = [];
+    const provide = Object.assign(
+      (...given: unknown[]) => {
+        told.push(given);
+        return Promise.resolve('acs-token');
+      },
+      { refuse: (token: string) => void told.push(token) },
+    );
+    const bearer = vi.spyOn(azureCredentials, 'bearerOf').mockReturnValue(provide);
+    const providerOf = async (): Promise<(call?: unknown) => Promise<string>> => {
+      const sms = SmsAcs.configure(entraOf()).attach();
+      await sms.connect();
+      const client = sms.native as unknown as {
+        _config: { tokenProvider: (call?: unknown) => Promise<string> };
+      };
+      return client._config.tokenProvider;
+    };
+    const wrapped = await providerOf();
+    told.length = 0;
+    assert.equal(await wrapped({ timeoutMs: 800 }), 'acs-token');
+    assert.ok('refuse' in wrapped && typeof wrapped.refuse === 'function');
+    (wrapped as unknown as { refuse(token: string): void }).refuse('acs-token');
+    assert.deepEqual(told, [[{ timeoutMs: 800 }], 'acs-token']);
+    // The provider of an older @leyyo/cloud-azure cannot be told, nor is the client led to try.
+    smses.$testReset();
+    bearer.mockReturnValue(() => Promise.resolve('old'));
+    const old = await providerOf();
+    assert.equal(await old(), 'old');
+    assert.equal('refuse' in old, false);
+  });
+});
+
+describe('an Entra ID token that does not come', () => {
+  test('[sms-t1129] a token that fails, or outlasts callTimeoutMs, leaves the recipients unsent', async () => {
+    attachFetch();
+    let next = (): Promise<string> => Promise.resolve('acs-token');
+    vi.spyOn(azureCredentials, 'bearerOf').mockReturnValue(() => next());
+    const sms = SmsAcs.configure(entraOf({ callTimeoutMs: 200 })).attach();
+    await sms.connect();
+    const down = new ServiceUnavailableError({ provider: 'azure', op: 'credentials-timeout' });
+    for (const answer of [() => Promise.reject(down), () => new Promise<string>(() => undefined)]) {
+      next = answer;
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof BaseError);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+    }
   });
 });

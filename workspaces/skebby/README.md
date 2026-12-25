@@ -86,6 +86,10 @@ only:
   (Basic) on its first send or `ping`, once for concurrent sends, and keeps the keys while the
   connection is open. A `401` forgets them, and the next call takes new ones.
 
+**Behaviour change (2026-12-25):** a `GET /token` that fails leaves the recipients `unsent`, no longer
+`unknown`, and one whose time ran out no longer fails the sends that joined it: they call it again
+(sms-t1125, sms-t1126).
+
 When both are given, the keys win. Neither stops the connect
 (`leyyo.sms.skebby.missing-credentials`). `userKey`, `accessToken`, `username`, `password` and
 `baseUrl` are sealed; `accessToken`, `password` and `reportSecret` secret. The client sends no

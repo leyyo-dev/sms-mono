@@ -114,7 +114,7 @@ export class SmsHost {
     return {
       area: 'sms',
       name: connection.name,
-      open: () => connection.connect(),
+      open: (signal?: AbortSignal) => connection.connect(signal),
       probe: () => connections.probe(connection),
       unavailable: () =>
         new SmsUnavailableError({

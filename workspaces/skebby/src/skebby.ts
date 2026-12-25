@@ -116,8 +116,6 @@ export class SmsSkebby extends SmsBase<HttpClient, SmsSkebbyOptions> {
 
   /** The keys of the calls: given in the options, or taken from `GET /token`. */
   private _keys: SkebbyKeys | undefined;
-  /** The call of `GET /token` on its way: concurrent sends share it. */
-  private _login: Promise<SkebbyKeys> | undefined;
 
   protected constructor(
     name: string,
@@ -205,7 +203,6 @@ export class SmsSkebby extends SmsBase<HttpClient, SmsSkebbyOptions> {
   protected disconnect(): Promise<void> {
     // The client holds no connection of its own; keys taken from GET /token are forgotten.
     this._keys = undefined;
-    this._login = undefined;
     return Promise.resolve();
   }
 
@@ -296,14 +293,7 @@ export class SmsSkebby extends SmsBase<HttpClient, SmsSkebbyOptions> {
     if (this._keys !== undefined) {
       return this._keys;
     }
-    const login = (this._login ??= this._loginOf(native, signal));
-    try {
-      return await login;
-    } finally {
-      if (this._login === login) {
-        this._login = undefined;
-      }
-    }
+    return this.sharedLogin(native, signal, () => this._loginOf(native, signal));
   }
 
   /**

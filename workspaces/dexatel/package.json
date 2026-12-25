@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-dexatel",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "The Dexatel driver of the Leyyo SMS senders: its Messages API (SMS channel) through HttpClient of @leyyo/http, without an SDK",
   "keywords": [
     "leyyo",
@@ -59,7 +59,7 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
+    "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.60",
     "@leyyo/webhook-signature": "^0.1.4"
   },

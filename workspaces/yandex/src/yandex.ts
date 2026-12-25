@@ -241,7 +241,7 @@ export class SmsYandex extends SmsBase<HttpClient, SmsYandexOptions> {
       );
     }
     if (tokenProvider !== undefined) {
-      return { tokenProvider };
+      return { tokenProvider: this.preparedToken(tokenProvider) };
     }
     if (iamToken !== undefined) {
       return { tokenProvider: () => iamToken };

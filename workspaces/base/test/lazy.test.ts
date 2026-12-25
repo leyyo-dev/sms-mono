@@ -1,9 +1,10 @@
 import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { config, connections, testResets } from '@leyyo/core';
-import { testTool } from '@leyyo/core/testing';
-import { SmsHost, SmsInvalidError, smses } from '@leyyo/sms';
+import { testMatch, testTool } from '@leyyo/core/testing';
+import { SmsHost, SmsInvalidError, SmsUnavailableError, smses } from '@leyyo/sms';
 import { SmsMemory } from '@leyyo/sms/testing';
+import { FakeSms } from './fake.ts';
 
 afterEach(async () => {
   vi.restoreAllMocks();
@@ -127,5 +128,35 @@ describe('connections opened on their first send', () => {
     config.load({ sources: [testTool.source({ SMS_EAGER: 'false' })] });
     const held = SmsMemory.create('held').configure({}).attach();
     assert.equal(held.$leyyo.isEager(), false);
+  });
+});
+
+describe('an aborted open', () => {
+  test('[sms-t1115] an open its caller aborts fails at once, so the next connect opens again; the late client is closed', async () => {
+    const db = FakeSms.create('aborted').configure({}).attach();
+    let release = (): void => undefined;
+    db.openGate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const controller = new AbortController();
+    const connecting = db.connect(controller.signal);
+    // The open is on its way.
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    controller.abort();
+    await assert.rejects(connecting, SmsUnavailableError);
+    db.openGate = undefined;
+    // Aborted before it begins: nothing is opened.
+    await assert.rejects(db.connect(controller.signal), SmsUnavailableError);
+    assert.equal(db.openedClients.length, 0);
+    await db.connect(new AbortController().signal);
+    const live = db.native;
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(db.native, live);
+    testMatch.same(
+      db.openedClients.map((c) => c.isClosed),
+      [false, true],
+    );
+    await db.close();
   });
 });

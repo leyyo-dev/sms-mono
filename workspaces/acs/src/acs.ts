@@ -236,7 +236,7 @@ export class SmsAcs extends SmsBase<HttpClient, SmsAcsOptions> {
       const token = this._tokenOf(options);
       await this._limited(token(), options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
       this._token = token;
-      auth = { baseUrl: endpoint, tokenProvider: token };
+      auth = { baseUrl: endpoint, tokenProvider: this.preparedToken(token) };
     }
     return new HttpClient({
       ...this.insecureOption(),

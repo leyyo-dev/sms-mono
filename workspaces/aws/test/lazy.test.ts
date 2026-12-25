@@ -14,6 +14,7 @@ vi.mock('@aws-sdk/client-pinpoint-sms-voice-v2', () => {
     constructor(readonly input: unknown) {}
   }
   class PinpointSMSVoiceV2Client {
+    readonly config = { credentials: () => Promise.resolve({}) };
     send(): Promise<{ MessageId: string }> {
       return Promise.resolve({ MessageId: 'velo-aws-1' });
     }

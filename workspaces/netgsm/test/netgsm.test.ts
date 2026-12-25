@@ -1,4 +1,4 @@
-import { afterEach, describe, test } from 'vitest';
+import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { provider } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
@@ -9,6 +9,7 @@ import {
   SmsProviderError,
   SmsQuotaError,
   SmsRejectedError,
+  SmsTimeoutError,
   SmsUnavailableError,
   smses,
   type SmsErrorClass,
@@ -38,6 +39,7 @@ import {
 const api = useFakeApi((request) => answerOf(request, api.delivered));
 
 afterEach(() => {
+  vi.useRealTimers();
   smses.$testReset();
   provider.$testClear('http-client');
   api.next.length = 0;
@@ -383,5 +385,58 @@ describe("BTK's rule for sender ids", () => {
         .attach();
       await sms.connect();
     }
+  });
+});
+
+describe('a login that fails', () => {
+  test('[sms-t1123] a login that is down, or outlasts callTimeoutMs, leaves the recipients unsent', async () => {
+    const sms = await connected({ callTimeoutMs: 200 });
+    for (const [answer, cls] of [
+      [{ status: 503, body: {} }, SmsUnavailableError],
+      ['hang', SmsTimeoutError],
+    ] as const) {
+      api.next.push(answer);
+      const error = await testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+      assert.ok(error instanceof cls);
+      testMatch.like(error.params, { recipients: { unsent: 1, unknown: 0 } });
+    }
+  });
+
+  test('[sms-t1124] a send that joined the login of another one is not failed by the time limit of that one', async () => {
+    const sms = await connected({ callTimeoutMs: 400 });
+    api.next.push('hang');
+    const first = testTool.rejectionOf(sms.send({ to: '+12025550142', text: 'Hi' }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const second = sms.send({ to: '+447700900123', text: 'Hi' });
+    assert.ok((await first) instanceof SmsTimeoutError);
+    testMatch.same((await second).accepted, ['+447700900123']);
+  });
+});
+
+describe('the renewal of the token', () => {
+  test('[sms-t1127] a renewal that is down or hangs fails no send while the token is valid; past its end the send fails', async () => {
+    const from = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: from });
+    const sms = await connected({ callTimeoutMs: 200 });
+    const send = () => sms.send({ to: '+12025550142', text: 'Hi' });
+    api.next.push({ body: { access_token: 'velo-old', token_type: 'Bearer', expires_in: 3600 } });
+    await send();
+    for (const [minute, answer] of [
+      [56, { status: 503, body: {} }],
+      [57, 'hang'],
+    ] as const) {
+      vi.setSystemTime(from + minute * 60_000);
+      const before = api.requests().length;
+      api.next.push(answer);
+      testMatch.same((await send()).accepted, ['+12025550142']);
+      await vi.waitFor(() => {
+        assert.equal(since(before).length, 2);
+      });
+      const message = since(before).find((r) => r.path !== '/auth/v3/token');
+      assert.equal(message?.headers.authorization, 'Bearer velo-old');
+    }
+    vi.setSystemTime(from + 61 * 60_000);
+    api.next.push({ status: 503, body: {} });
+    assert.ok((await testTool.rejectionOf(send())) instanceof SmsUnavailableError);
   });
 });

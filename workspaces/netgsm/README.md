@@ -81,6 +81,11 @@ Since 2026-12-02 (common-1660) an `http://` `baseUrl` off loopback is refused wh
   the next send logs in again; the send itself is not repeated. The refresh token is not used: a
   new login costs one call a day (Netgsm allows 30 logins a minute per IP). `ping` only checks
   that the connection is open.
+- **Behaviour change (2026-12-25):** in the last 5 minutes of a token the sends go on with it and
+  it is renewed beside them: a login that is down or slow fails no send while the token is valid
+  (a warning; the next try 30 seconds later). A login that fails leaves the recipients `unsent`,
+  no longer `unknown`, and one whose time ran out no longer fails the sends that joined it: they
+  log in again (sms-t1123, sms-t1124, sms-t1127).
 - **One job per message**: one record (`{ text, recipient }`) per recipient, at most 100
   (`SMS_NETGSM_MAX_RECIPIENTS`): Netgsm lists at most 100 refused records in its answer, so a
   larger message could not tell which recipients were refused.

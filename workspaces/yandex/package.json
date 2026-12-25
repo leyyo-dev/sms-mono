@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-yandex",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "The Yandex Cloud driver of the Leyyo SMS senders: Publish of Cloud Notification Service through HttpClient of @leyyo/http, with an IAM token or a static access key signed by @leyyo/http-signers, without the AWS SDK",
   "keywords": [
     "leyyo",
@@ -59,13 +59,13 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
-    "@leyyo/http": "^2.0.60",
+    "@leyyo/sms": "^0.1.41",
+    "@leyyo/http": "^2.0.71",
     "@leyyo/http-signers": "^0.1.16"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/http": "^2.0.60",
+    "@leyyo/http": "^2.0.71",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/http-signers": "^0.1.16",
     "@leyyo/sms": "*",

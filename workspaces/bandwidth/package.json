@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-bandwidth",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "The Bandwidth driver of the Leyyo SMS senders: its Messaging API v2 through HttpClient of @leyyo/http, without an SDK",
   "keywords": [
     "leyyo",
@@ -60,12 +60,12 @@
   },
   "peerDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/sms": "^0.1.25",
-    "@leyyo/http": "^2.0.60"
+    "@leyyo/sms": "^0.1.41",
+    "@leyyo/http": "^2.0.71"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.144",
-    "@leyyo/http": "^2.0.60",
+    "@leyyo/http": "^2.0.71",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",

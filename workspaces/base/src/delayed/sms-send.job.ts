@@ -1,6 +1,7 @@
 import { BaseError, Fqn } from '@leyyo/core';
 import { BaseDelayedJob, DelayedJob, delayedJobs, type DelayedJobContext } from '@leyyo/delayed';
 import type { RecordTie, SkipWhen } from '@leyyo/delayed-entity';
+import type { SmsBase } from '../base.ts';
 import type { SmsMessage, SmsRecipientOutcomes } from '../message.ts';
 import { smses } from '../pool.ts';
 import { SmsUncertainSendError } from './sms-uncertain-send.error.ts';
@@ -45,8 +46,8 @@ export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
    * that failed before anything may have gone is tried again as it is. One that failed halfway
    * (`SmsRecipientOutcomes` of its error) is never tried again as it is, which would send twice:
    * its `unsent` recipients go in a job of their own after `SMS_RESEND_DELAY_MS` (keyed by this
-   * job, so a try again schedules it once), and when some are `unknown` the job is parked with
-   * `SmsUncertainSendError`.
+   * job, so a try again schedules it once), and when some are `unknown`, or that job cannot be
+   * written, the job is parked with `SmsUncertainSendError`.
    * @throws {SmsUncertainSendError} when the message may have gone to some recipients.
    */
   override async run(ctx: DelayedJobContext<SmsSendData>): Promise<void> {
@@ -64,22 +65,37 @@ export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
         throw e;
       }
       if (outcomes.unsent.length > 0) {
-        await delayedJobs.schedule(SmsSendJob, {
-          delayMs: SMS_RESEND_DELAY_MS,
-          data: { ...ctx.data, message: { ...message, to: outcomes.unsent } },
-          key: `${ctx.jobId}.unsent`,
-          onExists: 'keep',
-        });
+        try {
+          await delayedJobs.schedule(SmsSendJob, {
+            delayMs: SMS_RESEND_DELAY_MS,
+            data: { ...ctx.data, message: { ...message, to: outcomes.unsent } },
+            key: `${ctx.jobId}.unsent`,
+            onExists: 'keep',
+          });
+        } catch (storeError) {
+          // Tried again as it is, this job would send to the accepted ones once more: it is parked,
+          // with who got the message and who did not in its error.
+          throw this._uncertain(storeError, sms, outcomes);
+        }
       }
       if (outcomes.unknown.length > 0) {
-        throw SmsUncertainSendError.from(e, {
-          connection: sms.name,
-          driver: sms.tech,
-          op: 'send',
-          recipients: { unknown: outcomes.unknown.length, unsent: outcomes.unsent.length },
-          $sensitive: { recipients: outcomes },
-        });
+        throw this._uncertain(e, sms, outcomes);
       }
     }
+  }
+
+  /** The error that parks the job: some recipients have the message, or may have it. */
+  private _uncertain(
+    cause: unknown,
+    sms: SmsBase,
+    outcomes: SmsRecipientOutcomes,
+  ): SmsUncertainSendError {
+    return SmsUncertainSendError.from(cause, {
+      connection: sms.name,
+      driver: sms.tech,
+      op: 'send',
+      recipients: { unknown: outcomes.unknown.length, unsent: outcomes.unsent.length },
+      $sensitive: { recipients: outcomes },
+    });
   }
 }

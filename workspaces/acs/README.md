@@ -75,6 +75,9 @@ A connection string together with an Entra ID source is `leyyo.sms.acs.repeated-
 options that don't fit together are `leyyo.cloud.azure.*`. `loginUrl` (`SMS_ACS_LOGIN_URL`) was
 replaced by `authorityHost` (2026-11-22).
 
+**Behaviour change (2026-12-25):** an Entra ID token that fails, or outlasts `callTimeoutMs`, leaves the
+recipients `unsent`, no longer `unknown`: no message left yet (sms-t1129).
+
 ## How it sends
 
 - **Authentication**: with the connection string, `azureHmacSigner` of `@leyyo/http-signers`

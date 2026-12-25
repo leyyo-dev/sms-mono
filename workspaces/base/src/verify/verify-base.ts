@@ -4,6 +4,7 @@ import {
   type ConnectionDirection,
   connections,
   DeveloperError,
+  logger,
   networkErrors,
   sourceHookTool,
   sourceSettings,
@@ -36,6 +37,8 @@ import type {
 } from './verification.ts';
 import { smsVerifyHooks, type SmsVerifyHook } from './verify-hooks.ts';
 import { smsVerifyMetrics, type SmsVerifyOp, type SmsVerifyOutcome } from './verify-metrics.ts';
+
+const log = logger.named('leyyo.sms.SmsVerify');
 
 /** One of the error classes a driver maps the errors of its library to. */
 export type SmsVerifyErrorClass =
@@ -355,15 +358,18 @@ export abstract class SmsVerifyBase<
   /**
    * Opens the connection: `SmsVerifyHost` calls it at bootstrap for an eager one, else its first
    * call does. Does nothing when it is open; a call while one opens waits for that one.
+   * @param signal aborts the open (the deadline of a shared first open, `CONNECTIONS_OPEN_TIMEOUT_MS`
+   * of `@leyyo/core`): it fails at once, so the next call opens again, and a client that opens
+   * anyway is closed.
    * @throws {SmsVerifyUnavailableError} and the other error classes, mapped from the library's error.
    */
-  async connect(): Promise<void> {
+  async connect(signal?: AbortSignal): Promise<void> {
     if (this._native !== undefined) {
       return;
     }
     // A missing or wrong config is the config's error, never one of the provider.
     this.resolved();
-    const connecting = (this._verifyConnecting ??= this._connect());
+    const connecting = (this._verifyConnecting ??= this._connect(signal));
     try {
       await connecting;
     } finally {
@@ -624,10 +630,54 @@ export abstract class SmsVerifyBase<
     return config.isLoaded ? config.get(SmsVerifyConfig) : undefined;
   }
 
-  /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
-  private async _connect(): Promise<void> {
+  /**
+   * Opens the client, or fails as soon as `signal` aborts; a client that still opens after that is
+   * closed when it arrives.
+   */
+  private async _openWithin(signal: AbortSignal | undefined): Promise<N> {
+    if (signal === undefined) {
+      return this.open();
+    }
+    const params = { connection: this.name, driver: this.tech, op: 'connect', reason: 'aborted' };
+    if (signal.aborted) {
+      throw new SmsVerifyUnavailableError(params);
+    }
+    const aborted = Promise.withResolvers<never>();
+    const state = { isAborted: false };
+    const onAbort = (): void => {
+      state.isAborted = true;
+      aborted.reject(new SmsVerifyUnavailableError(params));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    const opening = (async () => this.open())();
     try {
-      this._native = await this.open();
+      return await Promise.race([opening, aborted.promise]);
+    } catch (e) {
+      if (state.isAborted) {
+        // An open that fails late opened nothing; a client that fails to close is logged.
+        void opening.then(
+          (late) =>
+            Promise.resolve()
+              .then(() => this.disconnect(late))
+              .catch((f: unknown) => {
+                log.warn('a client that opened after its open was aborted failed to close', f, {
+                  connection: this.name,
+                  driver: this.tech,
+                });
+              }),
+          () => undefined,
+        );
+      }
+      throw e;
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
+  private async _connect(signal: AbortSignal | undefined): Promise<void> {
+    try {
+      this._native = await this._openWithin(signal);
     } catch (e) {
       throw this.mapError(e, 'connect');
     }

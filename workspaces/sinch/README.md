@@ -92,6 +92,10 @@ per region), `SMS_SINCH_BASE_URL` (the US one), `SMS_SINCH_OAUTH_BASE_URLS`
   the project in the address. A token endpoint that refuses the key is an
   `SmsAuthenticationError`.
 
+**Behaviour change (2026-12-25):** reading the access token has the time limit of a call
+(`callTimeoutMs`), and when it fails the recipients are `unsent`, no longer `unknown`: no message
+left yet, so sending again is safe (sms-t1119).
+
 ## How it sends
 
 - **Connect** makes no call, and `ping` only checks that the connection is open.

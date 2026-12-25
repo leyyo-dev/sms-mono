@@ -15,6 +15,7 @@ import {
   type HookSet,
   type SourceSettings,
 } from '@leyyo/core';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { SmsAuthenticationError } from './sms-authentication.error.ts';
 import { SmsInvalidError } from './sms-invalid.error.ts';
 import { SmsInvalidNumberError } from './sms-invalid-number.error.ts';
@@ -98,8 +99,23 @@ const MAYBE_SENT: ReadonlySet<string> = new Set([
 /** Where a recipient of a send stands while it runs. */
 type RecipientState = 'started' | 'accepted' | 'refused' | 'unknown' | 'unsent';
 
+/** One call of a driver to its provider: the whole send, or one recipient of `deliverEach`. */
+interface SendCall {
+  readonly signal: AbortSignal;
+  /** How much work before the message runs now (`preparing`); above 0 the message has not left. */
+  preparations: number;
+  /** The last failure of that work; kept per call, since calls may fail with one shared error. */
+  failedBefore?: { readonly error: unknown } | undefined;
+  /** Whether the message had not left when `signal` aborted; what runs later says nothing. */
+  hasNotLeft?: boolean;
+}
+
 /** What a send knows of its recipients while it runs, for the error it may throw. */
 interface SendProgress {
+  /** The call of the whole send, once the driver runs. */
+  call?: SendCall | undefined;
+  /** The calls of `deliverEach`, by recipient. */
+  readonly calls: Map<string, SendCall>;
   /** Whether the driver sends one recipient per call (`deliverEach`). */
   isEach: boolean;
   readonly states: Map<string, RecipientState>;
@@ -294,6 +310,12 @@ export abstract class SmsBase<
   private _smsOpenedAt = 0;
   /** What each running send knows of its recipients, by its wire. */
   private readonly _smsProgress = new WeakMap<WireSms, SendProgress>();
+  /** The errors that carry the counts of a send. */
+  private readonly _counted = new WeakSet<BaseError>();
+  /** The call that is running, for `preparing`. */
+  private readonly _sendCall = new AsyncLocalStorage<SendCall>();
+  /** The running login of a client (`sharedLogin`). */
+  private readonly _logins = new WeakMap<object, Promise<unknown>>();
 
   /**
    * Takes the driver, the name, where the settings come from and what `.native(...)` gave,
@@ -423,7 +445,7 @@ export abstract class SmsBase<
         senderChars: this.senderChars,
         shiftTable: this.shiftTable,
       });
-      const progress: SendProgress = { isEach: false, states: new Map() };
+      const progress: SendProgress = { isEach: false, states: new Map(), calls: new Map() };
       this._smsProgress.set(wire, progress);
       try {
         if (isOpening) {
@@ -431,7 +453,18 @@ export abstract class SmsBase<
           await connection.ensureOpen();
         }
         const native = this.getOpenNative('send');
-        const delivery = await this._within('send', (signal) => this.deliver(native, wire, signal));
+        const delivery = await this._within('send', (signal) => {
+          progress.call = { signal, preparations: 0 };
+          // Read as the time runs out: the work before a message ends with it.
+          signal.addEventListener('abort', () => {
+            for (const call of [progress.call, ...progress.calls.values()]) {
+              if (call !== undefined) {
+                call.hasNotLeft = call.preparations > 0;
+              }
+            }
+          });
+          return this._sendCall.run(progress.call, () => this.deliver(native, wire, signal));
+        });
         return this._sentOf(wire, delivery);
       } catch (e) {
         throw this._withRecipients(e, wire, progress);
@@ -450,7 +483,9 @@ export abstract class SmsBase<
     if (mapped instanceof DeveloperError) {
       return mapped;
     }
-    const isUnsent = this._isUnsent(mapped);
+    // Without a call the connection did not open: the driver never got the message.
+    const isBefore = progress.call === undefined;
+    const isUnsent = isBefore || this._isUnsent(mapped, e, progress.call);
     const outcomes: Record<keyof SmsRecipientOutcomes, string[]> = {
       accepted: [],
       refused: [],
@@ -460,17 +495,20 @@ export abstract class SmsBase<
     for (const to of wire.to) {
       const state = progress.isEach
         ? (progress.states.get(to) ?? 'unsent')
-        : mapped instanceof SmsRejectedError
+        : mapped instanceof SmsRejectedError && !isBefore
           ? 'refused'
           : isUnsent
             ? 'unsent'
             : 'unknown';
-      // A call still running when the send failed (a timeout) may have reached the provider.
-      outcomes[state === 'started' ? 'unknown' : state].push(to);
+      // A call still running when the send failed (a timeout) may have reached the provider,
+      // unless it was still at its login.
+      const running = this._hasNotLeft(progress.calls.get(to)) ? 'unsent' : 'unknown';
+      outcomes[state === 'started' ? running : state].push(to);
     }
-    Object.assign(mapped.sensitive, { recipients: outcomes });
-    mapped.params = {
-      ...mapped.params,
+    const own = this._ownError(mapped);
+    Object.assign(own.sensitive, { recipients: outcomes });
+    own.params = {
+      ...own.params,
       recipients: {
         accepted: outcomes.accepted.length,
         refused: outcomes.refused.length,
@@ -478,7 +516,24 @@ export abstract class SmsBase<
         unsent: outcomes.unsent.length,
       },
     };
-    return mapped;
+    return own;
+  }
+
+  /**
+   * The error a send may write its counts on: sends that shared a failed open share its error, so
+   * the first one takes it and each other one gets a copy.
+   */
+  private _ownError(e: BaseError): BaseError {
+    if (!this._counted.has(e)) {
+      this._counted.add(e);
+      return e;
+    }
+    const own = new (e.constructor as typeof BaseError)(e.message, {
+      ...e.params,
+      $sensitive: { ...e.sensitive },
+    });
+    own.$causes = e.$causes;
+    return own;
   }
 
   /**
@@ -486,7 +541,10 @@ export abstract class SmsBase<
    * once (a limit, the credentials, the message), or the connection failed before it was made.
    * A timeout, a connection broken once made, a 5xx or anything else may have sent it.
    */
-  private _isUnsent(e: BaseError): boolean {
+  private _isUnsent(e: BaseError, raw: unknown, call: SendCall | undefined): boolean {
+    if (this._hasNotLeft(call) || this._isPreparing(raw, this._failedBeforeOf(call), 0)) {
+      return true;
+    }
     if (
       e instanceof SmsInvalidError ||
       e instanceof SmsInvalidNumberError ||
@@ -496,11 +554,139 @@ export abstract class SmsBase<
     ) {
       return true;
     }
+    if (this._isNeverConnected(e, 0) === true) {
+      return true;
+    }
     if (!(e instanceof SmsUnavailableError)) {
       return false;
     }
     const code = this._networkCodeOf(e, 0);
     return code !== undefined && !MAYBE_SENT.has(code);
+  }
+
+  /** The failure of a call's work before its message; none once the message had left. */
+  private _failedBeforeOf(call: SendCall | undefined): SendCall['failedBefore'] {
+    return call?.hasNotLeft === false ? undefined : call?.failedBefore;
+  }
+
+  /** Whether a call still does the work before its message (`preparing`). */
+  private _hasNotLeft(call: SendCall | undefined): boolean {
+    return call !== undefined && (call.hasNotLeft ?? call.preparations > 0);
+  }
+
+  /** Whether an error, or one of its causes, is the failure of its call's work before the send. */
+  private _isPreparing(e: unknown, before: SendCall['failedBefore'], depth: number): boolean {
+    if (before === undefined || depth > 5) {
+      return false;
+    }
+    return (
+      e === before.error ||
+      (e instanceof BaseError && e.$causes.some((c) => this._isPreparing(c, before, depth + 1)))
+    );
+  }
+
+  /**
+   * A token provider whose token is read as work before the message (`preparing`). What the client
+   * tells it reaches the one it wraps: the time limit of the call, and with `refuse` a token the
+   * service refused; without a `refuse` of the wrapped one there is none, so no client calls it.
+   */
+  protected preparedToken<T extends string | undefined>(
+    provide: () => T | Promise<T>,
+  ): () => Promise<T> {
+    const read: (...given: unknown[]) => T | Promise<T> = provide;
+    const prepared = (...given: unknown[]): Promise<T> => this.preparing(() => read(...given));
+    const { refuse } = provide as { readonly refuse?: unknown };
+    return typeof refuse === 'function'
+      ? Object.assign(prepared, {
+          refuse: (token: string): void => {
+            Reflect.apply(refuse, provide, [token]);
+          },
+        })
+      : prepared;
+  }
+
+  /**
+   * Runs work a call needs before its message leaves (reading an access token). When it fails, the
+   * message was surely not sent: its recipients are `unsent`, whatever the error says. The same
+   * when `callTimeoutMs` runs out while it runs: the call then ends here, and nothing goes.
+   */
+  protected async preparing<T>(work: () => T | Promise<T>): Promise<T> {
+    const call = this._sendCall.getStore();
+    if (call !== undefined) {
+      call.preparations++;
+      call.failedBefore = undefined;
+    }
+    try {
+      const prepared = await work();
+      call?.signal.throwIfAborted();
+      return prepared;
+    } catch (e) {
+      if (call !== undefined) {
+        call.failedBefore = { error: e };
+      }
+      throw e;
+    } finally {
+      if (call !== undefined) {
+        call.preparations--;
+      }
+    }
+  }
+
+  /**
+   * Runs `login` once for the concurrent calls of a client, as work before the message
+   * (`preparing`). It runs with the `signal` of the call that started it: when that one's time ran
+   * out, the calls that joined it start a new login instead of failing with it.
+   */
+  protected sharedLogin<T>(
+    native: N & object,
+    signal: AbortSignal,
+    login: () => Promise<T>,
+  ): Promise<T> {
+    return this.preparing(async () => {
+      for (;;) {
+        const joined = this._logins.get(native) as Promise<T> | undefined;
+        const running = joined ?? login();
+        this._logins.set(native, running);
+        try {
+          return await running;
+        } catch (e) {
+          const isTimeout = this.mapError(e, 'send') instanceof SmsTimeoutError;
+          if (joined === undefined || signal.aborted || !isTimeout) {
+            throw e;
+          }
+        } finally {
+          if (this._logins.get(native) === running) {
+            this._logins.delete(native);
+          }
+        }
+      }
+    });
+  }
+
+  /**
+   * Whether the error that carries a network code proves, by a field, that its connection was
+   * never made: `syscall: 'connect'`, or a TLS handshake the server cut (Node adds the
+   * `localAddress` option to that one only). An aggregate (one error per address) proves it when
+   * all of its errors do. `undefined` when no error carries a code.
+   */
+  private _isNeverConnected(e: unknown, depth: number): boolean | undefined {
+    if (typeof e !== 'object' || e === null || depth > 5) {
+      return undefined;
+    }
+    const { code, syscall, cause, errors } = e as Partial<Record<string, unknown>>;
+    if (Array.isArray(errors) && errors.length > 0) {
+      return errors.every((i) => this._isNeverConnected(i, depth + 1) === true);
+    }
+    // The innermost error tells: a library copies the code to its own error, not the fields.
+    for (const inner of e instanceof BaseError ? e.$causes : [cause]) {
+      const found = this._isNeverConnected(inner, depth + 1);
+      if (found !== undefined) {
+        return found;
+      }
+    }
+    return typeof code === 'string' && networkErrors.codes.has(code)
+      ? syscall === 'connect' || (syscall === undefined && 'localAddress' in e)
+      : undefined;
   }
 
   /** The network code of an error or of its causes, at most 5 levels deep. */
@@ -529,15 +715,18 @@ export abstract class SmsBase<
    * for that one.
    * @throws {DeveloperError} `leyyo.sms.wrong-from` for a `from` of the options that is no
    * sender id, phone number or short code; {SmsUnavailableError} and the other error classes, mapped from the library's error.
+   * @param signal aborts the open (the deadline of a shared first open, `CONNECTIONS_OPEN_TIMEOUT_MS`
+   * of `@leyyo/core`): it fails at once, so the next call opens again, and a client that opens
+   * anyway is closed.
    */
-  async connect(): Promise<void> {
+  async connect(signal?: AbortSignal): Promise<void> {
     if (this._native !== undefined) {
       return;
     }
     // A missing or wrong config is the config's error, never one of the provider.
     this._smsFrom = this._checkedFrom();
     // One open at a time: concurrent calls share it, so the driver never opens two clients.
-    const connecting = (this._smsConnecting ??= this._smsConnect());
+    const connecting = (this._smsConnecting ??= this._smsConnect(signal));
     try {
       await connecting;
     } finally {
@@ -908,15 +1097,17 @@ export abstract class SmsBase<
       for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
         signal.throwIfAborted();
         const [index, to] = next;
+        const call: SendCall = { signal, preparations: 0 };
+        progress?.calls.set(to, call);
         progress?.states.set(to, 'started');
         try {
-          const result = await one(to, signal);
+          const result = await this._sendCall.run(call, () => one(to, signal));
           results[index] = result;
           progress?.states.set(to, result.isAccepted ? 'accepted' : 'refused');
         } catch (e) {
           const mapped = this.mapError(e, 'send');
           if (!(mapped instanceof SmsInvalidNumberError || mapped instanceof SmsRejectedError)) {
-            progress?.states.set(to, this._isUnsent(mapped) ? 'unsent' : 'unknown');
+            progress?.states.set(to, this._isUnsent(mapped, e, call) ? 'unsent' : 'unknown');
             // No recipient starts after it; the calls on their way end and say what they did.
             queue.length = 0;
             stop ??= mapped;
@@ -1037,10 +1228,54 @@ export abstract class SmsBase<
     return config.isLoaded ? config.get(SmsConfig) : undefined;
   }
 
-  /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
-  private async _smsConnect(): Promise<void> {
+  /**
+   * Opens the client, or fails as soon as `signal` aborts; a client that still opens after that is
+   * closed when it arrives.
+   */
+  private async _openWithin(signal: AbortSignal | undefined): Promise<N> {
+    if (signal === undefined) {
+      return this.open();
+    }
+    const params = { connection: this.name, driver: this.tech, op: 'connect', reason: 'aborted' };
+    if (signal.aborted) {
+      throw new SmsUnavailableError(params);
+    }
+    const aborted = Promise.withResolvers<never>();
+    const state = { isAborted: false };
+    const onAbort = (): void => {
+      state.isAborted = true;
+      aborted.reject(new SmsUnavailableError(params));
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    const opening = (async () => this.open())();
     try {
-      this._native = await this.open();
+      return await Promise.race([opening, aborted.promise]);
+    } catch (e) {
+      if (state.isAborted) {
+        // An open that fails late opened nothing; a client that fails to close is logged.
+        void opening.then(
+          (late) =>
+            Promise.resolve()
+              .then(() => this.disconnect(late))
+              .catch((f: unknown) => {
+                log.warn('a client that opened after its open was aborted failed to close', f, {
+                  connection: this.name,
+                  driver: this.tech,
+                });
+              }),
+          () => undefined,
+        );
+      }
+      throw e;
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+    }
+  }
+
+  /** Opens the client and reports it; the work of one `connect`, however many wait for it. */
+  private async _smsConnect(signal: AbortSignal | undefined): Promise<void> {
+    try {
+      this._native = await this._openWithin(signal);
     } catch (e) {
       throw this.mapError(e, 'connect');
     }
