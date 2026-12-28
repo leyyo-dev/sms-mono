@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.baseUrl": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.eager": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.from": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.insecure": "2.0.0",
+  "leyyo.sms.taqnyat.SmsTaqnyatConfig.token": "2.0.0"
+}

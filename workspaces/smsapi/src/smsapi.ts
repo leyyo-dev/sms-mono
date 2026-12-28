@@ -372,7 +372,7 @@ export class SmsSmsapi extends SmsBase<HttpClient, SmsSmsapiOptions> {
       message: wire.text,
       format: 'json',
       encoding: 'utf-8',
-      date: sendAt === undefined ? undefined : String(Math.floor(sendAt.getTime() / 1000)),
+      date: sendAt === undefined ? undefined : String(Math.ceil(sendAt.getTime() / 1000)),
       expiration_date:
         validityMs === undefined ? undefined : String(Math.ceil((start + validityMs) / 1000)),
       max_parts: (wire.counted?.segments ?? 0) > DEFAULT_PARTS ? String(MAX_PARTS) : undefined,

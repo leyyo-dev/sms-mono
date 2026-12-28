@@ -287,7 +287,11 @@ export class SmsTyntec extends SmsBase<HttpClient, SmsTyntecOptions> {
       encoding: counted?.encoding === 'ucs-2' ? 'UNICODE' : 'GSM7',
       reference,
       sendDateTime:
-        sendAt === undefined ? undefined : sendAt.toISOString().replace(/\.\d{3}Z$/, '+00:00'),
+        sendAt === undefined
+          ? undefined
+          : new Date(Math.ceil(sendAt.getTime() / 1000) * 1000)
+              .toISOString()
+              .replace(/\.\d{3}Z$/, '+00:00'),
       validity:
         validityMs === undefined
           ? undefined

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-msg91",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "The MSG91 driver of the Leyyo SMS senders: its Flow API (templates) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -60,14 +60,14 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "^0.1.41",
-    "@leyyo/http": "^2.0.75"
+    "@leyyo/http": "^2.0.76"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.322",
-    "@leyyo/http": "^2.0.75",
-    "@leyyo/http-fetch": "^2.0.31",
+    "@leyyo/http": "^2.0.76",
+    "@leyyo/http-fetch": "^2.0.32",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.51"
+    "@leyyo/test": "^2.0.52"
   }
 }

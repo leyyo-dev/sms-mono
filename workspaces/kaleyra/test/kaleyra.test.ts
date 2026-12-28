@@ -56,7 +56,9 @@ describe('the request', () => {
     const sms = await connected({ messageType: 'TXN', callbackProfileId: 'IN_velo-profile' });
     // No call at connect.
     assert.equal(api.requests().length, before);
-    const sendAt = new Date(Date.now() + 86_400_000);
+    // Half a second over: the time is rounded up, never early.
+    const second = Math.floor(Date.now() / 1000) * 1000 + 86_400_000;
+    const sendAt = new Date(second + 500);
     const sent = await sms.send({
       to: ['+12025550142', '+447700900123'],
       text: 'Bisikletiniz şubede sizi bekliyor.',
@@ -79,7 +81,7 @@ describe('the request', () => {
       type: 'TXN',
       body: 'Bisikletiniz şubede sizi bekliyor.',
       unicode: '1',
-      time: `${sendAt.toISOString().slice(0, 19)}+00:00`,
+      time: `${new Date(second + 1000).toISOString().slice(0, 19)}+00:00`,
       ref_custom: ['R-1001'],
       callback_profile_id: 'IN_velo-profile',
     });

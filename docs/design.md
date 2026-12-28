@@ -428,6 +428,41 @@ documents it relied on and its live test. In short:
   `messaging.gatewayapi.com` or `.eu`, `Authorization: Token <token>`; the legacy `/rest/mtsms`,
   which GatewayAPI deprecates, is not used. Webhook events are signed (`Signature: v1=<hex>`,
   HMAC-SHA256 of the body; `@leyyo/webhook-signature`).
+- **ASPSMS** (sms-621): `POST /SendTextSMS` of its JSON API, the userkey and password in the body,
+  at most 1000 numbers; one `StatusCode` for the whole request, always in a 200 sent as
+  `text/html`, and no id, so the driver gives every number a transaction id of its own, the key of
+  its notifications; those are unsigned calls of an address whose tags ASPSMS fills in, checked by
+  its secret.
+- **CPSMS.dk** (sms-456): `POST /v2/send`, Basic of the username and API key, sent and failed
+  numbers in one answer, matched by number; no id, so the driver's own id of the send goes into
+  `dlr_url`, checked by the secret of its address; `format` is `UNICODE` for a UCS-2 text, as
+  CPSMS.dk drops what GSM cannot carry.
+- **LabsMobile** (sms-618): `POST /json/send`, Basic of the username and an API token, up to 10,000
+  numbers; one `subid` for the request and nothing per recipient, so it is the batch id; the
+  `code` is mapped also in a `200`; reports are a GET to `ackurl`, checked by its secret.
+- **Altiria** (sms-453): `POST /api/rest/sms` of `api.altiria.com`; the older `apirest/ws` gateway
+  of its client libraries is not used, and an account that only has that one cannot use the
+  driver. A result per number, matched by number; Altiria fills in `%` escapes in the notification
+  address, so a callback address with a `%` stops the connect.
+- **FireText** (sms-624): `POST /api/sendsms`, a form with the API key in the body; one number per
+  call, as its answer has one status for all; its receipts carry only `reference`, so the driver's
+  own is the message id; `sendAt` is refused, as `schedule` names no time zone.
+- **Kavenegar** (sms-588): `POST /v1/<key>/sms/send.json`, at most 200 numbers, templates through
+  `verify/lookup`; the key is in the path, so `mapError` answers a new error without the HTTP
+  client's; no reports, as the callback's fields are not documented.
+- **Taqnyat** (sms-423): `POST /v1/messages`, Bearer of an application, at most 1000 numbers, one
+  message id for all; the numbers taken and refused come as texts, matched by number. Most errors
+  carry only the text of the error table, so it is mapped to its code. `sendAt` is refused, as
+  `scheduledDatetime` names no time zone; no reports, as the webhook's payload is not documented.
+- **TurboSMS** (sms-615): `POST /message/send.json`, SMS only (never `viber`), at most 5000 numbers
+  with a code and an id each, always in a 200. Templates are its registered patterns; `start_time`
+  goes on Kyiv's clock with its offset; `sequence_id` is not used, since a repeated one sends
+  nothing. The signature of a webhook covers the event's `id`, not its status.
+- A recipient the answer of a provider leaves out is a refused result with the reason
+  `not-answered` when another one was accepted, so no message id is lost; with none accepted the
+  send fails with `SmsProviderError` and all are `unknown`.
+- The send time of a provider that takes whole seconds is rounded up, so a message never goes early.
+- An address that carries the report secret (`?secret=`) is `@Secret()` in the config of its driver.
 - Not built: Clockwork SMS (sms-329), merged into TextAnywhere in April 2021, its site redirects
   there; WhatsApp Business (sms-333) waits for a decision whether it belongs here.
 - Not built either (checked 2026-12-18): shut down or merged (Textlocal India and UK, Zipwhip,

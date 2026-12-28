@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.firetext.SmsFiretextConfig": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.apiKey": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.baseUrl": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.eager": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.from": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.insecure": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.receiptUrl": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.reportSecret": "2.0.0",
+  "leyyo.sms.firetext.SmsFiretextConfig.subaccount": "2.0.0"
+}

@@ -147,6 +147,7 @@ export class SmsSinchConfig implements SmsSinchOptions {
   deliveryReport: SmsSinchDeliveryReport | undefined;
   /** `SMS_SINCH_CALLBACK_URL`: where Sinch posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_SINCH_MAX_PARTS`: the most parts a text may take. */
   @Field('leyyo.core.Integer | undefined')

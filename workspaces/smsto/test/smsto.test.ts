@@ -100,7 +100,7 @@ describe('the request', () => {
         { message: 'Hi', to: '+12025550142' },
         { message: 'Hi', to: '+12025550143' },
       ],
-      scheduled_for: '2031-05-04 09:08:07',
+      scheduled_for: '2031-05-04 09:08:08',
       timezone: 'UTC',
     });
     assert.equal(sent.messageId, '11ec-8330-49701b2a-9992-000000000007');

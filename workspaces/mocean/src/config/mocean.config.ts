@@ -59,6 +59,7 @@ export class SmsMoceanConfig implements SmsMoceanOptions {
   baseUrl: string | undefined;
   /** `SMS_MOCEAN_NOTIFY_URL`: where Mocean sends the delivery reports; none when missing. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   notifyUrl: string | undefined;
   /** `SMS_MOCEAN_REPORT_SECRET`: the secret of the address of the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')

@@ -78,7 +78,7 @@ describe('the request', () => {
       content: 'Your bike waits at the branch.',
       from: '12025550100',
       clientMessageId: 'R-1001',
-      scheduledDeliveryTime: '2030-01-02T03:04:05Z',
+      scheduledDeliveryTime: '2030-01-02T03:04:06Z',
       // Minutes, rounded up.
       validityPeriod: 2,
     };

@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-tencent",
-  "version": "0.1.23",
+  "version": "0.1.24",
   "description": "The Tencent Cloud SMS driver of the Leyyo SMS senders: SendSms over HttpClient of @leyyo/http, signed with TC3-HMAC-SHA256 by @leyyo/http-signers, without the SDK",
   "keywords": [
     "leyyo",
@@ -59,16 +59,16 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "^0.1.41",
-    "@leyyo/http": "^2.0.75",
-    "@leyyo/http-signers": "^0.1.18"
+    "@leyyo/http": "^2.0.76",
+    "@leyyo/http-signers": "^0.1.19"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.322",
-    "@leyyo/http": "^2.0.75",
-    "@leyyo/http-fetch": "^2.0.31",
-    "@leyyo/http-signers": "^0.1.18",
+    "@leyyo/http": "^2.0.76",
+    "@leyyo/http-fetch": "^2.0.32",
+    "@leyyo/http-signers": "^0.1.19",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.51"
+    "@leyyo/test": "^2.0.52"
   }
 }

@@ -45,6 +45,7 @@ export class SmsSmstoConfig implements SmsSmstoOptions {
   apiKey!: string;
   /** `SMS_SMSTO_CALLBACK_URL`: where SMS.to posts the status updates; the account's default when missing. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_SMSTO_BYPASS_OPTOUT`: send also to recipients who opted out. */
   @Field('boolean | undefined')

@@ -300,7 +300,7 @@ export class SmsTextmagic extends SmsBase<HttpClient, SmsTextmagicOptions> {
           : from.kind === 'alphanumeric'
             ? from.value
             : this._numberOf(from.value),
-      sendingTime: sendAt === undefined ? undefined : Math.floor(sendAt.getTime() / 1000),
+      sendingTime: sendAt === undefined ? undefined : Math.ceil(sendAt.getTime() / 1000),
       referenceId:
         reference !== undefined && REFERENCE.test(reference) ? Number(reference) : undefined,
     };

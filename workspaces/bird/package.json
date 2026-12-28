@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-bird",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "The Bird driver of the Leyyo SMS senders: the SMS API of the Bird platform (POST /v1/sms/messages) through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -60,16 +60,16 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "^0.1.41",
-    "@leyyo/http": "^2.0.75",
+    "@leyyo/http": "^2.0.76",
     "@leyyo/webhook-signature": "^0.1.16"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.322",
-    "@leyyo/http": "^2.0.75",
-    "@leyyo/http-fetch": "^2.0.31",
+    "@leyyo/http": "^2.0.76",
+    "@leyyo/http-fetch": "^2.0.32",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.51",
+    "@leyyo/test": "^2.0.52",
     "@leyyo/webhook-signature": "^0.1.16"
   }
 }

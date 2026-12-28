@@ -80,6 +80,7 @@ export class SmsVonageConfig implements SmsVonageOptions {
   signatureMethod: SmsVonageSignatureMethod | undefined;
   /** `SMS_VONAGE_CALLBACK`: the address of the delivery receipts. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callback: string | undefined;
   /** `SMS_VONAGE_STATUS_REPORT_REQ`: whether Vonage sends delivery receipts. */
   @Field('boolean | undefined')

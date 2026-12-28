@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.altiria.SmsAltiriaConfig": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.apiKey": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.apiPassword": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.baseUrl": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.eager": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.from": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.insecure": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.reportSecret": "2.0.0",
+  "leyyo.sms.altiria.SmsAltiriaConfig.username": "2.0.0"
+}

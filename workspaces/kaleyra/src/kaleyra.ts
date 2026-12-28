@@ -331,7 +331,10 @@ export class SmsKaleyra extends SmsBase<HttpClient, SmsKaleyraOptions> {
       template_id: template?.id,
       template_data: template?.data,
       // `YYYY-MM-DDTHH:MM:SS+HH:MM`, in UTC.
-      time: sendAt === undefined ? undefined : `${sendAt.toISOString().slice(0, 19)}+00:00`,
+      time:
+        sendAt === undefined
+          ? undefined
+          : `${new Date(Math.ceil(sendAt.getTime() / 1000) * 1000).toISOString().slice(0, 19)}+00:00`,
       ref_custom:
         reference !== undefined && reference.length <= MAX_REFERENCE ? [reference] : undefined,
       callback_profile_id: callbackProfileId,

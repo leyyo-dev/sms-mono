@@ -70,6 +70,7 @@ export class SmsInfobipConfig implements SmsInfobipOptions {
   shouldUseToken: boolean | undefined;
   /** `SMS_INFOBIP_NOTIFY_URL`: where Infobip posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   notifyUrl: string | undefined;
   /** `SMS_INFOBIP_ENTITY_ID`: the entity of the messages. */
   @Field('leyyo.core.PlainText | undefined')

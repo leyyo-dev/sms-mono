@@ -101,7 +101,7 @@ describe('the request', () => {
     testMatch.same(bodyOf(requests[0] ?? assert.fail('no request')), {
       text: 'Hi',
       phones: '12025550142,12025550143',
-      sendingTime: Math.floor(sendAt.getTime() / 1000),
+      sendingTime: Date.parse('2031-05-04T09:08:08Z') / 1000,
     });
     assert.equal(sent.messageId, '7207');
     assert.equal(sent.accepted.length, 2);

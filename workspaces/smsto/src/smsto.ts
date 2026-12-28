@@ -330,7 +330,10 @@ export class SmsSmsto extends SmsBase<HttpClient, SmsSmstoOptions> {
     return {
       messages: wire.to.map((to) => ({ message: text, to })),
       ...this._sharedOf(wire),
-      scheduled_for: sendAt.toISOString().slice(0, 19).replace('T', ' '),
+      scheduled_for: new Date(Math.ceil(sendAt.getTime() / 1000) * 1000)
+        .toISOString()
+        .slice(0, 19)
+        .replace('T', ' '),
       timezone: 'UTC',
     };
   }

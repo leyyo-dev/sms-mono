@@ -42,6 +42,7 @@ export class SmsTyntecConfig implements SmsTyntecOptions {
   apiKey!: string;
   /** `SMS_TYNTEC_CALLBACK_URL`: where tyntec posts the delivery reports; none when missing. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_TYNTEC_BASE_URL`: the address of the API; `https://api.tyntec.com` when missing. */
   @Field('leyyo.core.PlainText | undefined')

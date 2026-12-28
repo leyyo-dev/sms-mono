@@ -349,7 +349,7 @@ export class SmsSmsru extends SmsBase<HttpClient, SmsSmsruOptions> {
       to: wire.to.map((to) => this._numberOf(to)).join(','),
       msg: wire.text,
       from: from === undefined ? undefined : this._numberOf(from.value),
-      time: sendAt === undefined ? undefined : String(Math.floor(sendAt.getTime() / 1000)),
+      time: sendAt === undefined ? undefined : String(Math.ceil(sendAt.getTime() / 1000)),
       ttl: validityMs === undefined ? undefined : String(Math.ceil(validityMs / MINUTE_MS)),
     });
   }

@@ -81,6 +81,7 @@ export class SmsWebsmsConfig implements SmsWebsmsOptions {
   contentCategory: SmsWebsmsContentCategory | undefined;
   /** `SMS_WEBSMS_NOTIFY_URL`: where websms posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   notifyUrl: string | undefined;
   /** `SMS_WEBSMS_IS_TEST`: websms only simulates the sending; off when missing. */
   @Field('boolean | undefined')

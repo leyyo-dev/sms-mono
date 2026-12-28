@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.turbosms.SmsTurbosmsConfig": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.eager": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.from": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.insecure": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.turbosms.SmsTurbosmsConfig.token": "2.0.0"
+}

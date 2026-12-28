@@ -50,6 +50,7 @@ export class SmsBulksmsnigeriaConfig implements SmsBulksmsnigeriaOptions {
   gateway: string | undefined;
   /** `SMS_BULKSMSNIGERIA_CALLBACK_URL`: where BulkSMSNigeria posts the final statuses. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_BULKSMSNIGERIA_BASE_URL`: the address of the API; `https://www.bulksmsnigeria.com` when missing. */
   @Field('leyyo.core.PlainText | undefined')

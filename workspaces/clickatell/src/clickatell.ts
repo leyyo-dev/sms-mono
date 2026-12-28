@@ -350,7 +350,11 @@ export class SmsClickatell extends SmsBase<HttpClient, SmsClickatellOptions> {
       // `yyyy-MM-ddTHH:mm:ssXXX`: whole seconds, `Z` for UTC.
       ...(sendAt === undefined
         ? {}
-        : { scheduledDeliveryTime: sendAt.toISOString().replace(/\.\d{3}Z$/, 'Z') }),
+        : {
+            scheduledDeliveryTime: new Date(Math.ceil(sendAt.getTime() / 1000) * 1000)
+              .toISOString()
+              .replace(/\.\d{3}Z$/, 'Z'),
+          }),
       // Minutes, rounded up, at least one.
       ...(validityMs === undefined
         ? {}

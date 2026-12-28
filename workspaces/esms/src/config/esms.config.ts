@@ -53,6 +53,7 @@ export class SmsEsmsConfig implements SmsEsmsOptions {
   secretKey!: string;
   /** `SMS_ESMS_CALLBACK_URL`: where eSMS sends the status of every message; none when missing. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_ESMS_SANDBOX`: check the requests without sending or charging them. */
   @Field('boolean | undefined')

@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.cpsms.SmsCpsmsConfig": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.apiKey": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.eager": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.from": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.cpsms.SmsCpsmsConfig.username": "2.0.0"
+}

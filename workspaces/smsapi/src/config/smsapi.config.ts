@@ -53,6 +53,7 @@ export class SmsSmsapiConfig implements SmsSmsapiOptions {
   baseUrl: string | undefined;
   /** `SMS_SMSAPI_NOTIFY_URL`: where SMSAPI sends the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   notifyUrl: string | undefined;
   /** `SMS_SMSAPI_REPORT_SECRET`: the secret of the address of the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')

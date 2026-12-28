@@ -58,6 +58,7 @@ export class SmsSpiriusConfig implements SmsSpiriusOptions {
   baseUrl: string | undefined;
   /** `SMS_SPIRIUS_NOTIFY_URL`: where Spirius posts the delivery reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   notifyUrl: string | undefined;
   /** `SMS_SPIRIUS_IS_DRY_RUN`: Spirius neither sends nor bills the messages; off when missing. */
   @Field('boolean | undefined')

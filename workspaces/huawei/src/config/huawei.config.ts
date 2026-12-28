@@ -78,6 +78,7 @@ export class SmsHuaweiConfig implements SmsHuaweiOptions {
   signature: string | undefined;
   /** `SMS_HUAWEI_STATUS_CALLBACK`: the address of the status reports. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   statusCallback: string | undefined;
   /** `SMS_HUAWEI_CALL_TIMEOUT_MS`: how long one send may take; 1 minute when missing, `0` for no limit. */
   @Field('leyyo.core.Integer | undefined')

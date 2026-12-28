@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.apiToken": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.baseUrl": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.eager": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.from": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.insecure": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.reportSecret": "2.0.0",
+  "leyyo.sms.labsmobile.SmsLabsmobileConfig.username": "2.0.0"
+}

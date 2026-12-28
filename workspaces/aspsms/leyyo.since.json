@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.aspsms.SmsAspsmsConfig": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.affiliateId": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.eager": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.from": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.password": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.aspsms.SmsAspsmsConfig.userKey": "2.0.0"
+}

@@ -306,7 +306,7 @@ export class SmsSeven extends SmsBase<HttpClient, SmsSevenOptions> {
       to: wire.to.join(','),
       text: wire.text,
       from: from?.value,
-      delay: sendAt === undefined ? undefined : String(Math.floor(sendAt.getTime() / 1000)),
+      delay: sendAt === undefined ? undefined : String(Math.ceil(sendAt.getTime() / 1000)),
       ttl:
         validityMs === undefined
           ? undefined

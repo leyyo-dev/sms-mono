@@ -45,6 +45,7 @@ export class SmsMittoConfig implements SmsMittoOptions {
   apiKey!: string;
   /** `SMS_MITTO_CALLBACK_URL`: where Mitto sends the delivery reports; the account's when missing. */
   @Field('leyyo.core.PlainText | undefined')
+  @Secret()
   callbackUrl: string | undefined;
   /** `SMS_MITTO_BASE_URL`: the address of the API; `https://rest.mittoapi.com` when missing. */
   @Field('leyyo.core.PlainText | undefined')

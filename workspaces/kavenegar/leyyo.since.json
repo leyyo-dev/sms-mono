@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.kavenegar.SmsKavenegarConfig": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.apiKey": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.baseUrl": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.eager": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.from": "2.0.0",
+  "leyyo.sms.kavenegar.SmsKavenegarConfig.insecure": "2.0.0"
+}
