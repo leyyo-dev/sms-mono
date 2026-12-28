@@ -1,4 +1,4 @@
-import './guard.ts';
+import './leyyo/guard.ts';
 
 export {
   SMS_DEXATEL_BASE_URL,

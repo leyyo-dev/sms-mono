@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsVerifyOptions } from '@leyyo/sms/verify';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerifyVonageConfig`, its token in `.configure(...)`. */
-export const SMS_VERIFY_VONAGE_CONFIG = 'leyyo.sms.vonage.SmsVerifyVonageConfig';
+export const SMS_VERIFY_VONAGE_CONFIG = FQN.of('SmsVerifyVonageConfig');
 
 /** The address of Vonage's Verify API when the options give none. */
 export const SMS_VERIFY_VONAGE_BASE_URL = 'https://api.nexmo.com';

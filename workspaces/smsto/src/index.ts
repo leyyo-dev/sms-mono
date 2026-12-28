@@ -1,4 +1,4 @@
-import './guard.ts';
+import './leyyo/guard.ts';
 
 export {
   SMS_SMSTO_BASE_URL,

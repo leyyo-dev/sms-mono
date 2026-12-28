@@ -3,6 +3,7 @@
 import { defineLiteral } from '@leyyo/core';
 import { SmsVerifyChannelItems } from './sms-verify-channel.ts';
 import { SmsVerifyStatusItems } from './sms-verify-status.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
-defineLiteral(SmsVerifyChannelItems, 'leyyo.sms.SmsVerifyChannel');
-defineLiteral(SmsVerifyStatusItems, 'leyyo.sms.SmsVerifyStatus');
+defineLiteral(SmsVerifyChannelItems, FQN.of('SmsVerifyChannel'));
+defineLiteral(SmsVerifyStatusItems, FQN.of('SmsVerifyStatus'));

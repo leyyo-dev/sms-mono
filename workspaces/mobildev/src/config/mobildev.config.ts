@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMobildevConfig`, its token in `.configure(...)`. */
-export const SMS_MOBILDEV_CONFIG = 'leyyo.sms.mobildev.SmsMobildevConfig';
+export const SMS_MOBILDEV_CONFIG = FQN.of('SmsMobildevConfig');
 
 /** The address of Mobildev's XML API when the options give none. */
 export const SMS_MOBILDEV_BASE_URL = 'https://xmlapi.mobildev.com';

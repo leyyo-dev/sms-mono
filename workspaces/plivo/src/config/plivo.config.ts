@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsPlivoConfig`, its token in `.configure(...)`. */
-export const SMS_PLIVO_CONFIG = 'leyyo.sms.plivo.SmsPlivoConfig';
+export const SMS_PLIVO_CONFIG = FQN.of('SmsPlivoConfig');
 
 /** The address of Plivo's API when the options give none. */
 export const SMS_PLIVO_BASE_URL = 'https://api.plivo.com';

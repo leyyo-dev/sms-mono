@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerimorConfig`, its token in `.configure(...)`. */
-export const SMS_VERIMOR_CONFIG = 'leyyo.sms.verimor.SmsVerimorConfig';
+export const SMS_VERIMOR_CONFIG = FQN.of('SmsVerimorConfig');
 
 /** The address of Verimor's SMS API when the options give none. */
 export const SMS_VERIMOR_BASE_URL = 'https://sms.verimor.com.tr';

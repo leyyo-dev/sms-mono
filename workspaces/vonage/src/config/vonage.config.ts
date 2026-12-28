@@ -1,9 +1,10 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 import type { SmsVonageSignatureMethod } from '../sms-vonage-signature-method.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVonageConfig`, its token in `.configure(...)`. */
-export const SMS_VONAGE_CONFIG = 'leyyo.sms.vonage.SmsVonageConfig';
+export const SMS_VONAGE_CONFIG = FQN.of('SmsVonageConfig');
 
 /** The address of Vonage's SMS API when the options give none. */
 export const SMS_VONAGE_BASE_URL = 'https://rest.nexmo.com';

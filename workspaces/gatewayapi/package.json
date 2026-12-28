@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-gatewayapi",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "The GatewayAPI driver of the Leyyo SMS senders: its Mobile Messaging API through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -59,13 +59,13 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.60",
     "@leyyo/webhook-signature": "^0.1.4"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/http": "^2.0.60",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",

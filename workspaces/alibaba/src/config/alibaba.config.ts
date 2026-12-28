@@ -1,9 +1,10 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 import type { SmsAlibabaTemplateApi } from '../sms-alibaba-template-api.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsAlibabaConfig`, its token in `.configure(...)`. */
-export const SMS_ALIBABA_CONFIG = 'leyyo.sms.alibaba.SmsAlibabaConfig';
+export const SMS_ALIBABA_CONFIG = FQN.of('SmsAlibabaConfig');
 
 /** The address of the SMS API in the Chinese mainland (China site accounts), when the options give none. */
 export const SMS_ALIBABA_BASE_URL = 'https://dysmsapi.aliyuncs.com/';

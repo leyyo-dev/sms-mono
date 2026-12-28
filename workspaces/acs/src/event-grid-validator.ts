@@ -1,7 +1,8 @@
 import { logger } from '@leyyo/core';
 import { HttpClient } from '@leyyo/http';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.sms.acs.EventGridValidator');
+const log = logger.named(FQN.of('EventGridValidator'));
 
 /** How long one `GET` of a `validationUrl` may take. */
 const VALIDATION_TIMEOUT_MS = 10_000;

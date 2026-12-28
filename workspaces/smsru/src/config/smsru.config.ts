@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSmsruConfig`, its token in `.configure(...)`. */
-export const SMS_SMSRU_CONFIG = 'leyyo.sms.smsru.SmsSmsruConfig';
+export const SMS_SMSRU_CONFIG = FQN.of('SmsSmsruConfig');
 
 /** The address of SMS.ru's HTTP API when the options give none. */
 export const SMS_SMSRU_BASE_URL = 'https://sms.ru';

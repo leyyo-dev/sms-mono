@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsInfobipConfig`, its token in `.configure(...)`. */
-export const SMS_INFOBIP_CONFIG = 'leyyo.sms.infobip.SmsInfobipConfig';
+export const SMS_INFOBIP_CONFIG = FQN.of('SmsInfobipConfig');
 
 /**
  * The options of an Infobip connection: the account's own base URL, and an API key (`App <key>`)

@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsTelnyxConfig`, its token in `.configure(...)`. */
-export const SMS_TELNYX_CONFIG = 'leyyo.sms.telnyx.SmsTelnyxConfig';
+export const SMS_TELNYX_CONFIG = FQN.of('SmsTelnyxConfig');
 
 /** The address of Telnyx's API when the options give none. */
 export const SMS_TELNYX_BASE_URL = 'https://api.telnyx.com';

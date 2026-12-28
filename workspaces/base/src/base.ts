@@ -42,6 +42,7 @@ import type { SmsShiftTable } from './sms-shift-table.ts';
 import { smsMetrics, type SmsOutcome } from './metrics.ts';
 import { wireBuilder } from './wire-builder.ts';
 import type { SmsConnectionScope } from './sms-connection-scope.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** One of the error classes a driver maps the errors of its library to. */
 export type SmsErrorClass =
@@ -54,7 +55,7 @@ export type SmsErrorClass =
   | typeof SmsInvalidError
   | typeof SmsProviderError;
 
-const log = logger.named('leyyo.sms.SmsBase');
+const log = logger.named(FQN.of('SmsBase'));
 
 /** The error classes of the package, with the outcome of a send that failed with each. */
 const OUTCOMES: readonly (readonly [SmsErrorClass, SmsOutcome])[] = [

@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsCmConfig`, its token in `.configure(...)`. */
-export const SMS_CM_CONFIG = 'leyyo.sms.cm.SmsCmConfig';
+export const SMS_CM_CONFIG = FQN.of('SmsCmConfig');
 
 /** The address of CM.com's Business Messaging gateway when the options give none. */
 export const SMS_CM_BASE_URL = 'https://gw.messaging.cm.com';

@@ -17,7 +17,7 @@ a CI runs needs it.
 
 English, JSDoc on every export, `.ts` extensions in relative imports, `import type`, full
 strictness, no `any`, standard TC39 decorators, `@leyyo/core` imported first. FQNs come from each
-package's `src/namespace.ts` (`FQN.of('X')`, prefix `leyyo.sms`), made with `leyyo g fqn leyyo.sms -w base`;
+package's `src/leyyo/namespace.ts` (`FQN.of('X')`, prefix `leyyo.sms`), made with `leyyo g fqn leyyo.sms -w base`;
 the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
 
 - SMS senders are data sources (the leyyo `dsr` rule, `prv.6.1`): a driver `Sms{Driver}` extends
@@ -51,7 +51,7 @@ the packages so far write their FQNs as text (`leyyo.sms.SmsInvalidError`).
 - Error classes: one per kind (`err`), each in its own file, with its `en` text in
   `src/assets/i18n/en.json`; the literals (`SmsEncoding`, `SmsSenderKind`) are registered in
   `src/literals.ts` with their texts; a test checks them.
-- Every package registers itself with `packageGuard` in `src/guard.ts`, the first import of its
+- Every package registers itself with `packageGuard` in `src/leyyo/guard.ts`, the first import of its
   `index.ts`.
 
 ## Tests

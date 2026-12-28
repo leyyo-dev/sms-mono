@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSevenConfig`, its token in `.configure(...)`. */
-export const SMS_SEVEN_CONFIG = 'leyyo.sms.seven.SmsSevenConfig';
+export const SMS_SEVEN_CONFIG = FQN.of('SmsSevenConfig');
 
 /** The address of seven.io's gateway when the options give none. */
 export const SMS_SEVEN_BASE_URL = 'https://gateway.seven.io';

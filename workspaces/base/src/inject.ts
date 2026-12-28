@@ -1,6 +1,7 @@
 import { builtin, connections, registry } from '@leyyo/core';
 import type { SmsBase } from './base.ts';
 import { smses, type SmsBaseClass } from './pool.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** What `@InjectSms` was given. */
 interface InjectSmsOptions {
@@ -8,9 +9,9 @@ interface InjectSmsOptions {
   readonly name?: string;
 }
 
-const injectSmsDef = builtin('leyyo.sms.InjectSms', () =>
+const injectSmsDef = builtin(FQN.of('InjectSms'), () =>
   registry.define<InjectSmsOptions, 'accessor'>({
-    fqn: 'leyyo.sms.InjectSms',
+    fqn: FQN.of('InjectSms'),
     targets: ['accessor'],
     category: 'di',
     tags: ['sms'],

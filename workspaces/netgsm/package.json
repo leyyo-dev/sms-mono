@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-netgsm",
-  "version": "0.1.22",
+  "version": "0.1.23",
   "description": "The Netgsm driver of the Leyyo SMS senders: its SMS API v3 with a token login, through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -58,12 +58,12 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.46"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/http": "^2.0.46",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",

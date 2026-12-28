@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMutlucellConfig`, its token in `.configure(...)`. */
-export const SMS_MUTLUCELL_CONFIG = 'leyyo.sms.mutlucell.SmsMutlucellConfig';
+export const SMS_MUTLUCELL_CONFIG = FQN.of('SmsMutlucellConfig');
 
 /** The address of Mutlucell's SMS gateway when the options give none. */
 export const SMS_MUTLUCELL_BASE_URL = 'https://smsgw.mutlucell.com';

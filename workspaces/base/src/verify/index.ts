@@ -1,6 +1,6 @@
 // Verification (one-time codes) through the providers' verify APIs: an area of its own beside
 // the SMS connections, with its own base, pool, host, errors and metrics.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 import './verify-literals.ts';
 
 export {

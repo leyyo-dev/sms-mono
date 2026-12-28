@@ -1,9 +1,10 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
 import type { TokenProvider } from '@leyyo/http';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsYandexConfig`, its token in `.configure(...)`. */
-export const SMS_YANDEX_CONFIG = 'leyyo.sms.yandex.SmsYandexConfig';
+export const SMS_YANDEX_CONFIG = FQN.of('SmsYandexConfig');
 
 /** The address of Cloud Notification Service when the options give none. */
 export const SMS_YANDEX_BASE_URL = 'https://notifications.yandexcloud.net';

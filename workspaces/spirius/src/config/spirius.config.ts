@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSpiriusConfig`, its token in `.configure(...)`. */
-export const SMS_SPIRIUS_CONFIG = 'leyyo.sms.spirius.SmsSpiriusConfig';
+export const SMS_SPIRIUS_CONFIG = FQN.of('SmsSpiriusConfig');
 
 /**
  * The address of the Spirius SMS API when the options give none: the balanced one, DNS load

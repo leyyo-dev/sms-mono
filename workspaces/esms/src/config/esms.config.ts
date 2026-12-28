@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsEsmsConfig`, its token in `.configure(...)`. */
-export const SMS_ESMS_CONFIG = 'leyyo.sms.esms.SmsEsmsConfig';
+export const SMS_ESMS_CONFIG = FQN.of('SmsEsmsConfig');
 
 /** The address of eSMS's API when the options give none. */
 export const SMS_ESMS_BASE_URL = 'https://rest.esms.vn';

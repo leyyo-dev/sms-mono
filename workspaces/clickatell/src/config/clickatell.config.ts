@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsClickatellConfig`, its token in `.configure(...)`. */
-export const SMS_CLICKATELL_CONFIG = 'leyyo.sms.clickatell.SmsClickatellConfig';
+export const SMS_CLICKATELL_CONFIG = FQN.of('SmsClickatellConfig');
 
 /** The address of Clickatell's One API when the options give none. */
 export const SMS_CLICKATELL_BASE_URL = 'https://platform.clickatell.com';

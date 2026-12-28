@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSinchConfig`, its token in `.configure(...)`. */
-export const SMS_SINCH_CONFIG = 'leyyo.sms.sinch.SmsSinchConfig';
+export const SMS_SINCH_CONFIG = FQN.of('SmsSinchConfig');
 
 /** A region of Sinch's SMS API: the United States, Europe, Australia, Brazil or Canada. */
 export type SmsSinchRegion = 'us' | 'eu' | 'au' | 'br' | 'ca';

@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSmsfactorConfig`, its token in `.configure(...)`. */
-export const SMS_SMSFACTOR_CONFIG = 'leyyo.sms.smsfactor.SmsSmsfactorConfig';
+export const SMS_SMSFACTOR_CONFIG = FQN.of('SmsSmsfactorConfig');
 
 /** The address of SMSFactor's API when the options give none. */
 export const SMS_SMSFACTOR_BASE_URL = 'https://api.smsfactor.com';

@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSkebbyConfig`, its token in `.configure(...)`. */
-export const SMS_SKEBBY_CONFIG = 'leyyo.sms.skebby.SmsSkebbyConfig';
+export const SMS_SKEBBY_CONFIG = FQN.of('SmsSkebbyConfig');
 
 /** The address of Skebby's REST API when the options give none. */
 export const SMS_SKEBBY_BASE_URL = 'https://api.skebby.it/API/v1.0/REST';

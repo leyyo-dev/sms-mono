@@ -1,9 +1,10 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import { azureCredentials, type AzureCredentialsOptions } from '@leyyo/cloud-azure';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsAcsConfig`, its token in `.configure(...)`. */
-export const SMS_ACS_CONFIG = 'leyyo.sms.acs.SmsAcsConfig';
+export const SMS_ACS_CONFIG = FQN.of('SmsAcsConfig');
 
 /** The version of the SMS API when the options give none: its latest GA. */
 export const SMS_ACS_API_VERSION = '2026-01-23';

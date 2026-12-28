@@ -15,8 +15,9 @@ import {
 import { SmsVerifyUnavailableError } from './sms-verify-unavailable.error.ts';
 import type { SmsVerifyBase } from './verify-base.ts';
 import { smsVerifies } from './verify-pool.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
-const log = logger.named('leyyo.sms.SmsVerifyHost');
+const log = logger.named(FQN.of('SmsVerifyHost'));
 /** The watch of the pool (`@leyyo/core`): tells of a late attach and keeps the work it began. */
 const watch = smsVerifies.$leyyo.watch;
 

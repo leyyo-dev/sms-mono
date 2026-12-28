@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsVerifyOptions } from '@leyyo/sms/verify';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerifyTwilioConfig`, its token in `.configure(...)`. */
-export const SMS_VERIFY_TWILIO_CONFIG = 'leyyo.sms.twilio.SmsVerifyTwilioConfig';
+export const SMS_VERIFY_TWILIO_CONFIG = FQN.of('SmsVerifyTwilioConfig');
 
 /** The address of Twilio's Verify API when the options give none. */
 export const SMS_VERIFY_TWILIO_BASE_URL = 'https://verify.twilio.com';

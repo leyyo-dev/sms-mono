@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMittoConfig`, its token in `.configure(...)`. */
-export const SMS_MITTO_CONFIG = 'leyyo.sms.mitto.SmsMittoConfig';
+export const SMS_MITTO_CONFIG = FQN.of('SmsMittoConfig');
 
 /** The address of Mitto's SMS API when the options give none. */
 export const SMS_MITTO_BASE_URL = 'https://rest.mittoapi.com';

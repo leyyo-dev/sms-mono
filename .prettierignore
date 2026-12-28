@@ -1,7 +1,11 @@
 dist/
 coverage/
+commands/
 **/src/assets/
+**/src/gen/
+**/test/assets/
+**/test/fixture/client*/
+**/.lambda/
 package-lock.json
-.idea/
-# The developer's own notes, kept as they were written
 workspaces.md
+.idea/

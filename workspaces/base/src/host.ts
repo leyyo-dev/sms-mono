@@ -15,8 +15,9 @@ import {
 import { SmsUnavailableError } from './sms-unavailable.error.ts';
 import type { SmsBase } from './base.ts';
 import { smses } from './pool.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.sms.SmsHost');
+const log = logger.named(FQN.of('SmsHost'));
 /** The watch of the pool (`@leyyo/core`): tells of a late attach and keeps the work it began. */
 const watch = smses.$leyyo.watch;
 

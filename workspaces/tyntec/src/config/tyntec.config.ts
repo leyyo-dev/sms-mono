@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsTyntecConfig`, its token in `.configure(...)`. */
-export const SMS_TYNTEC_CONFIG = 'leyyo.sms.tyntec.SmsTyntecConfig';
+export const SMS_TYNTEC_CONFIG = FQN.of('SmsTyntecConfig');
 
 /** The address of tyntec's API when the options give none. */
 export const SMS_TYNTEC_BASE_URL = 'https://api.tyntec.com';

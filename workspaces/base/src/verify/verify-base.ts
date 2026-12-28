@@ -37,8 +37,9 @@ import type {
 } from './verification.ts';
 import { smsVerifyHooks, type SmsVerifyHook } from './verify-hooks.ts';
 import { smsVerifyMetrics, type SmsVerifyOp, type SmsVerifyOutcome } from './verify-metrics.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
-const log = logger.named('leyyo.sms.SmsVerify');
+const log = logger.named(FQN.of('SmsVerify'));
 
 /** One of the error classes a driver maps the errors of its library to. */
 export type SmsVerifyErrorClass =

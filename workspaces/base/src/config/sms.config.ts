@@ -1,7 +1,8 @@
 import { Config, Field } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsConfig`. */
-export const SMS_CONFIG = 'leyyo.sms.SmsConfig';
+export const SMS_CONFIG = FQN.of('SmsConfig');
 
 /**
  * The settings of every SMS connection of the process, `SMS_*`: operations force the open at

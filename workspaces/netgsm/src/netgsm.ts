@@ -60,8 +60,9 @@ import {
   TEMPLATE_ID,
   TURKISH,
 } from './constants.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-const log = logger.named('leyyo.sms.netgsm.SmsNetgsm');
+const log = logger.named(FQN.of('SmsNetgsm'));
 
 /** The setup of `SmsNetgsm`: `.configure(...)`, `.attach()`. */
 export class SmsNetgsmSetup extends SmsSetup<SmsNetgsm, SmsNetgsmOptions> {}

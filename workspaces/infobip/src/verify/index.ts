@@ -1,5 +1,5 @@
 // Infobip 2FA: the verification (one-time code) driver, beside the SMS driver of the package.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 
 export {
   SMS_VERIFY_INFOBIP_CONFIG,

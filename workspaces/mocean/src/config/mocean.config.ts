@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMoceanConfig`, its token in `.configure(...)`. */
-export const SMS_MOCEAN_CONFIG = 'leyyo.sms.mocean.SmsMoceanConfig';
+export const SMS_MOCEAN_CONFIG = FQN.of('SmsMoceanConfig');
 
 /** The address of Mocean's REST API when the options give none. */
 export const SMS_MOCEAN_BASE_URL = 'https://rest.moceanapi.com';

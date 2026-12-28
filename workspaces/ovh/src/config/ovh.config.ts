@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsOvhConfig`, its token in `.configure(...)`. */
-export const SMS_OVH_CONFIG = 'leyyo.sms.ovh.SmsOvhConfig';
+export const SMS_OVH_CONFIG = FQN.of('SmsOvhConfig');
 
 /** The region of the OVHcloud API an account belongs to: Europe, Canada or the United States. */
 export type SmsOvhRegion = 'eu' | 'ca' | 'us';

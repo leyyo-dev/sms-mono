@@ -1,7 +1,8 @@
 import { Config, Field } from '@leyyo/core';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerifyConfig`. */
-export const SMS_VERIFY_CONFIG = 'leyyo.sms.SmsVerifyConfig';
+export const SMS_VERIFY_CONFIG = FQN.of('SmsVerifyConfig');
 
 /**
  * The settings of every verification connection of the process, `SMS_VERIFY_*`. It wins over the

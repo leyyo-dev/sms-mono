@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-kaleyra",
-  "version": "2.0.2",
+  "version": "2.0.3",
   "description": "The Kaleyra driver of the Leyyo SMS senders: its SMS API (POST /v1/{SID}/messages) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -60,12 +60,12 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.60"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.144",
+    "@leyyo/core": "^2.0.317",
     "@leyyo/http": "^2.0.60",
     "@leyyo/http-fetch": "^2.0.12",
     "@leyyo/sms": "*",

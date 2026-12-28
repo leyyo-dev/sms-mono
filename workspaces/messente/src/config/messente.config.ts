@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMessenteConfig`, its token in `.configure(...)`. */
-export const SMS_MESSENTE_CONFIG = 'leyyo.sms.messente.SmsMessenteConfig';
+export const SMS_MESSENTE_CONFIG = FQN.of('SmsMessenteConfig');
 
 /** The address of Messente's API when the options give none. */
 export const SMS_MESSENTE_BASE_URL = 'https://api.messente.com';

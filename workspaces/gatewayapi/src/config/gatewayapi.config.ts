@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsGatewayapiConfig`, its token in `.configure(...)`. */
-export const SMS_GATEWAYAPI_CONFIG = 'leyyo.sms.gatewayapi.SmsGatewayapiConfig';
+export const SMS_GATEWAYAPI_CONFIG = FQN.of('SmsGatewayapiConfig');
 
 /**
  * The platform of a GatewayAPI account: `global` (`gatewayapi.com`) or `eu` (`gatewayapi.eu`,

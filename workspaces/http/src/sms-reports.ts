@@ -1,7 +1,7 @@
 import { defineInterceptor, token, type HandlerContext } from '@leyyo/core';
 import { SmsReportSignatureError, smses, type SmsReport } from '@leyyo/sms';
 import { HTTP_REQUEST, type HttpRequest } from '@leyyo/server';
-import { FQN } from './namespace.ts';
+import { FQN } from './leyyo/namespace.ts';
 
 /** The reports of the delivery report a route of `@SmsReports` took: `ctx.get(SMS_REPORTS)`. */
 export const SMS_REPORTS = token<readonly SmsReport[]>(FQN.of('SmsReports'));

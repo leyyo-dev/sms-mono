@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsKaleyraConfig`, its token in `.configure(...)`. */
-export const SMS_KALEYRA_CONFIG = 'leyyo.sms.kaleyra.SmsKaleyraConfig';
+export const SMS_KALEYRA_CONFIG = FQN.of('SmsKaleyraConfig');
 
 /** A pod (region) of Kaleyra.io, where the account lives: Singapore, India or Europe. */
 export type SmsKaleyraRegion = 'sg' | 'in' | 'eu';

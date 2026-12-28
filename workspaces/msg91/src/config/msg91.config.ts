@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsMsg91Config`, its token in `.configure(...)`. */
-export const SMS_MSG91_CONFIG = 'leyyo.sms.msg91.SmsMsg91Config';
+export const SMS_MSG91_CONFIG = FQN.of('SmsMsg91Config');
 
 /** The address of MSG91's API when the options give none. */
 export const SMS_MSG91_BASE_URL = 'https://control.msg91.com';

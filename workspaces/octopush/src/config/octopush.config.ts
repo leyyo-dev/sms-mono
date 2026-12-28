@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsOctopushConfig`, its token in `.configure(...)`. */
-export const SMS_OCTOPUSH_CONFIG = 'leyyo.sms.octopush.SmsOctopushConfig';
+export const SMS_OCTOPUSH_CONFIG = FQN.of('SmsOctopushConfig');
 
 /** The address of Octopush's API when the options give none. */
 export const SMS_OCTOPUSH_BASE_URL = 'https://api.octopush.com';

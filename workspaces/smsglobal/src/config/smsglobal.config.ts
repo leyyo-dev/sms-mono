@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSmsglobalConfig`, its token in `.configure(...)`. */
-export const SMS_SMSGLOBAL_CONFIG = 'leyyo.sms.smsglobal.SmsSmsglobalConfig';
+export const SMS_SMSGLOBAL_CONFIG = FQN.of('SmsSmsglobalConfig');
 
 /** The address of SMSGlobal's REST API when the options give none. */
 export const SMS_SMSGLOBAL_BASE_URL = 'https://api.smsglobal.com';

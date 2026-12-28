@@ -2,5 +2,6 @@
 // lists): their texts are under these FQNs, and they are `literal` stereotypes.
 import { defineLiteral } from '@leyyo/core';
 import { SmsVonageSignatureMethodItems } from './sms-vonage-signature-method.ts';
+import { FQN } from './leyyo/namespace.ts';
 
-defineLiteral(SmsVonageSignatureMethodItems, 'leyyo.sms.vonage.SmsVonageSignatureMethod');
+defineLiteral(SmsVonageSignatureMethodItems, FQN.of('SmsVonageSignatureMethod'));

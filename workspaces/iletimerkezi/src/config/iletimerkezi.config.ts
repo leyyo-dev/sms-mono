@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsIletimerkeziConfig`, its token in `.configure(...)`. */
-export const SMS_ILETIMERKEZI_CONFIG = 'leyyo.sms.iletimerkezi.SmsIletimerkeziConfig';
+export const SMS_ILETIMERKEZI_CONFIG = FQN.of('SmsIletimerkeziConfig');
 
 /** The address of iletiMerkezi's API when the options give none. */
 export const SMS_ILETIMERKEZI_BASE_URL = 'https://api.iletimerkezi.com';

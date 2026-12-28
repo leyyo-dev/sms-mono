@@ -5,6 +5,7 @@ import type { SmsBase } from '../base.ts';
 import type { SmsMessage, SmsRecipientOutcomes } from '../message.ts';
 import { smses } from '../pool.ts';
 import { SmsUncertainSendError } from './sms-uncertain-send.error.ts';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** How long the rest of a scheduled SMS waits after a send that failed halfway: 1 minute. */
 export const SMS_RESEND_DELAY_MS = 60_000;
@@ -25,7 +26,7 @@ export interface SmsSendData {
  * when the job runs (`smsSchedule.send`). A send that may have gone is never tried again blindly
  * (see `run`); only a pod that dies after the send and before the job is removed sends it again.
  */
-@Fqn('leyyo.sms.SmsSendJob')
+@Fqn(FQN)
 @DelayedJob()
 export class SmsSendJob extends BaseDelayedJob<SmsSendData> {
   /** Skips the message when its records are gone; asks `@leyyo/delayed-entity` only when it has some. */

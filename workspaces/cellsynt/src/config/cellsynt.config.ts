@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsCellsyntConfig`, its token in `.configure(...)`. */
-export const SMS_CELLSYNT_CONFIG = 'leyyo.sms.cellsynt.SmsCellsyntConfig';
+export const SMS_CELLSYNT_CONFIG = FQN.of('SmsCellsyntConfig');
 
 /** The address of Cellsynt's SMS gateway when the options give none. */
 export const SMS_CELLSYNT_BASE_URL = 'https://se-1.cellsynt.net';

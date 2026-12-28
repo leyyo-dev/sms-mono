@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsDexatelConfig`, its token in `.configure(...)`. */
-export const SMS_DEXATEL_CONFIG = 'leyyo.sms.dexatel.SmsDexatelConfig';
+export const SMS_DEXATEL_CONFIG = FQN.of('SmsDexatelConfig');
 
 /** The address of Dexatel's API when the options give none. */
 export const SMS_DEXATEL_BASE_URL = 'https://api.dexatel.com';

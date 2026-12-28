@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsClicksendConfig`, its token in `.configure(...)`. */
-export const SMS_CLICKSEND_CONFIG = 'leyyo.sms.clicksend.SmsClicksendConfig';
+export const SMS_CLICKSEND_CONFIG = FQN.of('SmsClicksendConfig');
 
 /** The address of ClickSend's API when the options give none. */
 export const SMS_CLICKSEND_BASE_URL = 'https://rest.clicksend.com';

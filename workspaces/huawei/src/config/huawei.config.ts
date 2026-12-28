@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsHuaweiConfig`, its token in `.configure(...)`. */
-export const SMS_HUAWEI_CONFIG = 'leyyo.sms.huawei.SmsHuaweiConfig';
+export const SMS_HUAWEI_CONFIG = FQN.of('SmsHuaweiConfig');
 
 /** The address of MSGSMS in Singapore (`ap-southeast-1`), the one of international accounts. */
 export const SMS_HUAWEI_SINGAPORE_BASE_URL = 'https://smsapi.ap-southeast-1.myhuaweicloud.com:443';

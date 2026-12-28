@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsTextmagicConfig`, its token in `.configure(...)`. */
-export const SMS_TEXTMAGIC_CONFIG = 'leyyo.sms.textmagic.SmsTextmagicConfig';
+export const SMS_TEXTMAGIC_CONFIG = FQN.of('SmsTextmagicConfig');
 
 /** The address of Textmagic's REST API when the options give none. */
 export const SMS_TEXTMAGIC_BASE_URL = 'https://rest.textmagic.com';

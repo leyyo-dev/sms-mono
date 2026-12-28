@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsVerifyOptions } from '@leyyo/sms/verify';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerifyInfobipConfig`, its token in `.configure(...)`. */
-export const SMS_VERIFY_INFOBIP_CONFIG = 'leyyo.sms.infobip.SmsVerifyInfobipConfig';
+export const SMS_VERIFY_INFOBIP_CONFIG = FQN.of('SmsVerifyInfobipConfig');
 
 /**
  * The options of an Infobip verification connection: the account's own base URL, an API key

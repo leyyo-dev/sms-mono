@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsBulksmsnigeriaConfig`, its token in `.configure(...)`. */
-export const SMS_BULKSMSNIGERIA_CONFIG = 'leyyo.sms.bulksmsnigeria.SmsBulksmsnigeriaConfig';
+export const SMS_BULKSMSNIGERIA_CONFIG = FQN.of('SmsBulksmsnigeriaConfig');
 
 /** The address of BulkSMSNigeria's API when the options give none. */
 export const SMS_BULKSMSNIGERIA_BASE_URL = 'https://www.bulksmsnigeria.com';

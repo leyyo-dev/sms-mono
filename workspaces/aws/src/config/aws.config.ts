@@ -1,9 +1,10 @@
 import { Config, Field, Sealed, TransportInsecureConfig } from '@leyyo/core';
 import { awsCredentials, type AwsCredentialsOptions } from '@leyyo/cloud-aws';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsAwsConfig`, its token in `.configure(...)`. */
-export const SMS_AWS_CONFIG = 'leyyo.sms.aws.SmsAwsConfig';
+export const SMS_AWS_CONFIG = FQN.of('SmsAwsConfig');
 
 /**
  * The options of an AWS End User Messaging SMS connection: the region and the credentials of

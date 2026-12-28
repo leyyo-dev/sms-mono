@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsBandwidthConfig`, its token in `.configure(...)`. */
-export const SMS_BANDWIDTH_CONFIG = 'leyyo.sms.bandwidth.SmsBandwidthConfig';
+export const SMS_BANDWIDTH_CONFIG = FQN.of('SmsBandwidthConfig');
 
 /** The address of Bandwidth's Messaging API when the options give none. */
 export const SMS_BANDWIDTH_BASE_URL = 'https://messaging.bandwidth.com';

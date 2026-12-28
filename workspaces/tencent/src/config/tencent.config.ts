@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsTencentConfig`, its token in `.configure(...)`. */
-export const SMS_TENCENT_CONFIG = 'leyyo.sms.tencent.SmsTencentConfig';
+export const SMS_TENCENT_CONFIG = FQN.of('SmsTencentConfig');
 
 /** The address of Tencent Cloud SMS's API (the nearest access point) when the options give none. */
 export const SMS_TENCENT_ENDPOINT = 'https://sms.tencentcloudapi.com';

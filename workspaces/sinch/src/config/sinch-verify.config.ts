@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsVerifyOptions } from '@leyyo/sms/verify';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsVerifySinchConfig`, its token in `.configure(...)`. */
-export const SMS_VERIFY_SINCH_CONFIG = 'leyyo.sms.sinch.SmsVerifySinchConfig';
+export const SMS_VERIFY_SINCH_CONFIG = FQN.of('SmsVerifySinchConfig');
 
 /** The address of Sinch's Verification API when the options give none. */
 export const SMS_VERIFY_SINCH_BASE_URL = 'https://verification.api.sinch.com';

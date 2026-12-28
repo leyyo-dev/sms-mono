@@ -1,5 +1,5 @@
 // Sinch Verification (one-time codes): the verification driver beside the SMS driver of the package.
-import '../guard.ts';
+import '../leyyo/guard.ts';
 
 export {
   SMS_VERIFY_SINCH_BASE_URL,

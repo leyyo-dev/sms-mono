@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsNetgsmConfig`, its token in `.configure(...)`. */
-export const SMS_NETGSM_CONFIG = 'leyyo.sms.netgsm.SmsNetgsmConfig';
+export const SMS_NETGSM_CONFIG = FQN.of('SmsNetgsmConfig');
 
 /** The address of Netgsm's API (its v3 SMS and authorization APIs) when the options give none. */
 export const SMS_NETGSM_BASE_URL = 'https://ext-api.netgsm.com.tr';

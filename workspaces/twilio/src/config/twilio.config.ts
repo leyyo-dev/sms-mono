@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsTwilioConfig`, its token in `.configure(...)`. */
-export const SMS_TWILIO_CONFIG = 'leyyo.sms.twilio.SmsTwilioConfig';
+export const SMS_TWILIO_CONFIG = FQN.of('SmsTwilioConfig');
 
 /** The address of Twilio's API when the options give none. */
 export const SMS_TWILIO_BASE_URL = 'https://api.twilio.com';

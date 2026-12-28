@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsBirdConfig`, its token in `.configure(...)`. */
-export const SMS_BIRD_CONFIG = 'leyyo.sms.bird.SmsBirdConfig';
+export const SMS_BIRD_CONFIG = FQN.of('SmsBirdConfig');
 
 /**
  * A region of the Bird platform: two letters and a digit (`us1`, `eu1`, the two that are live).

@@ -1,8 +1,9 @@
 import { Config, Field, Sealed, Secret, TransportInsecureConfig } from '@leyyo/core';
 import type { SmsOptions } from '@leyyo/sms';
+import { FQN } from '../leyyo/namespace.ts';
 
 /** The FQN of `SmsSmstoConfig`, its token in `.configure(...)`. */
-export const SMS_SMSTO_CONFIG = 'leyyo.sms.smsto.SmsSmstoConfig';
+export const SMS_SMSTO_CONFIG = FQN.of('SmsSmstoConfig');
 
 /** The address of SMS.to's API when the options give none. */
 export const SMS_SMSTO_BASE_URL = 'https://api.sms.to';
