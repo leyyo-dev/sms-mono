@@ -71,6 +71,9 @@ no baggage. `connectTimeoutMs` is not used: opening makes no call.
 The user name and the password of SMS Misr's older API do not work here; make a key under
 "Integrations" of the account.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the senders of the account (`GET /senders`), which

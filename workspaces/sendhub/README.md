@@ -70,6 +70,9 @@ credentials in the address; the driver never sends them there. There is no `from
 from the number of the line, so another sender is another connection. The client sends no correlation id and no baggage. `connectTimeoutMs` is not used: opening
 makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** and **`ping`** make no call: every call counts against the monthly API limit of the plan,
@@ -118,7 +121,7 @@ SendHub answers errors as `{ error, status }`, without codes. The `status` of th
 Relied on: [the API v1 documentation](https://integrations.sendhub.com/SendHub-API-v1-Documentation.html),
 read 2026-12-28. Not documented: an error for an invalid number, whether a send saves the number as a
 contact of the line, and what becomes of a message to a contact that opted out (`blocked` in the
-answer): SendHub gives it an id, so it counts as accepted. Not checked on an account yet.
+answer): SendHub gives it an id, so it counts as accepted.
 
 ## Tests
 

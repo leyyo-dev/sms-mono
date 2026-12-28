@@ -78,6 +78,9 @@ the password of the main account; use a sub-account, so those stay out of the ap
 also takes its fields in the address of a GET; the driver never sends them there. The client sends no correlation id and no baggage. `connectTimeoutMs` is not used: opening
 makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance of the sub-account
@@ -151,8 +154,7 @@ Relied on: [the API documentation](https://cheapglobalsms.com/docs/api), read 20
 documented: the longest text, the most recipients, a rate limit, the status of errors, how far ahead
 a message may be scheduled, whether `batch_id` is unique, and the meaning of `pending_review` in an
 answer (such a message is taken as accepted). The docs ask for a `callback_url` that is
-"url-encoded"; the driver encodes it once, as every field of the form. Not checked on an account
-yet.
+"url-encoded"; the driver encodes it once, as every field of the form.
 
 ## Tests
 

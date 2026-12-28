@@ -72,6 +72,9 @@ in the address, and a user name with a password; the driver uses only the key, a
 body, so it is in no URL. The client sends no correlation id, no baggage and no `Authorization`.
 `connectTimeoutMs` is not used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the credit of the account (`/credit`), which proves

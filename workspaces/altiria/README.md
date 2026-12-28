@@ -90,6 +90,9 @@ lets it through; loopback needs neither.
 
 Altiria takes calls only from the addresses given in the account (code 112 from any other).
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the account (`GET /api/rest/account`), which proves

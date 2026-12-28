@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-sinch",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "description": "The Sinch driver of the Leyyo SMS senders: its SMS REST API (batches) or the SMS channel of its Conversation API, and its Verification API (one-time codes), through HttpClient of @leyyo/http, without the SDK",
   "keywords": [
     "leyyo",
@@ -62,13 +62,13 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.322",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.76",
     "@leyyo/webhook-signature": "^0.1.16"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.322",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/http": "^2.0.76",
     "@leyyo/http-fetch": "^2.0.32",
     "@leyyo/sms": "*",

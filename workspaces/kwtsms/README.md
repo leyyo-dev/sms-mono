@@ -69,6 +69,9 @@ two credentials stops the connect (`leyyo.sms.kwtsms.missing-credentials`). The 
 correlation id, no baggage and no `Authorization`; the credentials go only in the JSON body.
 `connectTimeoutMs` is not used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance (`POST /API/balance/`), which proves the

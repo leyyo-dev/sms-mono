@@ -85,6 +85,9 @@ error, log line or access log. `connectTimeoutMs` is not used: opening makes no 
 SendPK takes only traffic of Pakistani companies, products and services; its terms forbid sending
 on behalf of an international entity.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance (`/api/balance.php`), which proves the

@@ -75,6 +75,9 @@ the two credentials stops the connect (`leyyo.sms.jusibe.missing-credentials`). 
 `Authorization`, never in an address. The client sends no correlation id and no baggage.
 `connectTimeoutMs` is not used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the SMS credits of the account (`POST /get_credits`),

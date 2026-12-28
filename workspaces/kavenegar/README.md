@@ -89,6 +89,9 @@ application makes itself through `native` (give them to `mapError` before loggin
 tool that records the URL of outgoing calls (`url.full`), and the access log of a proxy. Mask
 `/v1/<key>/` there. When the key was in a log, make a new one in the panel.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the account (`account/info.json`), which proves the

@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.channel": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.dltTemplateId": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.eager": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.entityId": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.from": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.insecure": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.reportSecret": "2.0.0",
+  "leyyo.sms.smsgatewayhub.SmsSmsgatewayhubConfig.route": "2.0.0"
+}

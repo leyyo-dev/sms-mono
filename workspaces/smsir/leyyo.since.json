@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.smsir.SmsSmsirConfig": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.eager": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.insecure": "2.0.0",
+  "leyyo.sms.smsir.SmsSmsirConfig.lineNumber": "2.0.0"
+}

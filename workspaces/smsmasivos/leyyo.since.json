@@ -1,0 +1,12 @@
+{
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.eager": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.from": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.insecure": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.maxTextLength": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.reportSecret": "2.0.0",
+  "leyyo.sms.smsmasivos.SmsSmsmasivosConfig.sandbox": "2.0.0"
+}

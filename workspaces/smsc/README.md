@@ -65,6 +65,9 @@ secret. Without an API key, or a login and a password, the connect stops
 The client sends no correlation id and no baggage. `connectTimeoutMs` is not used: opening makes no
 call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance of the account (`/sys/balance.php`), which

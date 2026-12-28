@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.17 (2026-12-28)
+
+sms: seven more gateways (smspoh, smsir, asanak, smsgatewayhub, unisender, smsmasivos, ebulksms); the README of a driver not tried on a real account says so
+
 ## 0.1.16 (2026-12-28)
 
 sms: eight more gateways (primotexto, sendpulse, sendpk, sendsms, smsc, 1s2u, easysendsms, kwtsms)

@@ -69,6 +69,9 @@ only from **IP addresses whitelisted** on the account; another one fails as an a
 on its own, only with `agreedTerm`. The client sends no correlation id and no baggage. `connectTimeoutMs` is not used: opening
 makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the credit balance (`POST /isms_balance_json.php`), which
@@ -144,8 +147,7 @@ Relied on: [the SMS API](https://www.isms.com.my/sms_api.php),
 [API documentation](https://www.isms.com.my/sms-api-documentation.php), read 2026-12-28. The pages do
 not agree on `-1009`: prohibited content for the JSON API, an invalid number for the older REST one;
 the driver takes the first. Not documented: `sendlater`, the status of errors, a rate limit, an escape
-for the `%name%` tokens, and the callback address when it has a query. Not checked on an account
-yet.
+for the `%name%` tokens, and the callback address when it has a query.
 
 ## Tests
 

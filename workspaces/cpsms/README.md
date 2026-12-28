@@ -72,6 +72,9 @@ account with IP validation takes calls only from its listed addresses; another o
 authentication error. The client sends no correlation id and no baggage. `connectTimeoutMs` is not
 used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the SMS points of the account

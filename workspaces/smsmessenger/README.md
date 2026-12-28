@@ -74,6 +74,9 @@ its messages.
 SMSMessenger also takes the credentials in the address; the driver never sends them there, where
 proxies and access logs keep them.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance (`GET /account/balance`), which proves the

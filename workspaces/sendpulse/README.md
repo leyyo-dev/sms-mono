@@ -81,6 +81,9 @@ ends. When SendPulse refuses the token of a send (401), that send fails with
 comes, nothing was sent: every recipient is `unsent`. A static API key of SendPulse is not
 supported.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance (`GET /user/balance/detail`), which proves

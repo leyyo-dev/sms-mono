@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.unisender.SmsUnisenderConfig": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.apiKey": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.baseUrl": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.eager": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.from": "2.0.0",
+  "leyyo.sms.unisender.SmsUnisenderConfig.insecure": "2.0.0"
+}

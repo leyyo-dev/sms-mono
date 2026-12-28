@@ -64,6 +64,9 @@ key and of an FQN never starts with a digit, so this package's are `leyyo.sms.sm
 credentials go only in the body, never in an address. The client sends no correlation id and no
 baggage. `connectTimeoutMs` is not used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call, and neither does **`ping`**: 1s2u has a balance query, but its section

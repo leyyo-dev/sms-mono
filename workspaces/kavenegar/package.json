@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-kavenegar",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "The Kavenegar driver of the Leyyo SMS senders: its REST API through HttpClient of @leyyo/http, without an SDK",
   "keywords": [
     "leyyo",
@@ -59,12 +59,12 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.322",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.76"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.322",
+    "@leyyo/core": "^2.0.323",
     "@leyyo/http": "^2.0.76",
     "@leyyo/http-fetch": "^2.0.32",
     "@leyyo/sms": "*",

@@ -103,6 +103,9 @@ body, which the device would take too. The client sends no correlation id, no ba
 - **Redirects** are not followed: give the `https` address of a device that sends port 80 to 443, else
   every send fails with `SmsProviderError`.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the software version of the device

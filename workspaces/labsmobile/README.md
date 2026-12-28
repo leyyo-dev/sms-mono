@@ -84,6 +84,9 @@ lets it through; loopback needs neither.
 (`leyyo.sms.labsmobile.missing-credentials`). The client sends no correlation id and no baggage.
 `connectTimeoutMs` is not used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the credits of the account (`GET /json/balance`),

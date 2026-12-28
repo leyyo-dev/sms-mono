@@ -72,6 +72,9 @@ A missing or empty userkey or password stops the connect (`leyyo.sms.aspsms.miss
 The client sends no correlation id, no baggage and no `Authorization`. `connectTimeoutMs` is not
 used: opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the credits of the account (`POST /CheckCredits`),
@@ -144,7 +147,7 @@ Relied on: [the JSON API](https://json.aspsms.com) (the calls, the limits, the n
 [Useful Information about Delivery Notifications and Reasoncodes](https://www.aspsms.com/en/Knowledge/Knowledge+-+Useful+Information+about+Delivery+Notifications+and+Reasoncodes/698861/detail.htm)
 (the statuses 0, 1 and 2), read 2026-12-28. Not documented: the HTTP statuses, a rate limit, how
 far ahead a send may be scheduled, the longest transaction id, the form of `RCPNT` and the zone
-suffix of `DSCTSUTC` (read as UTC without one). Not checked on an account yet.
+suffix of `DSCTSUTC` (read as UTC without one).
 
 ## Tests
 

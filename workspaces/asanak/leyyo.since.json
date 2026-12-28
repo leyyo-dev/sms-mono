@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.asanak.SmsAsanakConfig": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.baseUrl": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.eager": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.from": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.insecure": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.password": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.shouldSendToBlacklist": "2.0.0",
+  "leyyo.sms.asanak.SmsAsanakConfig.username": "2.0.0"
+}

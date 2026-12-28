@@ -70,6 +70,9 @@ the connect (`leyyo.sms.easysendsms.missing-credentials`). The client sends no c
 baggage and no `Authorization`; the key goes only in its header. `connectTimeoutMs` is not used:
 opening makes no call.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance (`GET /v1/rest/sms/balance`), which proves

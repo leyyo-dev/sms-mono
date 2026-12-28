@@ -92,6 +92,13 @@
     "workspaces/smsmessenger",
     "workspaces/cheapglobalsms",
     "workspaces/sendhub",
+    "workspaces/smsgatewayhub",
+    "workspaces/unisender",
+    "workspaces/smsir",
+    "workspaces/asanak",
+    "workspaces/smspoh",
+    "workspaces/smsmasivos",
+    "workspaces/ebulksms",
     "workspaces/http"
   ],
   "engines": {
@@ -118,10 +125,10 @@
     "x:extract": "leyyo extract --check"
   },
   "devDependencies": {
-    "@leyyo/build": "^2.0.85",
-    "@leyyo/cli-eslint": "^2.0.66",
-    "@leyyo/cli-runner": "^2.0.117",
-    "@leyyo/cli-ts": "^2.0.54",
+    "@leyyo/build": "^2.0.86",
+    "@leyyo/cli-eslint": "^2.0.67",
+    "@leyyo/cli-runner": "^2.0.118",
+    "@leyyo/cli-ts": "^2.0.55",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.5",
     "esbuild": "^0.28.2",

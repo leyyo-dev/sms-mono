@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.smspoh.SmsSmspohConfig": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.apiKey": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.apiSecret": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.eager": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.encryptKey": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.from": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.insecure": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.isTest": "2.0.0",
+  "leyyo.sms.smspoh.SmsSmspohConfig.reportSecret": "2.0.0"
+}

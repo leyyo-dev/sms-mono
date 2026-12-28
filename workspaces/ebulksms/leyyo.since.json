@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.apiKey": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.dndSender": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.eager": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.from": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.insecure": "2.0.0",
+  "leyyo.sms.ebulksms.SmsEbulksmsConfig.username": "2.0.0"
+}

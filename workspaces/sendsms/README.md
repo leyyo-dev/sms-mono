@@ -80,6 +80,9 @@ console of sendSMS Hub, under "API Keys".
 A test key (`ss_test_...`) runs every check and sends nothing; its messages are accepted with an id
 that starts with `sb_`.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the description of the key (`GET /v1`), which proves

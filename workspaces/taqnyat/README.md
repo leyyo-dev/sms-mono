@@ -72,6 +72,9 @@ lets it through; loopback needs neither.
 `connectTimeoutMs` is not used: opening makes no call. The account can limit the API to given IP
 addresses and countries (errors 102 and 103).
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the balance of the account

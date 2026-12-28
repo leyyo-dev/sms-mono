@@ -84,6 +84,9 @@ address. `messageType: 'marketing'` sends every message of the connection to
 (`SmsPrimotexto.named('news').configure({ ... })`). There Primotexto adds the text `STOP 36XXX` to
 the messages for French numbers when a sender is set; the `segments` of the result do not count it.
 
+> Written from the provider's documentation and not tried on a real account yet: send one real
+> message before you rely on it.
+
 ## How it sends
 
 - **Connect** makes no call. **`ping`** reads the statistics of the account
