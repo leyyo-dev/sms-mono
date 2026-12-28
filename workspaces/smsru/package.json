@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-smsru",
-  "version": "2.0.3",
+  "version": "2.0.4",
   "description": "The SMS.ru driver of the Leyyo SMS senders: its HTTP API (sms/send) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -42,7 +42,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo build",
     "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -58,14 +58,14 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.317",
+    "@leyyo/core": "^2.0.321",
     "@leyyo/sms": "^0.1.41",
-    "@leyyo/http": "^2.0.60"
+    "@leyyo/http": "^2.0.75"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.317",
-    "@leyyo/http": "^2.0.60",
-    "@leyyo/http-fetch": "^2.0.12",
+    "@leyyo/core": "^2.0.321",
+    "@leyyo/http": "^2.0.75",
+    "@leyyo/http-fetch": "^2.0.31",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
     "@leyyo/test": "^2.0.27"

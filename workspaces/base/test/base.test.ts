@@ -2,7 +2,7 @@ import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { createServer, type AddressInfo } from 'node:net';
 import { connect } from 'node:tls';
-import { BaseError, errorTexts, ServiceUnavailableError } from '@leyyo/core';
+import { BaseError, errorI18n, ServiceUnavailableError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SMS_CALL_TIMEOUT_MS,
@@ -110,7 +110,7 @@ describe('errors of the library', () => {
       recipients: { accepted: 0, refused: 1, unknown: 0, unsent: 0 },
     });
     assert.equal(json.message, 'SMS connection was refused the message by the provider (send)');
-    assert.equal(errorTexts.localize(e), json.message);
+    assert.equal(errorI18n.localize(e), json.message);
   });
 
   test('[sms-t1114] every error class of the package keeps the connection and the driver out of an answer', () => {
@@ -140,7 +140,7 @@ describe('errors of the library', () => {
       const json = error.toPublicJSON();
       assert.deepEqual(json.params, kept, cls.name);
       assert.ok(!json.message.includes('main') && !json.message.includes('fake'), json.message);
-      assert.equal(errorTexts.localize(error), json.message, cls.name);
+      assert.equal(errorI18n.localize(error), json.message, cls.name);
       assert.equal(error.params['driver'], 'fake', cls.name);
     }
   });

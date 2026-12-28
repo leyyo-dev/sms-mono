@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "description": "The base of the Leyyo SMS senders: lifecycle, pool, setup, message checks (E.164, sender ids), segment counting, errors, metrics and a memory sender",
   "keywords": [
     "leyyo",
@@ -74,7 +74,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "rimraf dist && tsc -p tsconfig.build.json && node -e \"const fs=require('node:fs');fs.existsSync('src/assets')&&fs.cpSync('src/assets','dist/assets',{recursive:true})\" && leyyo-build manifest",
+    "build": "leyyo build",
     "test": "vitest run",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
@@ -90,11 +90,11 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.317",
-    "@leyyo/delayed": "^0.1.1",
-    "@leyyo/delayed-entity": "^0.1.1",
-    "@leyyo/entity": "^2.0.121",
-    "@leyyo/webhook-signature": "^0.1.4"
+    "@leyyo/core": "^2.0.321",
+    "@leyyo/delayed": "^0.1.35",
+    "@leyyo/delayed-entity": "^0.1.21",
+    "@leyyo/entity": "^2.0.161",
+    "@leyyo/webhook-signature": "^0.1.16"
   },
   "peerDependenciesMeta": {
     "@leyyo/delayed": {
@@ -108,12 +108,12 @@
     }
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.317",
-    "@leyyo/delayed": "^0.1.1",
-    "@leyyo/delayed-entity": "^0.1.1",
-    "@leyyo/entity": "^2.0.121",
+    "@leyyo/core": "^2.0.321",
+    "@leyyo/delayed": "^0.1.35",
+    "@leyyo/delayed-entity": "^0.1.21",
+    "@leyyo/entity": "^2.0.161",
     "@leyyo/sms-testing": "*",
     "@leyyo/test": "^2.0.27",
-    "@leyyo/webhook-signature": "^0.1.4"
+    "@leyyo/webhook-signature": "^0.1.16"
   }
 }
