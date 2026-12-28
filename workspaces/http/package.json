@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-http",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "@SmsReports: a route of @leyyo/server that takes the verified delivery reports of an SMS connection",
   "keywords": [
     "leyyo",
@@ -60,14 +60,14 @@
   "peerDependencies": {
     "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "^0.1.41",
-    "@leyyo/server": "^2.0.171"
+    "@leyyo/server": "^2.0.172"
   },
   "devDependencies": {
     "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "*",
     "@leyyo/sms-vonage": "*",
     "@leyyo/common-http": "^2.0.103",
-    "@leyyo/server": "^2.0.171",
+    "@leyyo/server": "^2.0.172",
     "@leyyo/server-node": "^2.0.49",
     "@leyyo/test": "^2.0.52"
   }

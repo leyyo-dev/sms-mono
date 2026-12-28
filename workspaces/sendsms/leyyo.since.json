@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.sendsms.SmsSendsmsConfig": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.apiKey": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.eager": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.from": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.sendsms.SmsSendsmsConfig.reportSecret": "2.0.0"
+}

@@ -1,0 +1,14 @@
+{
+  "leyyo.sms.primotexto.SmsPrimotextoConfig": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.apiKey": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.baseUrl": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.campaignName": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.category": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.eager": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.from": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.insecure": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.messageType": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.reportSecret": "2.0.0",
+  "leyyo.sms.primotexto.SmsPrimotextoConfig.shouldReplaceChars": "2.0.0"
+}

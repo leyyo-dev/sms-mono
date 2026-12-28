@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.sendpulse.SmsSendpulseConfig": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.clientId": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.clientSecret": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.eager": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.from": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.insecure": "2.0.0",
+  "leyyo.sms.sendpulse.SmsSendpulseConfig.route": "2.0.0"
+}

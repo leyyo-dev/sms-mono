@@ -458,6 +458,48 @@ documents it relied on and its live test. In short:
   with a code and an id each, always in a 200. Templates are its registered patterns; `start_time`
   goes on Kyiv's clock with its offset; `sequence_id` is not used, since a repeated one sends
   nothing. The signature of a webhook covers the event's `id`, not its status.
+- **EasySendSMS** (sms-401): `POST /v1/rest/sms/send`, the API key in the header `apikey`; one
+  number per call, as the answer to several names none and its order is not promised; `ERR: <code>`
+  in `messageIds` is mapped also in a `200`. `ping` reads the balance and passes on a 429 (2 calls
+  a minute); reports are an unsigned form POST checked by the secret of its address, and the
+  provider's GET and HEAD check of that address answers no report.
+- **kwtSMS** (sms-422): `POST /API/send/`, the API username and password in the JSON body, at most
+  200 numbers. The answer has one `msg-id` and a count, never which numbers it took, so a send to
+  several asks `validate/` first and leaves out what it refuses; another count than sent leaves all
+  `unknown`. Not one number per call, as an address well above 10 requests a second is blocked.
+  Emoji are refused, since they stick in its queue without an error; no send time, and no reports,
+  as it calls no address.
+- **SendPK** (sms-607, Pakistan): `POST /api/sms.php`, a form with the API key in the body; only
+  approved templates (`template_id`, the values as JSON), so a text is refused. One number per
+  call, as a bulk call drops invalid numbers without saying which and answers one id; the answer is
+  a line (`OK ID:29346`, or a code). `type=unicode` from the values, or always with `unicode`. No
+  reports.
+- **SendSMS.ro** (sms-611, Romania): the REST API of sendSMS Hub (`POST /v1/messages`), an API key
+  as Bearer, one number per call with an `Idempotency-Key` of its own; the older
+  `api.sendsms.ro/json`, which takes the user name and password only in the address, is not used.
+  `policy_denied` stops a send, as repeated ones suspend the key. Webhooks are signed
+  (`X-SendSMS-Signature: t=,v1=`, HMAC-SHA256 of `<t>.<body>`), 5 minutes, two signatures while a
+  secret rotates.
+- **SMSC** (sms-623, Ukraine): `POST /sys/send.php`, a form with an API key or the login and
+  password in the body, SMS only: a text with a prefix of another channel (`__CALL__`, `__VIBER__`)
+  or a `~~~` comment line is refused. One id for all numbers, the refused ones told per number
+  (`op=1`); numbers go with `+`, else SMSC may correct them; `time` is `0` and a Unix time, so no
+  time zone. A status is signed with the SHA1 of its id, number and status.
+- **1s2u** (sms-400): `POST /bulksms`, a form with the username and password in the body; one
+  number per call, as only the answer of one number is documented. Text outside ASCII goes as
+  UTF-16 in hexadecimal (`mt=1`) and is counted so; at most 5 parts. No ping, as the balance may be
+  read twice a minute only. Reports by the secret of the address, multipart too. Its FQNs are
+  `leyyo.sms.sms-1s2u.*`, since a segment never starts with a digit.
+- **Primotexto** (sms-461): `POST /v2/notification/messages/send`, or `/v2/marketing/...` by
+  `messageType`; one number per call, the key in `X-Primotexto-ApiKey`. It sends GSM-7 only and
+  replaces any other character, so such a text is refused unless `shouldReplaceChars` is on. Its
+  webhook is not signed, so the address carries `reportSecret`. The docs do not show the body of an
+  error; the driver reads `code`, then the status.
+- **SendPulse** (sms-383): `POST /sms/send` with a token of the OAuth client credentials, posted as
+  a form like its own SDK; one campaign per recipient, as the answer only counts the `exceptions`
+  and names none. `sendAt` is refused, as `date` names no time zone; no reports, as no SMS callback
+  is documented. The code table covers its whole API, so the e-mail codes are left out (400 and 502
+  would read as statuses).
 - A recipient the answer of a provider leaves out is a refused result with the reason
   `not-answered` when another one was accepted, so no message id is lost; with none accepted the
   send fails with `SmsProviderError` and all are `unknown`.

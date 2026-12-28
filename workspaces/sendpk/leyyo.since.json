@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.sendpk.SmsSendpkConfig": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.apiKey": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.eager": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.from": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.insecure": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.ported": "2.0.0",
+  "leyyo.sms.sendpk.SmsSendpkConfig.unicode": "2.0.0"
+}

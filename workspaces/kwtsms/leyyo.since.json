@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.eager": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.from": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.password": "2.0.0",
+  "leyyo.sms.kwtsms.SmsKwtsmsConfig.username": "2.0.0"
+}

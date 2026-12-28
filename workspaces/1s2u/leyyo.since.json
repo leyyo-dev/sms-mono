@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.eager": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.from": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.insecure": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.password": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.reportSecret": "2.0.0",
+  "leyyo.sms.sms-1s2u.Sms1s2uConfig.username": "2.0.0"
+}
