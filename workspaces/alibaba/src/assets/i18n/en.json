@@ -1,0 +1,6 @@
+{
+  "leyyo.sms.alibaba.SmsAlibabaTemplateApi": {
+    "send-sms": "Single message",
+    "send-message-with-template": "Template to the Chinese mainland"
+  }
+}

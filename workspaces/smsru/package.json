@@ -1,6 +1,6 @@
 {
   "name": "@leyyo/sms-smsru",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "description": "The SMS.ru driver of the Leyyo SMS senders: its HTTP API (sms/send) through HttpClient of @leyyo/http",
   "keywords": [
     "leyyo",
@@ -58,16 +58,16 @@
     "x:type": "tsc --noEmit"
   },
   "peerDependencies": {
-    "@leyyo/core": "^2.0.321",
+    "@leyyo/core": "^2.0.322",
     "@leyyo/sms": "^0.1.41",
     "@leyyo/http": "^2.0.75"
   },
   "devDependencies": {
-    "@leyyo/core": "^2.0.321",
+    "@leyyo/core": "^2.0.322",
     "@leyyo/http": "^2.0.75",
     "@leyyo/http-fetch": "^2.0.31",
     "@leyyo/sms": "*",
     "@leyyo/sms-testing": "*",
-    "@leyyo/test": "^2.0.27"
+    "@leyyo/test": "^2.0.51"
   }
 }

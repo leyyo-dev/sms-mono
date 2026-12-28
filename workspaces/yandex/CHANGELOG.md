@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.5 (2026-12-28)
+
+SmsAlibabaTemplateApi is a defined literal with texts
+
 ## 0.1.4 (2026-12-28)
 
 leyyo build and leyyo extract in place of the build chain and leyyo gen (cli-1087)

@@ -11,5 +11,8 @@
   "leyyo.sms.alibaba.SmsAlibabaConfig.reportSecret": "2.0.0",
   "leyyo.sms.alibaba.SmsAlibabaConfig.signName": "2.0.0",
   "leyyo.sms.alibaba.SmsAlibabaConfig.smsUpExtendCode": "2.0.0",
-  "leyyo.sms.alibaba.SmsAlibabaConfig.templateApi": "2.0.0"
+  "leyyo.sms.alibaba.SmsAlibabaConfig.templateApi": "2.0.0",
+  "leyyo.sms.alibaba.SmsAlibabaTemplateApi": "2.0.0",
+  "leyyo.sms.alibaba.SmsAlibabaTemplateApi#send-message-with-template": "2.0.0",
+  "leyyo.sms.alibaba.SmsAlibabaTemplateApi#send-sms": "2.0.0"
 }

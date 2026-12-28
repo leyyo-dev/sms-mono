@@ -1,4 +1,5 @@
 import './leyyo/guard.ts';
+import './literals.ts';
 
 export {
   SMS_ALIBABA_BASE_URL,
