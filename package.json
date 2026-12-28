@@ -85,6 +85,13 @@
     "workspaces/1s2u",
     "workspaces/easysendsms",
     "workspaces/kwtsms",
+    "workspaces/smseagle",
+    "workspaces/smsmisr",
+    "workspaces/isms",
+    "workspaces/jusibe",
+    "workspaces/smsmessenger",
+    "workspaces/cheapglobalsms",
+    "workspaces/sendhub",
     "workspaces/http"
   ],
   "engines": {

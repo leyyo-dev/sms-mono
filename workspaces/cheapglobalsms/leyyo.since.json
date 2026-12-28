@@ -1,0 +1,13 @@
+{
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.baseUrl": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.callbackUrl": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.eager": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.from": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.insecure": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.password": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.reportSecret": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.route": "2.0.0",
+  "leyyo.sms.cheapglobalsms.SmsCheapglobalsmsConfig.subAccount": "2.0.0"
+}

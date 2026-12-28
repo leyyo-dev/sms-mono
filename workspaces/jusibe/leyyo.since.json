@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.jusibe.SmsJusibeConfig": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.accessToken": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.baseUrl": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.eager": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.from": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.insecure": "2.0.0",
+  "leyyo.sms.jusibe.SmsJusibeConfig.publicKey": "2.0.0"
+}

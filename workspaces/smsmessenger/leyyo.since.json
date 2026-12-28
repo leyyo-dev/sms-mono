@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.apiToken": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.campaign": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.eager": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.email": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.insecure": "2.0.0",
+  "leyyo.sms.smsmessenger.SmsSmsmessengerConfig.reportSecret": "2.0.0"
+}

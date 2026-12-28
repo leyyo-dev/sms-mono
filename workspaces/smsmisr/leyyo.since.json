@@ -1,0 +1,10 @@
+{
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.apiKey": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.clientId": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.eager": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.from": "2.0.0",
+  "leyyo.sms.smsmisr.SmsSmsmisrConfig.insecure": "2.0.0"
+}

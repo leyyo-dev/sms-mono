@@ -1,0 +1,11 @@
+{
+  "leyyo.sms.smseagle.SmsSmseagleConfig": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.accessToken": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.baseUrl": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.eager": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.insecure": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.modemNo": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.priority": "2.0.0",
+  "leyyo.sms.smseagle.SmsSmseagleConfig.reportSecret": "2.0.0"
+}

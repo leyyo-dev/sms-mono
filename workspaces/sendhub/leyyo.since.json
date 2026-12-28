@@ -1,0 +1,9 @@
+{
+  "leyyo.sms.sendhub.SmsSendhubConfig": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.apiKey": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.baseUrl": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.callTimeoutMs": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.eager": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.insecure": "2.0.0",
+  "leyyo.sms.sendhub.SmsSendhubConfig.username": "2.0.0"
+}
