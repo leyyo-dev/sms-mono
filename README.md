@@ -10,6 +10,8 @@
 <!-- banner:end -->
 <!-- prettier-ignore-end -->
 
+_Gateway adapters for sending SMS messages._
+
 # @leyyo/sms-mono
 
 SMS senders of the Leyyo platform for Node.js: the HTTP APIs of SMS providers and the clouds' messaging services, as named connections in the DI layer
