@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.27 (2027-01-01)
+
+sms: canReport tells whether a driver reads delivery reports (sms-t1808)
+
 ## 0.1.26 (2026-12-28)
 
 sms: seven more gateways (smspoh, smsir, asanak, smsgatewayhub, unisender, smsmasivos, ebulksms); the README of a driver not tried on a real account says so

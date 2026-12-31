@@ -275,7 +275,8 @@ address for a provider that signs nothing, and answers one `SmsReport` per messa
 `messageId` (the `messageId` of `send`), `to`, `status`, the provider's own `providerStatus`, a
 `reason` of a failure and `at` when the provider says them. A report that cannot be verified is
 `SmsReportSignatureError` (401); a driver without delivery reports is the developer error
-`leyyo.sms.report.unsupported`. Reports may come twice and out of order: act on the latest `at` of
+`leyyo.sms.report.unsupported`; `canReport` of the connection says beforehand whether its driver
+reads them (sms-t1808). Reports may come twice and out of order: act on the latest `at` of
 a `messageId`.
 
 | `status`    | Meaning                                 |

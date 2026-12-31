@@ -974,6 +974,15 @@ export abstract class SmsBase<
   protected reportsOf?(wire: WireReport): readonly SmsReport[] | Promise<readonly SmsReport[]>;
 
   /**
+   * Whether the driver reads the delivery reports of its provider, so `report` works: what an
+   * application that sends over any attached driver asks before it gives the provider a callback
+   * address. It says nothing about the options: a driver may still need its `reportSecret`.
+   */
+  get canReport(): boolean {
+    return this.reportsOf !== undefined;
+  }
+
+  /**
    * Reads a delivery report (the provider's webhook): checks its signature, or the secret of the
    * address it came to, then answers one `SmsReport` per message and recipient in it, the same for
    * every provider. Needs no open connection, only the options. A report may come twice, and out of

@@ -124,8 +124,9 @@ application/xml; charset=utf-8`.
   cannot: the driver refuses only an id made of digits, `O` and `I` alone (`O85O3O5I`), never a
   name with those letters (`OTO KIOSK 1`). An id of digits only never reaches the driver: the
   base reads it as a short code or a phone number.
-- **Delivery reports** (`MainReportRoot` with `Action` 3 and `MsgID`) are not read: delivery
-  reports are not in the base (`docs/design.md`, decision 13).
+- **Delivery reports** are not read (`canReport` is `false`). Mobildev pushes none, and its document
+  shows only the query: a `MainReportRoot` with `MsgID`, with no layout of the answer and no list of
+  the status codes (read again 2027-01-01). Asking for them waits until Mobildev documents both.
 - No retries (`docs/design.md`).
 
 ## Errors

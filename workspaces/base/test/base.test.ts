@@ -2,7 +2,7 @@ import { afterEach, describe, test, vi } from 'vitest';
 import { strict as assert } from 'node:assert';
 import { createServer, type AddressInfo } from 'node:net';
 import { connect } from 'node:tls';
-import { BaseError, errorI18n, ServiceUnavailableError } from '@leyyo/core';
+import { BaseError, type DeveloperError, errorI18n, ServiceUnavailableError } from '@leyyo/core';
 import { testMatch, testTool } from '@leyyo/core/testing';
 import {
   SMS_CALL_TIMEOUT_MS,
@@ -531,5 +531,16 @@ describe('work before the message leaves', () => {
       });
       smses.$testReset();
     }
+  });
+
+  test('[sms-t1808] an application reads from outside whether a driver reads delivery reports', async () => {
+    const sms = FakeSms.create().configure({}).attach();
+    assert.equal(sms.canReport, false);
+    const error = await testTool.rejectionOf(sms.report({ headers: {}, body: '' }));
+    assert.equal((error as DeveloperError).code, 'leyyo.sms.report.unsupported');
+    // As a driver that reads them.
+    Object.defineProperty(sms, 'reportsOf', { value: () => [] });
+    assert.equal(sms.canReport, true);
+    testMatch.same(await sms.report({ headers: {}, body: '' }), []);
   });
 });
